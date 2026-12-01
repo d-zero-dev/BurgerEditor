@@ -56,7 +56,7 @@
 		"@babel/core": "7.29.16",
 		"@babel/preset-typescript": "7.29.16",
 		"@burger-editor/custom-element": "4.0.0-alpha.80",
-		"@rollup/plugin-babel": "7.1.0",
+		"@rollup/plugin-babel": "7.2.0",
 		"@testing-library/dom": "10.4.2",
 		"@testing-library/react": "16.3.3",
 		"@types/babel__core": "7.20.5",
