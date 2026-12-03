@@ -69,7 +69,7 @@
 		"@d-zero/release-automation": "0.1.4",
 		"@d-zero/stylelint-config": "5.1.1",
 		"@d-zero/textlint-config": "5.1.2",
-		"@d-zero/tsconfig": "2.0.0",
+		"@d-zero/tsconfig": "2.0.1",
 		"@markuplint/jsx-parser": "4.18.4",
 		"@markuplint/react-spec": "5.7.0",
 		"@vitest/browser": "5.1.2",
