@@ -1099,7 +1099,7 @@ __metadata:
     "@burger-editor/migrator": "npm:4.0.0-alpha.80"
     "@burger-editor/utils": "npm:4.0.0-alpha.80"
     "@rolldown/plugin-babel": "npm:0.3.2"
-    "@tabler/icons-react": "npm:^3.52.0"
+    "@tabler/icons-react": "npm:^3.54.0"
     "@testing-library/dom": "npm:10.4.2"
     "@testing-library/react": "npm:16.3.3"
     "@types/babel__core": "npm:7.20.5"
@@ -1309,7 +1309,7 @@ __metadata:
     "@burger-editor/local": "npm:4.0.0-alpha.80"
     "@burger-editor/runtime": "npm:4.0.0-alpha.80"
     "@storybook/react-vite": "npm:10.6.9"
-    "@tabler/icons-react": "npm:3.52.0"
+    "@tabler/icons-react": "npm:3.54.0"
     "@testing-library/dom": "npm:10.4.2"
     "@testing-library/react": "npm:16.3.3"
     "@types/react": "npm:19.3.3"
@@ -5933,21 +5933,21 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@tabler/icons-react@npm:3.52.0, @tabler/icons-react@npm:^3.52.0":
-  version: 3.52.0
-  resolution: "@tabler/icons-react@npm:3.52.0"
+"@tabler/icons-react@npm:3.54.0, @tabler/icons-react@npm:^3.54.0":
+  version: 3.54.0
+  resolution: "@tabler/icons-react@npm:3.54.0"
   dependencies:
-    "@tabler/icons": "npm:3.52.0"
+    "@tabler/icons": "npm:3.54.0"
   peerDependencies:
     react: ">= 16"
-  checksum: 10c0/356a04ea42cc4fdbe9d76d336b493e3d6d768445767cca13b5474997367de069ce4f77512c2b5dd857250b1e6f12d39b92fd47d5e27558b859581a3a4674f8e6
+  checksum: 10c0/dec89c08d8a648ebfd376778a3cae3ac6a222a694b29c8b34f3841507a93d67c02a9fc768e6c4a55006168deb57b5094542e67e7625141a57ecfff0867b746d8
   languageName: node
   linkType: hard
 
-"@tabler/icons@npm:3.52.0":
-  version: 3.52.0
-  resolution: "@tabler/icons@npm:3.52.0"
-  checksum: 10c0/80cfbec0e159a7ec6786fd15903e75aa74c037cdcd011ec12ec497f21c85691e794b59175b283e0b667d5b223c09a71d013066b90cf06bb08e080522a47ea38f
+"@tabler/icons@npm:3.54.0":
+  version: 3.54.0
+  resolution: "@tabler/icons@npm:3.54.0"
+  checksum: 10c0/295cf25cf02524f2a59be3e84fb827f83ea7bae01414bc386c479d36ec018683ebc608649dbd718f72fc4b652025827a689e6ed1c1c3b48c4155aafc5a0185d7
   languageName: node
   linkType: hard
 
