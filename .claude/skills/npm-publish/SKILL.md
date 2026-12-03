@@ -11,7 +11,7 @@ disable-model-invocation: true
 - Release PR をマージすると `Publish` ワークフローが公開し、npm の版と dist-tag を確かめ、現行系列なら `main` を `dev` に反映する
 - このリポジトリのレビュー方式は 単独メンテナー。共同開発では Approve と Full CI の後に自動でマージされる。単独メンテナーでは本人が手動でマージする
 - 系列：`dev`（現行系列 v4、alpha。`main` から公開）、`v3`（旧系列 v3。`v3` から公開）。定義は `.github/release-lines.json`。v4 の正式版を出すときは `major-rotation` スキルも読む
-- 公開パッケージ：`@burger-editor/` の 15 パッケージ（`blocks`・`cli`・`client`・`core`・`css`・`custom-element`・`file-io`・`frozen-patty`・`inspector`・`legacy`・`local`・`mcp-server`・`migrator`・`runtime`・`utils`）。Lerna fixed モードで、`dev` では全パッケージが同じ版で上がる
+- 公開パッケージ：`@burger-editor/` の 15 パッケージ（`blocks`・`cli`・`client`・`core`・`css`・`custom-element`・`file-io`・`frozen-patty`・`inspector`・`legacy`・`local`・`mcp-server`・`migrator`・`runtime`・`utils`）。Lerna fixed モードで、バージョンは `lerna.json` の1つ。プレリリース（いまの `dev` の `alpha`）のリリースは、RA が `--force-publish` で実行するので、全パッケージが同じ版で上がる。安定版のリリースでは、前回のリリースから変更のあったパッケージだけが新しい版で公開され、変更のなかったパッケージは前の版のままになる（これは正しい）
 - **公開は取り消せない**。マージ・手動起動・再実行の前に、対象と内容を示してユーザーの確認を取る
 - タグの作成、`npm publish`、`main` や系列のブランチへの直接の push はしない。すべてワークフローが行う
 - `git push` と PR のマージ系は、`.claude/settings.json` で deny されているものがある。そのときは `!` 付きのコマンドを提示し、完了報告を待つ
@@ -68,7 +68,7 @@ gh run list --repo d-zero-dev/BurgerEditor --workflow publish.yml --limit 1
 gh run watch <run-id> --repo d-zero-dev/BurgerEditor
 ```
 
-完了後、**全パッケージ**の版と dist-tag を確かめる：
+完了後、Release PR が版を変えたパッケージ（プレリリースは全パッケージ。安定版は、Release PR の差分の `packages/@burger-editor/*/package.json`）の版と dist-tag を確かめる：
 
 ```bash
 npm view <package> dist-tags
