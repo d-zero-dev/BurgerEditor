@@ -81,7 +81,7 @@
 		"markuplint": "4.18.5",
 		"npm-run-all2": "9.1.0",
 		"pixelmatch": "8.0.0",
-		"playwright": "1.65.1",
+		"playwright": "1.65.2",
 		"pngjs": "7.0.0",
 		"renovate": "45.7.0",
 		"typescript": "5.9.3",
