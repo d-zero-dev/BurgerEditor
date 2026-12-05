@@ -53,8 +53,8 @@
 		}
 	},
 	"devDependencies": {
-		"@babel/core": "7.29.16",
-		"@babel/preset-typescript": "7.29.16",
+		"@babel/core": "8.1.4",
+		"@babel/preset-typescript": "8.0.7",
 		"@burger-editor/custom-element": "4.0.0-alpha.80",
 		"@rollup/plugin-babel": "7.2.0",
 		"@testing-library/dom": "10.4.2",
