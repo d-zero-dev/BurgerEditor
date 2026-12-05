@@ -12103,10 +12103,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"ignore@npm:7.0.16":
-  version: 7.0.16
-  resolution: "ignore@npm:7.0.16"
-  checksum: 10c0/02b7958922f7d6f25f44b996576263ffb7f3b61c4d7e474c4a1723341ee55a2b88139edac7542640aff92598adafef6f353b35250f14d4c8e9efe250e84ff20c
+"ignore@npm:7.0.17":
+  version: 7.0.17
+  resolution: "ignore@npm:7.0.17"
+  checksum: 10c0/f2388933dac1c50c95c9b592b478c3c0204f9bfab7f481bb5dbd953f77ce3d22be2483b82e76c784cfed34735d8a362533e4eeaa9e08cdf1bc998ac75bfcdf2e
   languageName: node
   linkType: hard
 
@@ -16599,9 +16599,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"renovate@npm:45.11.2":
-  version: 45.11.2
-  resolution: "renovate@npm:45.11.2"
+"renovate@npm:45.12.1":
+  version: 45.12.1
+  resolution: "renovate@npm:45.12.1"
   dependencies:
     "@aws-sdk/client-codecommit": "npm:3.1176.0"
     "@aws-sdk/client-ec2": "npm:3.1176.0"
@@ -16679,7 +16679,7 @@ __metadata:
     got: "npm:16.2.0"
     graph-data-structure: "npm:4.5.0"
     handlebars: "npm:4.7.10"
-    ignore: "npm:7.0.16"
+    ignore: "npm:7.0.17"
     ini: "npm:6.0.0"
     json-dup-key-validator: "npm:1.0.3"
     json-stringify-pretty-compact: "npm:4.0.0"
@@ -16735,7 +16735,7 @@ __metadata:
   bin:
     renovate: dist/renovate.js
     renovate-config-validator: dist/config-validator.js
-  checksum: 10c0/3b3acc15a74940a0a63006a269cecfb282b49716a2c4db7bcf768a78cbc15ce89e4bc8f98ac194b7a250da3b5fa1ef60d564d740ba2b00212a8820d4c4b08c62
+  checksum: 10c0/5ab97c192aa85350159b17f3c158b65334f900c4c74f97ce0d4a2de7837622ff116bc41ee849a9ad07b8d94aa19884954c4fa056699c8ecb9fd855af3e6040cf
   languageName: node
   linkType: hard
 
@@ -17153,7 +17153,7 @@ __metadata:
     pixelmatch: "npm:8.0.0"
     playwright: "npm:1.65.2"
     pngjs: "npm:7.0.0"
-    renovate: "npm:45.11.2"
+    renovate: "npm:45.12.1"
     typescript: "npm:5.9.3"
     vitest: "npm:5.1.2"
   languageName: unknown
