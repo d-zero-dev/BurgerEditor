@@ -16603,9 +16603,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"renovate@npm:45.13.1":
-  version: 45.13.1
-  resolution: "renovate@npm:45.13.1"
+"renovate@npm:45.14.1":
+  version: 45.14.1
+  resolution: "renovate@npm:45.14.1"
   dependencies:
     "@aws-sdk/client-codecommit": "npm:3.1176.0"
     "@aws-sdk/client-ec2": "npm:3.1176.0"
@@ -16739,7 +16739,7 @@ __metadata:
   bin:
     renovate: dist/renovate.js
     renovate-config-validator: dist/config-validator.js
-  checksum: 10c0/cd9d9db475f8e111aa4ac34ae1b9ab6f50089b8c90248f620795e5c04f259f242fbeff417780d13a30fb38ec34d4524ea56df7b3e041739ee9a81f5b5fb06192
+  checksum: 10c0/88e73f0448ce4c014a90bda1711c44b1d689b9fe7ea9f543568a2b01daf0c3a742a6b8a93bb64b3d67682a0717bed2b3fbe3de0adc1dba303d4e36abc2490689
   languageName: node
   linkType: hard
 
@@ -17157,7 +17157,7 @@ __metadata:
     pixelmatch: "npm:8.0.0"
     playwright: "npm:1.65.2"
     pngjs: "npm:7.0.0"
-    renovate: "npm:45.13.1"
+    renovate: "npm:45.14.1"
     typescript: "npm:5.9.3"
     vitest: "npm:5.1.2"
   languageName: unknown
