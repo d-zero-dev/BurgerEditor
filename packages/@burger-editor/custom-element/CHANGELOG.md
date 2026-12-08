@@ -3,6 +3,14 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [4.0.0-alpha.81](https://github.com/d-zero-dev/BurgerEditor/compare/v4.0.0-alpha.80...v4.0.0-alpha.81) (2026-12-08)
+
+### Bug Fixes
+
+* **deps:** update dependency @tabler/icons to ^3.53.0 ([acf7ba8](https://github.com/d-zero-dev/BurgerEditor/commit/acf7ba88c3004a1535e0a1a59ffb6744c126c072))
+* **deps:** update tiptap monorepo to ^3.35.1 ([a3609e1](https://github.com/d-zero-dev/BurgerEditor/commit/a3609e1abce2e05f7cec441722aca373573f70ba))
+
+
 # [4.0.0-alpha.80](https://github.com/d-zero-dev/BurgerEditor/compare/v4.0.0-alpha.79...v4.0.0-alpha.80) (2026-11-28)
 
 **Note:** Version bump only for package @burger-editor/custom-element

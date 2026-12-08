@@ -3,6 +3,14 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [4.0.0-alpha.81](https://github.com/d-zero-dev/BurgerEditor/compare/v4.0.0-alpha.80...v4.0.0-alpha.81) (2026-12-08)
+
+### Bug Fixes
+
+* **deps:** update dependency hono to ^4.13.23 ([d71471e](https://github.com/d-zero-dev/BurgerEditor/commit/d71471ec070a02e7652a1a0922187810cdfd2ec5))
+* **deps:** update dependency ws to ^8.23.1 ([5982bd1](https://github.com/d-zero-dev/BurgerEditor/commit/5982bd1abd704cd524e3568326b8a4fa582f3097))
+
+
 # [4.0.0-alpha.80](https://github.com/d-zero-dev/BurgerEditor/compare/v4.0.0-alpha.79...v4.0.0-alpha.80) (2026-11-28)
 
 **Note:** Version bump only for package @burger-editor/local
