@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [4.0.0-alpha.81](https://github.com/d-zero-dev/BurgerEditor/compare/v4.0.0-alpha.80...v4.0.0-alpha.81) (2026-12-08)
+
+### Bug Fixes
+
+* update dependency @tabler/icons-react to v3.53.0 ([4b87225](https://github.com/d-zero-dev/BurgerEditor/commit/4b87225e6f6307066ff863330ece284e23083897))
+
+
 # [4.0.0-alpha.80](https://github.com/d-zero-dev/BurgerEditor/compare/v4.0.0-alpha.79...v4.0.0-alpha.80) (2026-11-28)
 
 **Note:** Version bump only for package @burger-editor/client

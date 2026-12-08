@@ -3,6 +3,21 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [4.0.0-alpha.81](https://github.com/d-zero-dev/BurgerEditor/compare/v4.0.0-alpha.80...v4.0.0-alpha.81) (2026-12-08)
+
+### Bug Fixes
+
+* **deps:** update dependency @tabler/icons to ^3.53.0 ([acf7ba8](https://github.com/d-zero-dev/BurgerEditor/commit/acf7ba88c3004a1535e0a1a59ffb6744c126c072))
+* **deps:** update dependency hono to ^4.13.23 ([d71471e](https://github.com/d-zero-dev/BurgerEditor/commit/d71471ec070a02e7652a1a0922187810cdfd2ec5))
+* **deps:** update dependency marked to ^18.4.0 ([d72ef26](https://github.com/d-zero-dev/BurgerEditor/commit/d72ef26f781c26272ce6e4554403ed4ed1056330))
+* **deps:** update dependency marked to v18 ([6c2c0dc](https://github.com/d-zero-dev/BurgerEditor/commit/6c2c0dc06e55885aa4aff7095294ea3e1c9a525d))
+* **deps:** update dependency ws to ^8.23.1 ([5982bd1](https://github.com/d-zero-dev/BurgerEditor/commit/5982bd1abd704cd524e3568326b8a4fa582f3097))
+* **deps:** update tiptap monorepo to ^3.35.1 ([a3609e1](https://github.com/d-zero-dev/BurgerEditor/commit/a3609e1abce2e05f7cec441722aca373573f70ba))
+* **github:** make full-ci-ok read the result of every job of the run ([1413c67](https://github.com/d-zero-dev/BurgerEditor/commit/1413c671f61b3314bd64bfdf185ba9aafdec73d6))
+* **github:** run the lines step of the Nightly without the Yarn 1 option ([24218a1](https://github.com/d-zero-dev/BurgerEditor/commit/24218a1e75c69c317530b2a8ab05e1789e9846af))
+* update dependency @tabler/icons-react to v3.53.0 ([4b87225](https://github.com/d-zero-dev/BurgerEditor/commit/4b87225e6f6307066ff863330ece284e23083897))
+
+
 # [4.0.0-alpha.80](https://github.com/d-zero-dev/BurgerEditor/compare/v4.0.0-alpha.79...v4.0.0-alpha.80) (2026-11-28)
 
 ### Bug Fixes
