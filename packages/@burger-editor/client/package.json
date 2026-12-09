@@ -53,8 +53,8 @@
 		"use-sync-external-store": "^1.7.0"
 	},
 	"devDependencies": {
-		"@babel/core": "7.29.17",
-		"@babel/preset-typescript": "7.29.17",
+		"@babel/core": "8.1.5",
+		"@babel/preset-typescript": "8.1.5",
 		"@rolldown/plugin-babel": "0.3.2",
 		"@testing-library/dom": "10.4.2",
 		"@testing-library/react": "16.3.3",
