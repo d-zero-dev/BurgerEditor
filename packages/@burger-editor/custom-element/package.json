@@ -29,7 +29,7 @@
 	},
 	"dependencies": {
 		"@burger-editor/utils": "4.0.0-alpha.81",
-		"@tabler/icons": "^3.53.0",
+		"@tabler/icons": "^3.55.0",
 		"@tiptap/core": "^3.35.1",
 		"@tiptap/extension-image": "^3.35.1",
 		"@tiptap/extension-paragraph": "^3.35.1",
