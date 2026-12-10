@@ -49,7 +49,7 @@
 		"nx/undici": "8.14.1",
 		"prosemirror-model": "1.25.13",
 		"prosemirror-transform": "1.12.8",
-		"prosemirror-view": "1.44.1"
+		"prosemirror-view": "1.44.2"
 	},
 	"config": {
 		"commitizen": {
