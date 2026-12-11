@@ -1601,9 +1601,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@containerbase/base@npm:15.1.14":
-  version: 15.1.14
-  resolution: "@containerbase/base@npm:15.1.14"
+"@containerbase/base@npm:15.1.18":
+  version: 15.1.18
+  resolution: "@containerbase/base@npm:15.1.18"
   dependencies:
     semver: "npm:^7.8.5"
   peerDependencies:
@@ -1611,7 +1611,7 @@ __metadata:
   peerDependenciesMeta:
     zod:
       optional: true
-  checksum: 10c0/afe4c1d201c2d222aa2b7d87a24422197f488299f14755d2afcd06a895508d4616ec8de42c59a7bb7caf4b514bb0002b3a2ade2e2dfe0b64679e548a52dfbacc
+  checksum: 10c0/8f6a9a6b7d23cb0db6fe1a0e6cd24adb191010598fca1484c4a018f212b0ba3870045443852e172b23ee9d98d9d33db63236eda4ea2c5b5f18cfdb06f845776f
   languageName: node
   linkType: hard
 
@@ -5219,17 +5219,17 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@renovatebot/base-image@npm:14.8.5":
-  version: 14.8.5
-  resolution: "@renovatebot/base-image@npm:14.8.5"
+"@renovatebot/base-image@npm:14.8.9":
+  version: 14.8.9
+  resolution: "@renovatebot/base-image@npm:14.8.9"
   dependencies:
-    "@containerbase/base": "npm:15.1.14"
+    "@containerbase/base": "npm:15.1.18"
   peerDependencies:
     zod: ^4.0.0
   peerDependenciesMeta:
     zod:
       optional: true
-  checksum: 10c0/07e60cbf8dec2a821e1b21cb76ea1f8993c9d4332dbf654f8a82f0fde0f5aa4dc396990bcfbff4a4e10f6bc449ca1886758e8f391ce9aa180c24b8a4fdffb6ab
+  checksum: 10c0/312ed5a74174229dba46403352e2f502a2da162410adb50f72e42a3ae4ec8312eb09939eec0d09835630b92140be437b1c067d0ff44411c5e110579e97009ca8
   languageName: node
   linkType: hard
 
@@ -16621,9 +16621,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"renovate@npm:45.20.1":
-  version: 45.20.1
-  resolution: "renovate@npm:45.20.1"
+"renovate@npm:45.20.4":
+  version: 45.20.4
+  resolution: "renovate@npm:45.20.4"
   dependencies:
     "@aws-sdk/client-codecommit": "npm:3.1176.0"
     "@aws-sdk/client-ec2": "npm:3.1176.0"
@@ -16656,7 +16656,7 @@ __metadata:
     "@pnpm/parse-overrides": "npm:1001.0.4"
     "@qnighy/marshal": "npm:0.1.3"
     "@redis/client": "npm:6.4.0"
-    "@renovatebot/base-image": "npm:14.8.5"
+    "@renovatebot/base-image": "npm:14.8.9"
     "@renovatebot/detect-tools": "npm:5.0.0"
     "@renovatebot/good-enough-parser": "npm:4.0.3"
     "@renovatebot/osv-offline": "npm:4.5.13"
@@ -16757,7 +16757,7 @@ __metadata:
   bin:
     renovate: dist/renovate.js
     renovate-config-validator: dist/config-validator.js
-  checksum: 10c0/1ab332d01d421fefce9027e2a2e88f40e6788d881ad732a9f779958f3a95da04e82a7ccf030a9869c2763cd2ecb42ac15a54f110903bca522231133484e363cb
+  checksum: 10c0/cdde1b5a9f773fc296770c736a088217d37313d34e640cf877f7aa3b3bfdbcf5fdb3d2818fc547f5782eebc69c8c05e77f6e054e8d92f42e0df2ffc0afb50056
   languageName: node
   linkType: hard
 
@@ -17175,7 +17175,7 @@ __metadata:
     pixelmatch: "npm:8.0.0"
     playwright: "npm:1.65.2"
     pngjs: "npm:7.0.0"
-    renovate: "npm:45.20.1"
+    renovate: "npm:45.20.4"
     typescript: "npm:5.9.3"
     vitest: "npm:5.1.2"
   languageName: unknown
