@@ -59,7 +59,7 @@ BurgerEditor は、カルーセルを次の構造で保存する（エディタ�
 | `--bge-carousel-gap` | 本パッケージの CSS がラッパーで宣言する                                            | ブロックの列の間隔（`--bge-options-column-gap`）の値                                | スライド間の余白（`column-gap`）と、スライドの幅の計算。`@property`で`<length>`として登録している                                                                                                                                                   |
 | `--css-width`        | BurgerEditor がスライド（`figure`）の`style`属性に出力する                         | 編集画面の画像の幅。「コンテナに合わせる」の場合は`cqi`、「元のサイズ」の場合は`px` | スライドの内容（`div`/`a`/`button`）と`img`の幅。`cqi`はスライドの幅が基準                                                                                                                                                                          |
 | `--object-fit`       | BurgerEditor がスライドの`style`属性に出力する（「コンテナに合わせる」の場合のみ） | 常に`cover`                                                                         | `img`の`object-fit`                                                                                                                                                                                                                                 |
-| `--aspect-ratio`     | BurgerEditor がスライドの`style`属性に出力する（「コンテナに合わせる」の場合のみ） | 編集画面の縦横比（`16/9`など）。指定なしの場合は`revert`                            | `img`の`aspect-ratio`                                                                                                                                                                                                                               |
+| `--aspect-ratio`     | BurgerEditor がスライドの`style`属性に出力する（「コンテナに合わせる」の場合のみ） | 編集画面の縦横比（`16/9`など）。「オリジナル」の場合は`revert`                      | `img`の`aspect-ratio`。比が無い場合（`revert`など）は`img`の`width`/`height`属性の縦横比になる                                                                                                                                                      |
 
 `--per-view`・`--css-width`・`--object-fit`・`--aspect-ratio`は、作者が編集画面で決める値。プロジェクトの CSS は、これらを上書きしない。例外は、次の「表示枚数を画面幅に応じて変更する」だけ。
 
@@ -253,7 +253,7 @@ row-gap: 0.5rem;
 
 - スライドの幅は`(100% - var(--bge-carousel-gap) * (var(--bge-carousel-per-view) - 1)) / var(--bge-carousel-per-view)`。スライドのリストは`grid-auto-flow: column`で横方向に配置され、各スライドの先頭でスナップする（`scroll-snap-align: start`）
 - スライド（`figure`）は`container-type: inline-size`のコンテナ。`--css-width`の`cqi`は、スライドの幅を基準にする。プロジェクトの CSS でスライド内にコンテナクエリーを記述した場合も、スライドの幅が基準になる
-- スライドの内容（`div`/`a`/`button`）の幅は`var(--css-width, 100%)`。`img`は`inline-size: var(--css-width, auto)`・`aspect-ratio: var(--aspect-ratio, revert)`・`object-fit: var(--object-fit, unset)`
+- スライドの内容（`div`/`a`/`button`）の幅は`var(--css-width, 100%)`。`img`は`inline-size: var(--css-width, auto)`・`aspect-ratio: var(--aspect-ratio, revert-layer)`・`object-fit: var(--object-fit, unset)`。`--aspect-ratio`に比が無い場合は、`revert-layer`で`img`の`width`/`height`属性の縦横比に戻り、読み込み前から高さが決まる。ただし、本パッケージの CSS より優先度の低いカスケードレイヤーでプロジェクトの CSS が`img`の`aspect-ratio`を指定している場合は、属性の縦横比ではなくその値になる。本パッケージの CSS をレイヤーに入れずに読み込んだ場合はプロジェクトのすべてのレイヤーが、`layer(bge)`で読み込んだ場合は`bge`より前に宣言したレイヤーが該当する
 - `figcaption`は、空の場合は`display: none`
 
 ## フェード
