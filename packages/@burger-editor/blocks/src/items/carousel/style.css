@@ -289,7 +289,12 @@
 		inline-size: var(--css-width, auto);
 		max-inline-size: 100%;
 		block-size: auto;
-		aspect-ratio: var(--aspect-ratio, revert);
+
+		/*
+		 * 比が無いときは width / height 属性からの縦横比に戻す。revert ではなく
+		 * revert-layer にする理由は image の style.css と同じ
+		 */
+		aspect-ratio: var(--aspect-ratio, revert-layer);
 		object-fit: var(--object-fit, unset);
 	}
 

@@ -23,7 +23,20 @@
 		inline-size: var(--css-width, auto);
 		max-inline-size: 100%;
 		block-size: auto;
-		aspect-ratio: var(--aspect-ratio, revert);
+
+		/*
+		 * 比が無いとき（「オリジナル」の revert、古い版の unset、style に変数が出ない
+		 * 「元の大きさ」）は、width / height 属性からの縦横比に戻す。この縦横比は
+		 * author presentational hint origin に入るので、revert では author origin ごと
+		 * 戻されて使われず、読み込み前の高さが 0 になる。revert-layer は作者のレイヤーを
+		 * 戻り切ると、ひとつ前の origin（このヒント）に戻る（CSS Cascade 5 の
+		 * Precedence of Non-CSS Presentational Hints と revert-layer。
+		 * https://www.w3.org/TR/css-cascade-5/#preshint
+		 * https://www.w3.org/TR/css-cascade-5/#revert-layer ）。
+		 * 比を属性（data-bge-aspect-ratio）で出し分けないのは、エージェントの書き込みで
+		 * style と属性が食い違うことがあり、表示を決めるのは style の値のほうだから
+		 */
+		aspect-ratio: var(--aspect-ratio, revert-layer);
 		object-fit: var(--object-fit, unset);
 	}
 
