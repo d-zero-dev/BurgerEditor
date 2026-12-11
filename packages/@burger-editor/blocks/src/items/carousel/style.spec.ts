@@ -276,3 +276,159 @@ describe('carousel の style.css（CSS だけの矢印とドットのスタイ�
 		expect(getComputedStyle(figures[0]!, '::scroll-marker').color).toBe('rgb(0, 0, 0)');
 	});
 });
+
+describe('carousel の style.css（スライドの画像の縦横比）', () => {
+	/** 公開ページ: `@burger-editor/css` をレイヤーに入れずに読み込む */
+	function publicPageCSS() {
+		return carouselDefinition.style;
+	}
+
+	/** エディタ: アイテムの CSS は一番下の `base` レイヤーに入る */
+	function editorCSS() {
+		return `@layer base, components, ui; @layer base { ${carouselDefinition.style} }`;
+	}
+
+	/** サイトの CSS を `@burger-editor/css`（`layer(bge)`）より下位のレイヤーに置き、img の縦横比を指定する */
+	function siteLayerBelowCSS() {
+		return `@layer site, bge; @layer site { img { aspect-ratio: 1; } } @layer bge { ${carouselDefinition.style} }`;
+	}
+
+	/**
+	 * テンプレートからスライド 1 枚の carousel アイテムを作り、幅 600px で置く。
+	 * スライド（figure）の属性だけをケースの値に差し替え、画像は読み込ませない（読み込み前のレイアウトを見るため）
+	 * @param slide - スライドの `data-bge-scale-type`・`data-bge-aspect-ratio`・`style`
+	 * @param slide.scaleType
+	 * @param slide.aspectRatio
+	 * @param slide.style
+	 * @param css - 読み込む CSS
+	 */
+	function mountSlide(
+		slide: { scaleType: string; aspectRatio: string; style: string },
+		css: string,
+	) {
+		const style = document.createElement('style');
+		style.id = 'carousel-style';
+		style.textContent = css;
+		document.head.append(style);
+
+		const seeds = new Map([['carousel', carouselItemSeed as never]]);
+		const item = Item.create('carousel', seeds, testConfig);
+		const figure = item.el.querySelector<HTMLElement>('[data-bge-aspect-ratio]')!;
+		figure.dataset.bgeScaleType = slide.scaleType;
+		figure.dataset.bgeAspectRatio = slide.aspectRatio;
+		figure.setAttribute('style', slide.style);
+		const img = item.el.querySelector('img')!;
+		img.removeAttribute('src');
+		img.setAttribute('width', '1200');
+		img.setAttribute('height', '800');
+		item.el.style.inlineSize = '600px';
+		document.body.append(item.el);
+		return img;
+	}
+
+	/**
+	 * 読み込み前の img の大きさが、width / height 属性の比（3:2）になっているか
+	 * @param img
+	 */
+	function expectHintSize(img: HTMLImageElement) {
+		const { width, height } = img.getBoundingClientRect();
+		expect(width).toBeGreaterThan(0);
+		expect(height).toBeCloseTo((width * 800) / 1200, 0);
+	}
+
+	const hintCases = [
+		[
+			'オリジナル（revert）',
+			{
+				scaleType: 'container',
+				aspectRatio: 'revert',
+				style: '--css-width: 100cqi; --object-fit: cover; --aspect-ratio: revert',
+			},
+		],
+		// carousel が unset を保存したことはないが、エージェントは style を自由に書ける。
+		// image の 4.0.0-alpha.58 より前の「オリジナル」と同じ unset を書いても、比の無い扱いになる
+		[
+			'unset',
+			{
+				scaleType: 'container',
+				aspectRatio: 'unset',
+				style: '--css-width: 100cqi; --object-fit: cover; --aspect-ratio: unset',
+			},
+		],
+		// 「元の大きさ」では style に --aspect-ratio が出ない
+		[
+			'元の大きさ（比を選んでいても style に出ない）',
+			{ scaleType: 'original', aspectRatio: '16/9', style: '--css-width: 300px' },
+		],
+		// エージェントの書き込みは既存のデータに浅くマージするので、aspectRatio だけを
+		// 書くと style は元のまま残る。表示を決めるのは style の --aspect-ratio
+		[
+			'属性だけ比で style がオリジナル（revert）',
+			{
+				scaleType: 'container',
+				aspectRatio: '16/9',
+				style: '--css-width: 100cqi; --object-fit: cover; --aspect-ratio: revert',
+			},
+		],
+	] as const;
+
+	const ratioCases = [
+		[
+			'コンテナに合わせて比を選んだとき',
+			{
+				scaleType: 'container',
+				aspectRatio: '16/9',
+				style: '--css-width: 100cqi; --object-fit: cover; --aspect-ratio: 16/9',
+			},
+		],
+		// style だけを書いたエージェントの書き込みでは、属性はテンプレートの既定値のまま残る
+		[
+			'style だけが比で属性がオリジナル（revert）のとき',
+			{
+				scaleType: 'container',
+				aspectRatio: 'revert',
+				style: '--css-width: 100cqi; --object-fit: cover; --aspect-ratio: 16/9',
+			},
+		],
+	] as const;
+
+	test.each(hintCases)(
+		'%s では、img の width / height 属性の縦横比が使われ、読み込み前も高さがある',
+		(_, slide) => {
+			const img = mountSlide(slide, publicPageCSS());
+
+			expect(getComputedStyle(img).aspectRatio).toBe('auto 1200 / 800');
+			expectHintSize(img);
+		},
+	);
+
+	test.each(hintCases)(
+		'エディタ（base レイヤー）でも、%s では img の width / height 属性の縦横比が使われ、読み込み前も高さがある',
+		(_, slide) => {
+			const img = mountSlide(slide, editorCSS());
+
+			expect(getComputedStyle(img).aspectRatio).toBe('auto 1200 / 800');
+			expectHintSize(img);
+		},
+	);
+
+	test.each(ratioCases)('%s は、style の --aspect-ratio の比になる', (_, slide) => {
+		const img = mountSlide(slide, publicPageCSS());
+		const { width, height } = img.getBoundingClientRect();
+
+		expect(getComputedStyle(img).aspectRatio).toBe('16 / 9');
+		expect(height).toBeCloseTo((width * 9) / 16, 0);
+	});
+
+	test('サイトの CSS を下位のレイヤーに置いて img の縦横比を指定すると、オリジナルではその値になる', () => {
+		const img = mountSlide(hintCases[0][1], siteLayerBelowCSS());
+
+		expect(getComputedStyle(img).aspectRatio).toBe('1 / 1');
+	});
+
+	test('サイトの CSS を下位のレイヤーに置いても、比を選んだときは style の --aspect-ratio の比になる', () => {
+		const img = mountSlide(ratioCases[0][1], siteLayerBelowCSS());
+
+		expect(getComputedStyle(img).aspectRatio).toBe('16 / 9');
+	});
+});
