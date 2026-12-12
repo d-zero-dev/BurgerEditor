@@ -83,7 +83,7 @@
 		"pixelmatch": "8.0.0",
 		"playwright": "1.65.2",
 		"pngjs": "7.0.0",
-		"renovate": "45.23.2",
+		"renovate": "45.24.0",
 		"typescript": "5.9.3",
 		"vitest": "5.1.2"
 	},
