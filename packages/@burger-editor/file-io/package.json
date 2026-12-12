@@ -32,7 +32,7 @@
 		"@burger-editor/core": "4.0.0-alpha.81",
 		"cosmiconfig": "^10.0.1",
 		"jsdom": "^28.1.0",
-		"prettier": "^3.10.1"
+		"prettier": "^3.10.2"
 	},
 	"devDependencies": {
 		"@d-zero/shared": "0.23.2",
