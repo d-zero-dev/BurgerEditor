@@ -9876,17 +9876,17 @@ __metadata:
   languageName: node
   linkType: hard
 
-"editorconfig@npm:4.0.2":
-  version: 4.0.2
-  resolution: "editorconfig@npm:4.0.2"
+"editorconfig@npm:4.0.3":
+  version: 4.0.3
+  resolution: "editorconfig@npm:4.0.3"
   dependencies:
     "@one-ini/wasm": "npm:0.2.3"
     commander: "npm:^15.1.0"
-    minimatch: "npm:~11.0.5"
-    semver: "npm:^7.8.6"
+    minimatch: "npm:~11.0.10"
+    verkit: "npm:^0.5.0"
   bin:
     editorconfig: bin/editorconfig
-  checksum: 10c0/5d2c10ed02462ec0dd8842b7a16a31e167f6ba761b748d3d2953181435082e877bbd77246d59f0ec6f3b94905a1c2642976a107326840370f8b2c9e50f96c8ad
+  checksum: 10c0/a0f6e183503c1b3f6ccb1d67afd2cbf0d17b9d9e611d0d9490755d4b8887c3342fb2783ab297acceb62e0c606a28da769e6c5df497e0544593fc965361015187
   languageName: node
   linkType: hard
 
@@ -14336,7 +14336,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"minimatch@npm:11.0.10, minimatch@npm:^11.0.1, minimatch@npm:^9.0.3 || ^10.1.2 || ^11.0.1, minimatch@npm:~11.0.5":
+"minimatch@npm:11.0.10, minimatch@npm:^11.0.1, minimatch@npm:^9.0.3 || ^10.1.2 || ^11.0.1":
   version: 11.0.10
   resolution: "minimatch@npm:11.0.10"
   dependencies:
@@ -14365,7 +14365,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"minimatch@npm:^11.0.12":
+"minimatch@npm:^11.0.12, minimatch@npm:~11.0.10":
   version: 11.0.12
   resolution: "minimatch@npm:11.0.12"
   dependencies:
@@ -14710,13 +14710,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"node-html-parser@npm:9.0.7":
-  version: 9.0.7
-  resolution: "node-html-parser@npm:9.0.7"
+"node-html-parser@npm:9.0.10":
+  version: 9.0.10
+  resolution: "node-html-parser@npm:9.0.10"
   dependencies:
     css-select: "npm:^5.1.0"
     entities: "npm:^8.0.0"
-  checksum: 10c0/f9ba9e4d840e8c408d6aac1d384f435e6aa09e34a7a5b6a1773e6926b0aaa36d428dd2a2eb9a45de88b6f44db42efc86d59ce22f6d71bb2a219debfe135dce88
+  checksum: 10c0/9d36e21e76e2b808eb84ce23112ec3e30be38133c218b0a0fa5424692e9a3037445ae82769196dee2a46f5c90bee2816bd2420318e3f4f20a6ca4df3682d50c0
   languageName: node
   linkType: hard
 
@@ -16001,7 +16001,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"prettier@npm:^3.10.2":
+"prettier@npm:3.10.2, prettier@npm:^3.10.2":
   version: 3.10.2
   resolution: "prettier@npm:3.10.2"
   bin:
@@ -16651,9 +16651,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"renovate@npm:45.25.3":
-  version: 45.25.3
-  resolution: "renovate@npm:45.25.3"
+"renovate@npm:45.27.0":
+  version: 45.27.0
+  resolution: "renovate@npm:45.27.0"
   dependencies:
     "@aws-sdk/client-codecommit": "npm:3.1176.0"
     "@aws-sdk/client-ec2": "npm:3.1176.0"
@@ -16714,7 +16714,7 @@ __metadata:
     dequal: "npm:2.0.3"
     detect-indent: "npm:7.0.2"
     diff: "npm:9.0.0"
-    editorconfig: "npm:4.0.2"
+    editorconfig: "npm:4.0.3"
     email-addresses: "npm:5.0.0"
     emoji-regex: "npm:11.0.0"
     emojibase: "npm:17.0.0"
@@ -16746,14 +16746,14 @@ __metadata:
     moo: "npm:0.5.3"
     ms: "npm:2.1.3"
     neotraverse: "npm:1.0.2"
-    node-html-parser: "npm:9.0.7"
+    node-html-parser: "npm:9.0.10"
     openpgp: "npm:6.3.3"
     p-all: "npm:5.0.1"
     p-map: "npm:7.1.1"
     p-queue: "npm:10.0.0"
     p-throttle: "npm:8.1.1"
     parse-link-header: "npm:2.0.0"
-    prettier: "npm:3.10.1"
+    prettier: "npm:3.10.2"
     protobufjs: "npm:8.8.1"
     punycode: "npm:2.3.1"
     re2: "npm:1.27.2"
@@ -16787,7 +16787,7 @@ __metadata:
   bin:
     renovate: dist/renovate.js
     renovate-config-validator: dist/config-validator.js
-  checksum: 10c0/ca21565f80bd3283c739892b627496cd032276de94add3dfe1b9ab2375933aea9fa1674106864ac9fac04fd2d00a5fd1cd60920de0e72ce23eab018ecefd094a
+  checksum: 10c0/295f3d0315ebea8c3e0f59dbfa9cd1bdbb2b7dfa2f9789fcd1256bf0cbbab1986d81f2a2dec5d404aeaea563dfbe5e9fe2a9a6290432763d9d088d1374ab02de
   languageName: node
   linkType: hard
 
@@ -17205,7 +17205,7 @@ __metadata:
     pixelmatch: "npm:8.0.0"
     playwright: "npm:1.65.2"
     pngjs: "npm:7.0.0"
-    renovate: "npm:45.25.3"
+    renovate: "npm:45.27.0"
     typescript: "npm:5.9.3"
     vitest: "npm:5.1.2"
   languageName: unknown
