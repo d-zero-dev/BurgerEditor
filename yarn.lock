@@ -16200,14 +16200,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"prosemirror-view@npm:1.44.2":
-  version: 1.44.2
-  resolution: "prosemirror-view@npm:1.44.2"
+"prosemirror-view@npm:1.44.3":
+  version: 1.44.3
+  resolution: "prosemirror-view@npm:1.44.3"
   dependencies:
     prosemirror-model: "npm:^1.25.12"
     prosemirror-state: "npm:^1.0.0"
     prosemirror-transform: "npm:^1.1.0"
-  checksum: 10c0/9048e9e333e225832f10ef64ab2fad8a6ad3743cf5f9909df0668426b9720de509e539cdc461ee512675f5cf6375c46b988877c25d9076e0451fbdc04548cdbb
+  checksum: 10c0/97fba0c32561f7a57c5c928c78925ac1d68caed72f21166357b99b8c1b917b6b0972155d738d7c5f2bbd8be2937a90b6e6ca5bd567df3eb6706c8f831746585b
   languageName: node
   linkType: hard
 
