@@ -23,11 +23,11 @@
 		"@burger-editor/custom-element": "4.0.0-alpha.81",
 		"@burger-editor/local": "4.0.0-alpha.81",
 		"@burger-editor/runtime": "4.0.0-alpha.81",
-		"@storybook/react-vite": "11.0.3",
+		"@storybook/react-vite": "11.0.4",
 		"@tabler/icons-react": "3.57.0",
 		"react": "19.3.1",
 		"react-dom": "19.3.1",
-		"storybook": "11.0.3",
+		"storybook": "11.0.4",
 		"vite": "8.4.2"
 	},
 	"devDependencies": {
