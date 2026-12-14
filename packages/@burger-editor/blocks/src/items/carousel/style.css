@@ -1,9 +1,10 @@
 /*
  * Baseline の CSS（scroll snap）だけで横スクロールと 1 枚ずつのスナップを作る。
- * 矢印とドットは、対応ブラウザで `::scroll-button()` / `::scroll-marker` で出す。
- * 未対応のブラウザでは出さず、スクロールバーと横スクロールで送る。
- * それ以上の操作部品は、カルーセルのパターン（@burger-editor/runtime が初期化する）が決める。
- * 組み込みの `native` は DOM を変えないので、この CSS だけで表示する。
+ * 操作部品はカルーセルのパターン（@burger-editor/runtime が初期化する）が決める。組み込みの
+ * `native` は DOM を変えないので、パターンが `native` のカルーセル（`data-bge-pattern`）にだけ、
+ * 対応ブラウザで `::scroll-button()` / `::scroll-marker` の矢印とドットを出す。未対応のブラウザと、
+ * ほかのパターンでは出さず、スクロールバーを残す（操作部品を作るパターンに重ねないため。
+ * `native` を差し替えるパターンでも属性は `native` のまま）。
  * 表示枚数は、保存時にラッパーの `style` に書かれる `--per-view`（作者の値）と、サイトの CSS が
  * 画面幅ごとに与える上限 `--bge-carousel-max-per-view` から、`--bge-carousel-per-view` に計算する。
  * サイトの CSS が `--per-view` 自体を上書きするには `!important` が要る（インラインスタイルなので）
@@ -109,8 +110,9 @@
 
 	/* 標準の矢印とドット */
 	@supports selector(::scroll-marker) {
-		[data-bge-arrows='true'] > [data-bge-list] {
+		[data-bge-pattern='native'] > [data-bge-list] {
 			scrollbar-width: none;
+			scroll-marker-group: after;
 
 			&::scroll-button(*) {
 				display: inline-grid;
@@ -142,11 +144,6 @@
 				grid-area: next;
 				content: var(--bge-carousel-next-icon) / '次のスライド';
 			}
-		}
-
-		[data-bge-dots='true'] > [data-bge-list] {
-			scrollbar-width: none;
-			scroll-marker-group: after;
 
 			&::scroll-marker-group {
 				display: flex;

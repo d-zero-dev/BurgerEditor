@@ -168,16 +168,45 @@ export function getSlides(data: Readonly<CarouselData>): Slide[] {
 }
 
 /**
- * 表示枚数を 1 以上の整数に整える。数値入力は、空にすると `NaN`、小数や
- * 0 以下も入力できてしまうため、保存する値はここで揃える。
- * @param value
- * @param fallback
+ * 1 以上の数に整える。数値入力は、空にすると `NaN`、0 以下も入力できてしまうため、
+ * 保存する値はここで揃える。表示枚数は `2.3` のような端数を許す。
+ * @param value - 編集状態の値
+ * @param fallback - 数でないときの値（テンプレートの値）
+ * @param integer - 端数を切り捨てるか（移動枚数）
  */
-function toPerView(value: number | undefined, fallback: number): number {
-	if (value === undefined || !Number.isFinite(value)) {
+export function toAtLeastOne(value: unknown, fallback: number, integer: boolean): number {
+	if (typeof value !== 'number' || !Number.isFinite(value)) {
 		return fallback;
 	}
-	return Math.max(1, Math.floor(value));
+	return Math.max(1, integer ? Math.floor(value) : value);
+}
+
+/**
+ * 文字列に整える。テンプレートは文字列のまま読む指定（`:string`）をしているが、
+ * エージェントは任意の JSON を送るので、数や真偽値で届くことがある
+ * @param value - 編集状態の値
+ * @param fallback - 値が無いときの値（テンプレートの値）
+ */
+function toText(value: unknown, fallback: string): string {
+	if (typeof value === 'string') {
+		return value;
+	}
+	return typeof value === 'number' || typeof value === 'boolean'
+		? String(value)
+		: fallback;
+}
+
+const LOOPS: ReadonlySet<unknown> = new Set<CarouselData['loop']>([
+	'none',
+	'infinite',
+	'rewind',
+]);
+
+/**
+ * @param value - 編集状態の値
+ */
+function isLoop(value: unknown): value is CarouselData['loop'] {
+	return LOOPS.has(value);
 }
 
 /**
@@ -190,14 +219,13 @@ export function withSlides(
 	slides: readonly Slide[],
 ): CarouselData {
 	const defaults = templateDefaults();
-	const perView = toPerView(data.perView, defaults.perView);
 	return {
-		autoplay: data.autoplay ?? defaults.autoplay,
-		loop: data.loop ?? defaults.loop,
-		perView,
-		arrows: data.arrows ?? defaults.arrows,
-		dots: data.dots ?? defaults.dots,
-		effect: data.effect ?? defaults.effect,
+		pattern: toText(data.pattern, defaults.pattern),
+		autoplay: typeof data.autoplay === 'boolean' ? data.autoplay : defaults.autoplay,
+		loop: isLoop(data.loop) ? data.loop : defaults.loop,
+		slidesPerView: toAtLeastOne(data.slidesPerView, defaults.slidesPerView, false),
+		slidesPerMove: toAtLeastOne(data.slidesPerMove, defaults.slidesPerMove, true),
+		accessibleName: toText(data.accessibleName, defaults.accessibleName),
 		path: slides.map((s) => s.path),
 		alt: slides.map((s) => s.alt),
 		width: slides.map((s) => s.width),
@@ -359,7 +387,8 @@ export function unnamedSlidesMessage(slides: readonly Slide[]): string | null {
 }
 
 /**
- * 全体設定の欠落を既定値で埋め、スライドの全配列を同じ長さに揃える。
+ * 全体設定の欠落と型に合わない値を既定値で埋め、スライドの全配列を同じ長さに揃える。
+ * 空のパターン名は空のまま（設定の先頭で埋めるのは `normalizeItemData` と `toEditorState`）。
  * @param data
  */
 export function normalizeCarousel(data: Readonly<CarouselData>): CarouselData {
