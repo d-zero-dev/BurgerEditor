@@ -58,6 +58,26 @@ export interface BurgerEditorConfig {
 	 * ```
 	 */
 	readonly experimental?: Config['experimental'];
+	/**
+	 * Options for the standard items. The shape is exactly `Config['itemOptions']`
+	 * of `@burger-editor/core`, so a config file may declare what the editor reads.
+	 * `resolveConfig()` validates `carousel.patterns` and hands it over as written,
+	 * unresolved: a consumer that sends it elsewhere resolves it first with
+	 * `resolveCarouselPatterns()` of `@burger-editor/blocks`
+	 * (a `module` stays a string or a function). A browser must not be given
+	 * `module`; `toBrowserConfig()` in `@burger-editor/local` is what leaves it out.
+	 * @example
+	 * ```js
+	 * export default {
+	 * 	itemOptions: {
+	 * 		carousel: {
+	 * 			patterns: ['native', { name: 'cards', label: 'Cards', module: './cards.js' }],
+	 * 		},
+	 * 	},
+	 * };
+	 * ```
+	 */
+	readonly itemOptions?: Config['itemOptions'];
 	readonly virtualTree: VirtualTreeConfig;
 	readonly agent: AgentConfig;
 }
