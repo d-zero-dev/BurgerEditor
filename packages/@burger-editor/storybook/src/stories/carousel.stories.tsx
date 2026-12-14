@@ -12,12 +12,10 @@ import placeholderImage from '../assets/placeholder-image.svg?url';
 import '@burger-editor/css';
 
 interface CarouselArgs {
-	readonly autoplay: boolean;
-	readonly loop: boolean;
-	readonly perView: number;
-	readonly arrows: boolean;
-	readonly dots: boolean;
-	readonly effect: 'slide' | 'fade';
+	/**
+	 * 表示枚数。組み込みの `native` が編集させるのはこの項目だけ（ほかの全体設定は保存時に既定値になる）
+	 */
+	readonly slidesPerView: number;
 	readonly slides: number;
 	/**
 	 * 画像を包む要素（image アイテムの「リンク」「ポップアップ」と同じ）
@@ -77,8 +75,7 @@ const CONFIG: Config = {
 
 /**
  * 保存済みの carousel を、公開ページと同じく `@burger-editor/css` と
- * `@burger-editor/runtime`（組み込みの `native` パターン）だけで表示する。`native` は DOM を変えないので、
- * Controls の `autoplay`・`loop`・`effect` は保存される属性を変えるだけで、表示は変わらない。`render()` はアイテムの `toItemData` を
+ * `@burger-editor/runtime`（組み込みの `native` パターン）だけで表示する。`render()` はアイテムの `toItemData` を
  * 通らないので、先に保存と同じ `toItemData` で保存形（足りない値の補完、全配列の
  * 長さの揃え、`slideLabel` の導出）にしてから渡す。
  *
@@ -102,12 +99,8 @@ function PublishedCarousel(args: CarouselArgs) {
 		const slides = Array.from({ length: args.slides }, (_, i) => i);
 		const seed = items.carousel;
 		const state = {
-			autoplay: args.autoplay,
-			loop: args.loop,
-			perView: args.perView,
-			arrows: args.arrows,
-			dots: args.dots,
-			effect: args.effect,
+			pattern: 'native',
+			slidesPerView: args.slidesPerView,
 			// 画像の値は、スライドごとに画像ごとの配列（image アイテムと同じ並び）
 			path: slides.map(() => [placeholderImage]),
 			alt: slides.map((i) => [args.alt ? `スライド ${i + 1}` : '']),
@@ -158,18 +151,7 @@ function PublishedCarousel(args: CarouselArgs) {
 			destroy();
 			container.replaceChildren();
 		};
-	}, [
-		args.autoplay,
-		args.loop,
-		args.perView,
-		args.arrows,
-		args.dots,
-		args.effect,
-		args.slides,
-		args.node,
-		args.caption,
-		args.alt,
-	]);
+	}, [args.slidesPerView, args.slides, args.node, args.caption, args.alt]);
 
 	return (
 		<>
@@ -187,12 +169,7 @@ const meta = {
 		wrapper: 'none',
 	},
 	args: {
-		autoplay: false,
-		loop: false,
-		perView: 1,
-		arrows: true,
-		dots: true,
-		effect: 'slide',
+		slidesPerView: 1,
 		slides: 5,
 		node: 'div',
 		caption: true,
@@ -204,12 +181,8 @@ const meta = {
 			control: 'inline-radio',
 			options: ['div', 'a', 'button'],
 		},
-		effect: {
-			control: 'inline-radio',
-			options: ['slide', 'fade'],
-		},
-		perView: {
-			control: { type: 'number', min: 1 },
+		slidesPerView: {
+			control: { type: 'number', min: 1, step: 0.1 },
 		},
 		slides: {
 			control: { type: 'number', min: 1 },
@@ -225,7 +198,7 @@ export const Default: Story = {};
 
 export const ThreePerView: Story = {
 	args: {
-		perView: 3,
+		slidesPerView: 3,
 		slides: 7,
 	},
 };
@@ -245,7 +218,7 @@ export const Themed: Story = {
  */
 export const MaxPerViewOnNarrowScreen: Story = {
 	args: {
-		perView: 3,
+		slidesPerView: 3,
 		slides: 7,
 		styles: MAX_PER_VIEW_STYLES,
 	},
