@@ -1,4 +1,4 @@
-import { test, expect } from 'vitest';
+import { describe, test, expect } from 'vitest';
 
 import { stringifyField, stringifyFields } from './stringify-fields.js';
 
@@ -16,4 +16,15 @@ test('join field names', () => {
 			{ fieldName: 'href', propName: 'href' },
 		]),
 	).toBe('path:src, alt, :href');
+});
+
+describe('the string type', () => {
+	test('keeps :string after the attribute', () => {
+		expect(
+			stringifyFields([
+				{ fieldName: 'label', propName: 'label', type: 'string' },
+				{ fieldName: 'name', propName: 'aria-label', type: 'string' },
+			]),
+		).toBe(':label:string, name:aria-label:string');
+	});
 });
