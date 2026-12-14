@@ -457,6 +457,41 @@ describe('applyBlockOpToHtml update-item on a carousel item', () => {
 		`<div data-bgi="carousel" data-bgi-ver="0.0.0">${items['carousel']!.template}</div>` +
 		'</div></div></div></div>';
 
+	test('records the first pattern of the project config and resets the settings that pattern does not edit', () => {
+		const result = applyBlockOpToHtml(
+			carouselBlock,
+			{
+				op: 'update-item',
+				index: 0,
+				itemIndex: 0,
+				data: { alt: [['A']], autoplay: true, slidesPerMove: 3 },
+			},
+			{
+				itemOptions: {
+					carousel: {
+						patterns: [{ name: 'cards', label: 'Cards', useProps: ['autoplay'] }],
+					},
+				},
+			},
+		) as string;
+
+		expect(result).toContain('data-bge-pattern="cards"');
+		expect(result).toContain('data-bge-autoplay="true"');
+		expect(result).toContain('data-bge-slides-per-move="1"');
+	});
+
+	test('keeps the settings of a pattern that is not registered', () => {
+		const result = applyBlockOpToHtml(carouselBlock, {
+			op: 'update-item',
+			index: 0,
+			itemIndex: 0,
+			data: { alt: [['A']], pattern: 'gone', autoplay: true },
+		}) as string;
+
+		expect(result).toContain('data-bge-pattern="gone"');
+		expect(result).toContain('data-bge-autoplay="true"');
+	});
+
 	test("fills the empty media of a slide that is given a second image with the project's mediaQueries", () => {
 		const result = applyBlockOpToHtml(
 			carouselBlock,

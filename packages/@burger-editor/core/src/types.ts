@@ -269,7 +269,9 @@ export type CarouselPatternSetup = (context: {
  * One entry of `itemOptions.carousel.patterns`. A string is the name of a
  * built-in pattern. `module` is a module specifier (the module default-exports
  * a {@link CarouselPatternSetup}) or the function itself. `useProps` lists the
- * properties the editor shows for the pattern; omitted, it is `[]` even for a
+ * properties the editor shows for the pattern and every save keeps; the others
+ * are saved as the template defaults (a carousel saved with a pattern name the
+ * config does not list keeps them all). Omitted, it is `[]` even for a
  * built-in name. `override` permits a `module` to take over a built-in name.
  * @example
  * ```ts

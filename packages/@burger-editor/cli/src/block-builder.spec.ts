@@ -236,6 +236,14 @@ describe('toCoreConfig', () => {
 		).toStrictEqual(['(max-width: 599px)']);
 	});
 
+	test('carries itemOptions over from the project config', () => {
+		const itemOptions = { carousel: { patterns: ['native' as const] } };
+
+		expect(toCoreConfig({ ...makeConfig(defaultCatalog), itemOptions }).itemOptions).toBe(
+			itemOptions,
+		);
+	});
+
 	test('fills the required keys when no config is given', () => {
 		expect(toCoreConfig()).toMatchObject({
 			classList: [],

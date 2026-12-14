@@ -10,13 +10,13 @@ BurgerEditor は、カルーセルを次の構造で保存する（エディタ�
 
 ```html
 <div data-bgi="carousel">
-	<!-- ラッパー: 全体設定と表示枚数 -->
+	<!-- ラッパー: パターン・全体設定と表示枚数 -->
 	<div
+		data-bge-pattern="native"
 		data-bge-autoplay="false"
-		data-bge-loop="false"
-		data-bge-arrows="true"
-		data-bge-dots="true"
-		data-bge-effect="slide"
+		data-bge-loop="none"
+		data-bge-slides-per-move="1"
+		data-bge-accessible-name=""
 		style="--per-view: 1">
 		<!-- スライドのリスト（スクロールする要素） -->
 		<div data-bge-list tabindex="0">
@@ -156,7 +156,9 @@ BurgerEditor は、カルーセルを次の構造で保存する（エディタ�
 
 ## 矢印とドットの表示方法
 
-矢印とドットの描画は、ブラウザによって 2 とおりに分かれる。
+本パッケージの CSS が矢印とドットを描画するのは、カルーセルのパターンが`native`のカルーセル（ラッパーの`data-bge-pattern="native"`）だけである。ほかのパターンのカルーセルでは、矢印とドットを描画せず、スクロールバーを残す。操作部品はパターンが決めるため、部品を生成するパターンに CSS の矢印とドットを重ねない。`native`を独自の実装で置き換えた場合も、属性は`native`のままなので描画される。`data-bge-pattern`が無い・空の HTML（手で書いた HTML など）では描画されない。
+
+パターンが`native`のカルーセルでは、矢印とドットの描画がブラウザによって 2 とおりに分かれる。
 
 | 状況                                               | 描画方法                                                                                           |
 | -------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
@@ -169,7 +171,7 @@ BurgerEditor は、カルーセルを次の構造で保存する（エディタ�
 
 「矢印とドットのスタイル変数」にない性質をプロジェクトの CSS で変更する場合は、次のセレクタに記述する。
 
-表のセレクタは末尾の部分である。プロジェクトの CSS は、実際には`[data-bgi='carousel']`から記述し、ラッパーを`[data-bge-arrows='true']`（ドットは`[data-bge-dots='true']`）で限定する。
+表のセレクタは末尾の部分である。プロジェクトの CSS は、実際には`[data-bgi='carousel']`から記述し、ラッパーを`[data-bge-pattern='native']`で限定する。
 
 | 部品                         | セレクタ                                                 |
 | ---------------------------- | -------------------------------------------------------- |
@@ -184,7 +186,7 @@ BurgerEditor は、カルーセルを次の構造で保存する（エディタ�
 
 ```css
 @supports selector(::scroll-marker) {
-	[data-bgi='carousel'] [data-bge-arrows='true'] > [data-bge-list]::scroll-button(*) {
+	[data-bgi='carousel'] [data-bge-pattern='native'] > [data-bge-list]::scroll-button(*) {
 		color: #fff;
 		background: #333;
 		border: none;
@@ -217,7 +219,7 @@ row-gap: 0.5rem;
 | `markers`  | ドットのグループ |
 | `next`     | 次へ             |
 
-プロジェクトの CSS でラッパーの`grid-template-areas`と`grid-template-columns`を上書きすると、部品の並び順を変更できる。表示されない部品（矢印なし・ドットなしの場合）の領域は、空の領域になる。カルーセルのパターンが部品を生成する場合は、パターンがその配置を決める。
+プロジェクトの CSS でラッパーの`grid-template-areas`と`grid-template-columns`を上書きすると、部品の並び順を変更できる。矢印とドットを描画しない場合（`native`以外のパターンと、未対応のブラウザ）、その領域は空の領域になる。カルーセルのパターンが部品を生成する場合は、パターンがその配置を決める。
 
 ## スライドの幅と画像
 
@@ -250,7 +252,7 @@ row-gap: 0.5rem;
 
 - **動きを減らす設定**: 本パッケージの CSS は、`prefers-reduced-motion: no-preference`の場合のみ、スクロールを`smooth`にする。プロジェクトの CSS でアニメーションを追加する場合も、同じメディアクエリーの中に記述する
 - **強制カラーモード**: 本パッケージの CSS は、現在のドットを背景色で示し、`forced-colors: active`では`forced-color-adjust: none`と`background: CanvasText`で区別を維持する。プロジェクトの CSS で現在のドットの表示方法を変更する場合は、強制カラーモードでも区別できるようにする
-- **スクロールバー**: 本パッケージの CSS は、矢印またはドットが表示されている場合（A）のみスクロールバーを非表示にする。プロジェクトの CSS で B の場合にスクロールバーを非表示にすると、マウスの利用者はスライドを切り替えられなくなる
+- **スクロールバー**: 本パッケージの CSS は、矢印とドットが表示されている場合（パターンが`native`で A のブラウザ）のみスクロールバーを非表示にする。プロジェクトの CSS で B の場合にスクロールバーを非表示にすると、マウスの利用者はスライドを切り替えられなくなる
 
 ## 必要なブラウザ機能
 

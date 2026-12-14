@@ -79,6 +79,7 @@ const { engine } = await createBurgerEditorClient({
 | `sampleFilePath`   | `string`                                         | サンプルファイルのパス                                                                                                                                 |
 | `googleMapsApiKey` | `string \| null`                                 | Google Maps API キー（マップ機能を使う場合のみ）                                                                                                       |
 | `mediaQueries`     | `string[]`                                       | 画像2以降のメディアクエリーの候補（オプション）。先頭が既定値。正規化の規則と省略時の値は、`@burger-editor/core`の`Config.mediaQueries`の JSDoc を参照 |
+| `itemOptions`      | `object`                                         | アイテムごとの設定（オプション）。`carousel.patterns`は、カルーセルのパターンの選択肢と、各パターンが編集させる項目（`useProps`）。`module`は渡さない  |
 | `experimental`     | `object`                                         | 実験的な機能の設定（オプション）                                                                                                                       |
 
 ## その他のエクスポート

@@ -23,8 +23,9 @@ afterEach(() => {
 /**
  * carousel の style.css を読み込み、表示枚数 2・スライド 4 枚・幅 600px のアイテムを置く
  * @param itemStyle - アイテムの外枠に足す style（余白の変数など）
+ * @param settings - 全体設定の上書き
  */
-async function mount(itemStyle: string) {
+async function mount(itemStyle: string, settings: Partial<CarouselData> = {}) {
 	const style = document.createElement('style');
 	style.id = 'carousel-style';
 	style.textContent = carouselDefinition.style;
@@ -40,7 +41,10 @@ async function mount(itemStyle: string) {
 		Array.from({ length: 4 }, () => (state[key] as unknown[])[0]);
 	const data = {
 		...state,
-		perView: 2,
+		// Behavior change: 表示枚数は CarouselProps と同じ slidesPerView になる
+		slidesPerView: 2,
+		// perView: 2, // previous
+		...settings,
 		path: slides('path'),
 		alt: slides('alt'),
 		width: slides('width'),
@@ -123,6 +127,32 @@ describe('carousel の style.css（CSS だけの矢印とドットのスタイ�
 			await new Promise(requestAnimationFrame);
 		}
 	}
+
+	test.each([
+		['native', 'none', 'after'],
+		['cards', 'auto', 'none'],
+	])(
+		'パターンが %s のとき、スクロールバーは %s で、ドットのグループは %s になる',
+		async (pattern, scrollbar, markerGroup) => {
+			const { list } = await mount('', { pattern });
+
+			const computed = getComputedStyle(list);
+			expect(computed.scrollbarWidth).toBe(scrollbar);
+			// Chromium は計算値に既定の `links` を付ける（`after links`）ので、位置だけを見る
+			expect(computed.getPropertyValue('scroll-marker-group').split(' ')[0]).toBe(
+				markerGroup,
+			);
+		},
+	);
+
+	test('パターン名が空の HTML（手で書いたものなど）では、スクロールバーが残り、ドットは出ない', async () => {
+		const { list } = await mount('');
+		list.parentElement?.setAttribute('data-bge-pattern', '');
+
+		const computed = getComputedStyle(list);
+		expect(computed.scrollbarWidth).toBe('auto');
+		expect(computed.getPropertyValue('scroll-marker-group').split(' ')[0]).toBe('none');
+	});
 
 	test('矢印は、アイテムに書いた --bge-carousel-button-* の値で描画される', async () => {
 		const { list } = await mount(

@@ -57,11 +57,21 @@ describe('carouselItemSeed', () => {
 
 			expect(data.path).toHaveLength(1);
 			expect(data.autoplay).toBe(false);
-			expect(data.loop).toBe(false);
-			expect(data.perView).toBe(1);
-			expect(data.arrows).toBe(true);
-			expect(data.dots).toBe(true);
-			expect(data.effect).toBe('slide');
+			// Behavior change: loop は 3 つの値の文字列になり、既定は none
+			expect(data.loop).toBe('none');
+			// expect(data.loop).toBe(false); // previous
+			// Behavior change: 表示枚数は CarouselProps と同じ slidesPerView になる
+			expect(data.slidesPerView).toBe(1);
+			// expect(data.perView).toBe(1); // previous
+			// Behavior change: 矢印・ドット・切り替え効果は保存しない（パターンが決める）
+			expect(data).not.toHaveProperty('arrows');
+			// expect(data.arrows).toBe(true); // previous
+			// Behavior change: 矢印・ドット・切り替え効果は保存しない（パターンが決める）
+			expect(data).not.toHaveProperty('dots');
+			// expect(data.dots).toBe(true); // previous
+			// Behavior change: 矢印・ドット・切り替え効果は保存しない（パターンが決める）
+			expect(data).not.toHaveProperty('effect');
+			// expect(data.effect).toBe('slide'); // previous
 		});
 
 		test('挿入直後（一度も編集していない）の <source> に、空の srcset / media や 0 の width / height を残さない', () => {
@@ -480,14 +490,23 @@ describe('carouselItemSeed', () => {
 
 			// for (const data of [state, saved]) { // previous
 			for (const data of [state]) {
+				// Behavior change: 全体設定は CarouselProps と同じ項目になる（パターン名は設定の先頭）
 				expect(data).toMatchObject({
+					pattern: 'native',
 					autoplay: false,
-					loop: false,
-					perView: 1,
-					arrows: true,
-					dots: true,
-					effect: 'slide',
+					loop: 'none',
+					slidesPerView: 1,
+					slidesPerMove: 1,
+					accessibleName: '',
 				});
+				// expect(data).toMatchObject({ // previous
+				// 	autoplay: false, // previous
+				// 	loop: false, // previous
+				// 	perView: 1, // previous
+				// 	arrows: true, // previous
+				// 	dots: true, // previous
+				// 	effect: 'slide', // previous
+				// }); // previous
 				expect(data.path).toHaveLength(1);
 			}
 		});
@@ -498,14 +517,23 @@ describe('carouselItemSeed', () => {
 				testConfig,
 			);
 
+			// Behavior change: 全体設定は CarouselProps と同じ項目になる（パターン名は保存時に normalizeItemData が埋めるので、ここでは空）
 			expect(saved).toMatchObject({
+				pattern: '',
 				autoplay: false,
-				loop: false,
-				perView: 1,
-				arrows: true,
-				dots: true,
-				effect: 'slide',
+				loop: 'none',
+				slidesPerView: 1,
+				slidesPerMove: 1,
+				accessibleName: '',
 			});
+			// expect(saved).toMatchObject({ // previous
+			// 	autoplay: false, // previous
+			// 	loop: false, // previous
+			// 	perView: 1, // previous
+			// 	arrows: true, // previous
+			// 	dots: true, // previous
+			// 	effect: 'slide', // previous
+			// }); // previous
 			expect(saved.path).toHaveLength(1);
 		});
 
@@ -542,14 +570,22 @@ describe('carouselItemSeed', () => {
 			// 全体設定は、テンプレートから読んだ値と、未指定を埋めた値が一致する
 			const fromTemplate = createItem().export();
 			const filled = normalizeCarousel({} as never);
+			// Behavior change: 全体設定は CarouselProps と同じ項目になる（パターン名は挿入時に設定から埋まるので、テンプレートの値ではない）
 			for (const key of [
 				'autoplay',
 				'loop',
-				'perView',
-				'arrows',
-				'dots',
-				'effect',
+				'slidesPerView',
+				'slidesPerMove',
+				'accessibleName',
 			] as const) {
+				// for (const key of [ // previous
+				// 	'autoplay', // previous
+				// 	'loop', // previous
+				// 	'perView', // previous
+				// 	'arrows', // previous
+				// 	'dots', // previous
+				// 	'effect', // previous
+				// ] as const) { // previous
 				expect(filled[key], key).toBe(fromTemplate[key]);
 			}
 		});
@@ -560,18 +596,44 @@ describe('carouselItemSeed', () => {
 			[Number.NaN, 1],
 			[0, 1],
 			[-2, 1],
-			[2.7, 2],
+			// Behavior change: 表示枚数は端数を許す（2.7 は切り捨てない）
+			[2.7, 2.7],
+			// [2.7, 2], // previous
 			[3, 3],
 		])('保存する表示枚数 %s は 1 以上の整数 %s に整える', async (input, expected) => {
 			const base = carouselItemSeed.toEditorState!(createItem().export(), testConfig);
 
 			const saved = await carouselItemSeed.toItemData!(
-				{ ...base, perView: input },
+				// Behavior change: 表示枚数は CarouselProps と同じ slidesPerView になる
+				{ ...base, slidesPerView: input },
+				// { ...base, perView: input }, // previous
 				testConfig,
 			);
 
-			expect(saved.perView).toBe(expected);
+			// Behavior change: 表示枚数は CarouselProps と同じ slidesPerView になる
+			expect(saved.slidesPerView).toBe(expected);
+			// expect(saved.perView).toBe(expected); // previous
 		});
+
+		test.each([
+			[Number.NaN, 1],
+			[0, 1],
+			[0.5, 1],
+			[2.5, 2.5],
+			[3, 3],
+		])(
+			'保存する表示枚数 %s は 1 以上の数 %s に整え、端数は残す',
+			async (input, expected) => {
+				const base = carouselItemSeed.toEditorState!(createItem().export(), testConfig);
+
+				const saved = await carouselItemSeed.toItemData!(
+					{ ...base, slidesPerView: input },
+					testConfig,
+				);
+
+				expect(saved.slidesPerView).toBe(expected);
+			},
+		);
 	});
 
 	describe('スライド数', () => {
@@ -680,25 +742,44 @@ describe('carouselItemSeed', () => {
 		test('全体の設定が保存と読み戻しで型を保つ', async () => {
 			const item = createItem();
 
+			// Behavior change: 全体設定は CarouselProps と同じ項目になる。保存時にパターンの useProps に無い項目は戻るので、正規化されない未登録のパターン名で保存する
 			await save(item, (data) => ({
 				...data,
+				pattern: 'all',
 				autoplay: true,
-				loop: true,
-				perView: 3,
-				arrows: false,
-				dots: false,
-				effect: 'fade',
+				loop: 'rewind',
+				slidesPerView: 2.5,
+				slidesPerMove: 2,
+				accessibleName: '季節',
 			}));
+			// await save(item, (data) => ({ // previous
+			// 	...data, // previous
+			// 	autoplay: true, // previous
+			// 	loop: true, // previous
+			// 	perView: 3, // previous
+			// 	arrows: false, // previous
+			// 	dots: false, // previous
+			// 	effect: 'fade', // previous
+			// })); // previous
 
 			const data = item.export();
+			// Behavior change: 全体設定は CarouselProps と同じ項目になる
 			expect(data).toMatchObject({
+				pattern: 'all',
 				autoplay: true,
-				loop: true,
-				perView: 3,
-				arrows: false,
-				dots: false,
-				effect: 'fade',
+				loop: 'rewind',
+				slidesPerView: 2.5,
+				slidesPerMove: 2,
+				accessibleName: '季節',
 			});
+			// expect(data).toMatchObject({ // previous
+			// 	autoplay: true, // previous
+			// 	loop: true, // previous
+			// 	perView: 3, // previous
+			// 	arrows: false, // previous
+			// 	dots: false, // previous
+			// 	effect: 'fade', // previous
+			// }); // previous
 		});
 
 		test('表示枚数はラッパーの style の --per-view だけに保存され、変更に追従する', async () => {
@@ -707,22 +788,31 @@ describe('carouselItemSeed', () => {
 
 			expect(wrapper()?.getAttribute('style')).toBe('--per-view: 1');
 
-			await save(item, (data) => ({ ...data, perView: 3 }));
+			// Behavior change: 表示枚数は CarouselProps と同じ slidesPerView になる
+			await save(item, (data) => ({ ...data, slidesPerView: 3 }));
+			// await save(item, (data) => ({ ...data, perView: 3 })); // previous
 			expect(wrapper()?.getAttribute('style')).toBe('--per-view: 3');
 			expect(wrapper()?.hasAttribute('data-bge-per-view')).toBe(false);
+			expect(wrapper()?.hasAttribute('data-bge-slides-per-view')).toBe(false);
 
-			await save(item, (data) => ({ ...data, perView: 2 }));
+			// Behavior change: 表示枚数は CarouselProps と同じ slidesPerView になる
+			await save(item, (data) => ({ ...data, slidesPerView: 2 }));
+			// await save(item, (data) => ({ ...data, perView: 2 })); // previous
 			expect(wrapper()?.getAttribute('style')).toBe('--per-view: 2');
 		});
 
 		test('toItemData を通らない書き込み（エージェント経由）でも、表示枚数は 1 か所にしか無いので食い違わない', () => {
 			const item = createItem();
 
-			item.import({ ...item.export(), perView: 4 });
+			// Behavior change: 表示枚数は CarouselProps と同じ slidesPerView になる
+			item.import({ ...item.export(), slidesPerView: 4 });
+			// item.import({ ...item.export(), perView: 4 }); // previous
 
 			const wrapper = item.el.querySelector<HTMLElement>('[data-bge-autoplay]');
 			expect(wrapper?.getAttribute('style')).toBe('--per-view: 4');
-			expect(item.export().perView).toBe(4);
+			// Behavior change: 表示枚数は CarouselProps と同じ slidesPerView になる
+			expect(item.export().slidesPerView).toBe(4);
+			// expect(item.export().perView).toBe(4); // previous
 		});
 
 		test('スライドの名前（キャプションの文字、空なら alt）を data-bge-slide-label に保存し、変更に追従する', async () => {
@@ -1147,3 +1237,200 @@ function withSlidesOf(...slides: Parameters<typeof appendSlide>[1][]): CarouselD
 	}
 	return data;
 }
+
+describe('carouselItemSeed のパターン', () => {
+	const config: Config = {
+		...testConfig,
+		itemOptions: {
+			carousel: {
+				patterns: [{ name: 'cards', label: 'カード', useProps: ['autoplay'] }, 'native'],
+			},
+		},
+	};
+
+	/**
+	 * 設定を渡して挿入する
+	 */
+	function insert() {
+		const seeds = new Map([['carousel', carouselItemSeed as never]]);
+		return Item.create('carousel', seeds, config) as unknown as Item<CarouselData, {}>;
+	}
+
+	test('挿入すると、設定の先頭のパターン名を記録する', () => {
+		expect(
+			insert().el.querySelector<HTMLElement>('[data-bge-pattern]')?.dataset.bgePattern,
+		).toBe('cards');
+	});
+
+	test('設定が使えないときは、組み込みの native を記録する（throw しない）', () => {
+		const seeds = new Map([['carousel', carouselItemSeed as never]]);
+		const broken = { ...testConfig, itemOptions: { carousel: { patterns: [] } } };
+
+		const item = Item.create('carousel', seeds, broken) as unknown as Item<
+			CarouselData,
+			{}
+		>;
+
+		expect(item.export().pattern).toBe('native');
+	});
+
+	test('保存すると、パターンの useProps に無い項目をテンプレートの値に戻す', () => {
+		const item = insert();
+
+		item.import({
+			...item.export(),
+			autoplay: true,
+			loop: 'rewind',
+			slidesPerView: 3,
+			slidesPerMove: 2,
+			accessibleName: '季節',
+		});
+
+		expect(item.export()).toMatchObject({
+			pattern: 'cards',
+			autoplay: true,
+			loop: 'none',
+			slidesPerView: 1,
+			slidesPerMove: 1,
+			accessibleName: '',
+		});
+	});
+
+	test('未登録のパターンでは、どの項目も戻さない', () => {
+		const item = insert();
+
+		item.import({ ...item.export(), pattern: 'gone', loop: 'rewind', slidesPerView: 3 });
+
+		expect(item.export()).toMatchObject({
+			pattern: 'gone',
+			loop: 'rewind',
+			slidesPerView: 3,
+		});
+	});
+
+	test('空のパターン名は、編集状態では設定の先頭のパターンになる', () => {
+		const state = carouselItemSeed.toEditorState!(
+			{ ...insert().export(), pattern: '' },
+			config,
+		);
+
+		expect(state.pattern).toBe('cards');
+	});
+
+	test('数として読み戻されたパターン名とアクセシブルネームは、編集状態では文字列に戻る', () => {
+		const state = normalizeCarousel({
+			...insert().export(),
+			pattern: 2 as never,
+			accessibleName: 2024 as never,
+		});
+
+		expect(state).toMatchObject({ pattern: '2', accessibleName: '2024' });
+	});
+
+	test('数字だけのパターン名は、保存しても文字列のまま属性に残る', () => {
+		const item = insert();
+
+		item.import({ ...item.export(), pattern: '2' });
+
+		expect(
+			item.el.querySelector<HTMLElement>('[data-bge-pattern]')?.dataset.bgePattern,
+		).toBe('2');
+		expect(String(item.export().pattern)).toBe('2');
+	});
+
+	test.each(['1.50', 'null', '[1]', '1e3'])(
+		'名前とパターン名 %s は、書いたとおりの文字列で保存と読み戻しを通る',
+		(written) => {
+			const item = insert();
+
+			item.import({ ...item.export(), pattern: written, accessibleName: written });
+
+			expect(item.export()).toMatchObject({ pattern: written, accessibleName: written });
+		},
+	);
+
+	test.each([
+		[Number.NaN, 1],
+		[0, 1],
+		[2.7, 2],
+		[3, 3],
+	])('移動枚数 %s は 1 以上の整数 %s に整える', (input, expected) => {
+		const state = normalizeCarousel({ ...insert().export(), slidesPerMove: input });
+
+		expect(state.slidesPerMove).toBe(expected);
+	});
+
+	test.each([
+		['slidesPerView', '1; background: red', 1],
+		['slidesPerView', 0.5, 1],
+		['slidesPerMove', 2.7, 2],
+	] as const)(
+		'エージェントの書き込みでも、%s の %s は %s として保存する',
+		(key, written, expected) => {
+			const patterns = [{ name: 'p', label: 'P', useProps: [key] }];
+			const seeds = new Map([['carousel', carouselItemSeed as never]]);
+			const all = Item.create('carousel', seeds, {
+				...testConfig,
+				itemOptions: { carousel: { patterns } },
+			}) as unknown as Item<CarouselData, {}>;
+
+			all.import({ ...all.export(), [key]: written as never });
+
+			expect(all.export()[key]).toBe(expected);
+			expect(all.el.innerHTML).not.toContain('background');
+		},
+	);
+
+	test('useProps に無い端数の移動枚数は、整数にせず既定値に戻し、2 回目も変わらない', () => {
+		const data = { ...insert().export(), slidesPerMove: 2.7 };
+
+		const once = carouselItemSeed.normalizeItemData?.(data, config);
+		const twice = once && carouselItemSeed.normalizeItemData?.(once, config);
+
+		expect(once?.slidesPerMove).toBe(1);
+		expect(twice).toBe(once);
+	});
+
+	test('型の合わない自動再生とループ（以前の真偽値のループを含む）は既定値になる', () => {
+		const state = normalizeCarousel({
+			...insert().export(),
+			autoplay: 'yes' as never,
+			loop: true as never,
+		});
+
+		expect(state).toMatchObject({ autoplay: false, loop: 'none' });
+	});
+
+	test('知らない値のループは既定値になる', () => {
+		const state = normalizeCarousel({ ...insert().export(), loop: 'bogus' as never });
+
+		expect(state.loop).toBe('none');
+	});
+
+	test('戻す項目が既定値のままなら、2 回目の正規化は同じデータを返す', () => {
+		const data = insert().export();
+
+		const once = carouselItemSeed.normalizeItemData?.(data, config);
+
+		expect(once).toBe(data);
+	});
+
+	test('設定が使えないときは、組み込みのパターンの useProps で作成者の値を戻さない', () => {
+		const broken: Config = {
+			...testConfig,
+			itemOptions: {
+				carousel: {
+					patterns: [
+						{ name: 'native', label: 'A', useProps: ['autoplay'] },
+						{ name: 'native', label: 'B' },
+					],
+				},
+			},
+		};
+		const data = { ...insert().export(), pattern: 'native', autoplay: true };
+
+		const normalized = carouselItemSeed.normalizeItemData?.(data, broken);
+
+		expect(normalized).toMatchObject({ pattern: 'native', autoplay: true });
+	});
+});

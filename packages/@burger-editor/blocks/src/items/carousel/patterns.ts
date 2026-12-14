@@ -1,4 +1,4 @@
-import type { CarouselPatternConfig, CarouselProps } from '@burger-editor/core';
+import type { CarouselPatternConfig, CarouselProps, Config } from '@burger-editor/core';
 
 /**
  * A pattern as the editor sees it: JSON only. The implementation (`module`) and
@@ -95,6 +95,13 @@ const EDITABLE_PROP_KEYS = {
 const EDITABLE_PROPS: ReadonlySet<string> = new Set(Object.keys(EDITABLE_PROP_KEYS));
 
 /**
+ * The properties `useProps` can list, in the order the editor shows them
+ */
+export const CAROUSEL_EDITABLE_PROPS = Object.keys(
+	EDITABLE_PROP_KEYS,
+) as readonly EditableProp[];
+
+/**
  * Resolve `itemOptions.carousel.patterns` into the serializable list the
  * editor, `normalizeItemData` and the local server's `/config.json` share.
  *
@@ -139,6 +146,33 @@ export function resolveCarouselPatterns(
 		);
 	}
 	return fromList(patterns.map((entry, index) => resolveEntry(entry, index)));
+}
+
+/**
+ * The patterns of `config` for the editor and `normalizeItemData`, which must not
+ * throw: an `itemOptions.carousel.patterns` that cannot be used gives the built-in
+ * patterns instead. `resolveConfig()` of `@burger-editor/file-io` rejects such a
+ * config at startup; a CMS that passes the config to the client directly does not
+ * go through it, and a saved page must still be editable there.
+ * @param config - the editor config
+ * @returns the patterns and the default pattern name. `fallback` is `true` when
+ * they are the built-in patterns in place of a config that cannot be used, so
+ * that saving does not reset values by `useProps` the author never configured
+ */
+export function carouselPatternsOf(
+	config: Pick<Config, 'itemOptions'> | undefined,
+): ResolvedCarouselPatterns & { readonly fallback: boolean } {
+	try {
+		return {
+			...resolveCarouselPatterns(config?.itemOptions?.carousel?.patterns),
+			fallback: false,
+		};
+	} catch (error) {
+		if (error instanceof CarouselPatternConfigError) {
+			return { ...resolveCarouselPatterns(), fallback: true };
+		}
+		throw error;
+	}
 }
 
 /**

@@ -84,6 +84,7 @@ export type CoreConfigSource = Partial<
 		| 'sampleFilePath'
 		| 'googleMapsApiKey'
 		| 'mediaQueries'
+		| 'itemOptions'
 	>
 >;
 
@@ -108,6 +109,9 @@ export function toCoreConfig(config: CoreConfigSource | undefined): Config {
 		sampleFilePath: config?.sampleFilePath,
 		googleMapsApiKey: config?.googleMapsApiKey,
 		mediaQueries: config?.mediaQueries,
+		// The carousel's normalizeItemData records the default pattern and resets the
+		// settings the pattern does not edit, from `itemOptions.carousel.patterns`
+		itemOptions: config?.itemOptions,
 	});
 }
 
