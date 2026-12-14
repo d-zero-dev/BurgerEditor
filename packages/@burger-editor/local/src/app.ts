@@ -6,6 +6,7 @@ import type { LocalServerConfig } from './types.js';
 
 import path from 'node:path';
 
+import { resolveCarouselPatterns } from '@burger-editor/blocks';
 import { Hono } from 'hono';
 
 import { hostGuard } from './agent/host-guard.js';
@@ -72,6 +73,9 @@ export function createApp(options: CreateAppOptions) {
 	const store = createResolverStateStore(options.resolverState ?? null);
 	const agent = options.agent ?? null;
 	const ctx: AppContext = { config, store, agent };
+	// Resolved once here, so a patterns list that cannot be used fails when the
+	// server starts and not on every request for the editor's config
+	const browserConfig = toBrowserConfig(config);
 	const assetDirs = {
 		clientDir: defaultClientDir,
 		styleDir: defaultStyleDir,
@@ -87,7 +91,7 @@ export function createApp(options: CreateAppOptions) {
 	mountAppAssets(app, assetDirs);
 
 	const routes = app
-		.get('/config.json', (c) => c.json({ ...defaultConfig, ...config }))
+		.get('/config.json', (c) => c.json(browserConfig))
 		.get(HEALTH_CHECK_END_POINT, (c) => c.json({ status: 'ok', timestamp: Date.now() }))
 		.route('/api', createContentApi(ctx))
 		.route('/api/file', createFileApi(config))
@@ -105,3 +109,37 @@ export function createApp(options: CreateAppOptions) {
 }
 
 export type AppType = ReturnType<typeof createApp>;
+
+/**
+ * The config the browser editor builds its engine from. It is the project config
+ * as `resolveConfig()` made it, except `itemOptions.carousel.patterns`, which is
+ * sent as the resolved list (`name`, `label`, `useProps`). A pattern's `module`
+ * is a server path or a function: neither is the editor's to read, and a path
+ * must not leave the server. Only the keys listed here are sent.
+ * @param config - The resolved project config
+ * @example
+ * ```ts
+ * const body = toBrowserConfig(config); // JSON for GET /config.json
+ * ```
+ */
+function toBrowserConfig(config: LocalServerConfig) {
+	const merged = { ...defaultConfig, ...config };
+	const { itemOptions } = config;
+	if (!itemOptions) {
+		return merged;
+	}
+	// An allow-list, not a spread: a key added under `itemOptions` later reaches the
+	// browser only when it is listed here
+	const patterns = itemOptions.carousel?.patterns;
+	return {
+		...merged,
+		itemOptions: {
+			...(itemOptions.carousel && {
+				carousel:
+					patterns === undefined
+						? {}
+						: { patterns: resolveCarouselPatterns(patterns).patterns },
+			}),
+		},
+	};
+}

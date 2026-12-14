@@ -304,3 +304,113 @@ describe('resolveConfig — a config file named explicitly', () => {
 		expect(configPath).toBe(path.join(dir, 'burgereditor.config.mjs'));
 	});
 });
+
+describe('resolveConfig — itemOptions.carousel', () => {
+	test('leaves itemOptions undefined when omitted', async () => {
+		const dir = await makeFixture('item-options-omitted', `export default {};`);
+		const { config } = await resolveConfig(dir);
+		expect(config.itemOptions).toBeUndefined();
+	});
+
+	test('passes patterns through as written, including a function module', async () => {
+		const dir = await makeFixture(
+			'item-options',
+			`const setup = () => () => {};
+			export default {
+				itemOptions: {
+					carousel: {
+						patterns: [
+							'native',
+							{ name: 'cards', label: 'Cards', module: setup, useProps: ['loop'] },
+						],
+					},
+				},
+			};`,
+		);
+		const { config } = await resolveConfig(dir);
+		const patterns = config.itemOptions?.carousel?.patterns;
+		expect(patterns).toHaveLength(2);
+		expect(patterns?.[0]).toBe('native');
+		expect(typeof (patterns?.[1] as { module: unknown }).module).toBe('function');
+	});
+
+	test('keeps itemOptions apart from experimental.itemOptions', async () => {
+		const dir = await makeFixture(
+			'item-options-apart',
+			`export default {
+				itemOptions: { carousel: { patterns: ['native'] } },
+				experimental: { itemOptions: { wysiwyg: { enableTextOnlyMode: true } } },
+			};`,
+		);
+		const { config } = await resolveConfig(dir);
+		expect(config.itemOptions).toEqual({ carousel: { patterns: ['native'] } });
+		expect(config.experimental).toEqual({
+			itemOptions: { wysiwyg: { enableTextOnlyMode: true } },
+		});
+	});
+
+	test('rejects an empty patterns array', async () => {
+		const dir = await makeFixture(
+			'item-options-empty',
+			`export default { itemOptions: { carousel: { patterns: [] } } };`,
+		);
+		await expect(resolveConfig(dir)).rejects.toThrow(/at least one pattern/);
+	});
+
+	test('rejects an entry that is neither a built-in name nor an object', async () => {
+		const dir = await makeFixture(
+			'item-options-unknown',
+			`export default { itemOptions: { carousel: { patterns: ['cards'] } } };`,
+		);
+		await expect(resolveConfig(dir)).rejects.toThrow(/not a built-in pattern/);
+	});
+
+	test('rejects a repeated pattern name, with the setting that holds it', async () => {
+		const dir = await makeFixture(
+			'item-options-duplicate',
+			`export default { itemOptions: { carousel: { patterns: [
+				{ name: 'a', label: 'A', module: './a.js' },
+				{ name: 'a', label: 'B', module: './b.js' },
+			] } } };`,
+		);
+		await expect(resolveConfig(dir)).rejects.toThrow(
+			/itemOptions\.carousel\.patterns has the name "a" more than once/,
+		);
+	});
+
+	test('rejects a useProps that names a property a carousel does not have', async () => {
+		const dir = await makeFixture(
+			'item-options-use-props',
+			`export default { itemOptions: { carousel: { patterns: [
+				{ name: 'a', label: 'A', module: './a.js', useProps: ['effect'] },
+			] } } };`,
+		);
+		await expect(resolveConfig(dir)).rejects.toThrow(
+			/patterns\[0\]\.useProps has "effect"/,
+		);
+	});
+
+	test('rejects a pattern that is not built-in and has no module', async () => {
+		const dir = await makeFixture(
+			'item-options-no-module',
+			`export default { itemOptions: { carousel: { patterns: [
+				'native',
+				{ name: 'cards', label: 'Cards' },
+			] } } };`,
+		);
+		await expect(resolveConfig(dir)).rejects.toThrow(
+			/patterns\[1\]: "cards" is not a built-in pattern, so it needs a module/,
+		);
+	});
+
+	test('accepts a built-in name that is an object without a module', async () => {
+		const dir = await makeFixture(
+			'item-options-builtin-no-module',
+			`export default { itemOptions: { carousel: { patterns: [
+				{ name: 'native', label: 'Native', useProps: ['slidesPerView'] },
+			] } } };`,
+		);
+		const { config } = await resolveConfig(dir);
+		expect(config.itemOptions?.carousel?.patterns).toHaveLength(1);
+	});
+});

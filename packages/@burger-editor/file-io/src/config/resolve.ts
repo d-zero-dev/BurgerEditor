@@ -5,11 +5,16 @@ import type {
 	BurgerEditorFileDirUserSettings,
 	FileDirSettings,
 } from '../types.js';
+import type { CarouselItemOptions } from '@burger-editor/core';
 
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
-import { defaultCatalog } from '@burger-editor/blocks';
+import {
+	BUILT_IN_CAROUSEL_PATTERNS,
+	defaultCatalog,
+	resolveCarouselPatterns,
+} from '@burger-editor/blocks';
 import { cosmiconfig } from 'cosmiconfig';
 
 // cosmiconfig 9's default `searchStrategy: 'none'` only checks the passed
@@ -99,6 +104,13 @@ export async function resolveConfig(
 
 	const filesDir = fileDirs(userConfig.filesDir ?? {}, assetsRoot);
 
+	// The config is read through here, so a patterns list the editor cannot use
+	// fails once, at boot, with the path of the setting, instead of surfacing in
+	// each consumer
+	const carouselPatterns = userConfig.itemOptions?.carousel?.patterns;
+	resolveCarouselPatterns(carouselPatterns);
+	assertCustomPatternsHaveModule(carouselPatterns);
+
 	const config: BurgerEditorConfig = {
 		version: userConfig.version ?? '0.0.0-unknown',
 		port: userConfig.port ?? 5255,
@@ -132,6 +144,7 @@ export async function resolveConfig(
 			...userConfig.healthCheck,
 		},
 		experimental: userConfig.experimental,
+		itemOptions: userConfig.itemOptions,
 		virtualTree: {
 			enabled: userConfig.virtualTree?.enabled ?? false,
 			pathKey: userConfig.virtualTree?.pathKey ?? 'path',
@@ -229,4 +242,30 @@ function fileDirs(
 		audio: settings.audio ? _dir(settings.audio, assetsRoot) : other,
 		other,
 	};
+}
+
+/**
+ * A pattern that is not built-in is only a name and a label until it has a
+ * `module`, so the editor would offer one that nothing can set up. This is
+ * checked here, where the config file is read as written: the resolved list
+ * `/config.json` carries has no `module`.
+ * @param patterns - `itemOptions.carousel.patterns` as written; already validated
+ * @throws {Error} when an object entry whose name is not a built-in pattern has no `module`
+ * @example
+ * ```ts
+ * assertCustomPatternsHaveModule(['native', { name: 'cards', label: 'Cards', module: './cards.js' }]);
+ * ```
+ */
+function assertCustomPatternsHaveModule(patterns: CarouselItemOptions['patterns']): void {
+	for (const [index, entry] of (patterns ?? []).entries()) {
+		if (typeof entry === 'string' || entry.module !== undefined) {
+			continue;
+		}
+		if (BUILT_IN_CAROUSEL_PATTERNS.some((pattern) => pattern.name === entry.name)) {
+			continue;
+		}
+		throw new Error(
+			`itemOptions.carousel.patterns[${index}]: "${entry.name}" is not a built-in pattern, so it needs a module`,
+		);
+	}
 }

@@ -103,10 +103,37 @@ npx bge --config ./burgereditor.child.config.js   # 設定ファイルを指定�
 | `enableImportBlock` | `boolean`                                                          | `true`                                                 | インポートブロック有効化                     |
 | `healthCheck`       | `{ enabled, interval, retryCount }`                                | `{ enabled: true, interval: 10000, retryCount: 3 }`    | クライアント側の自動 health 監視（後述）     |
 | `virtualTree`       | `{ enabled, pathKey }`                                             | `{ enabled: false, pathKey: 'path' }`                  | Virtual File Tree（後述）                    |
+| `itemOptions`       | `{ carousel?: { patterns? } }`                                     | `undefined`（組み込みのパターンだけ）                  | カルーセルのパターン（後述）                 |
 | `experimental`      | `{ itemOptions?: { button?, wysiwyg? } }`                          | `undefined`                                            | 実験的機能（後述）                           |
 | `agent`             | `{ enabled }`                                                      | `{ enabled: true }`                                    | Agent Hub（後述）の有効 / 無効               |
 
-> `config`はクライアント側にもそのまま埋め込まれるため、シリアライズ可能な値のみ受け付ける。
+> `config`はクライアント側にもそのまま埋め込まれるため、シリアライズ可能な値のみ受け付ける。例外は`itemOptions.carousel.patterns`の`module`で、関数でもよく、ブラウザには送られない（`name`・`label`・`useProps`だけが届く）。
+
+### カルーセルのパターン（`itemOptions.carousel.patterns`）
+
+エディタで選べるカルーセルのパターンを、順に並べる。先頭が既定。省略すると組み込みのパターンが並び、書くと完全に置き換わる（組み込みとはマージしない）。
+
+```js
+export default {
+	itemOptions: {
+		carousel: {
+			patterns: [
+				'native',
+				{
+					name: 'cards',
+					label: 'カード',
+					module: './cards.js',
+					useProps: ['slidesPerView'],
+				},
+			],
+		},
+	},
+};
+```
+
+- 文字列は組み込みのパターン名。`label`と既定の`useProps`は組み込みのものになる
+- オブジェクトの`useProps`は、エディタに表示するプロパティ（`autoplay`/`loop`/`slidesPerView`/`slidesPerMove`/`accessibleName`）。省略すると`[]`（組み込みの名前でも継承しない）
+- 空配列、実装の無い組み込み名、未知の`useProps`、名前の重複は、起動時にエラーになる
 
 ### TypeScript 型補完
 
