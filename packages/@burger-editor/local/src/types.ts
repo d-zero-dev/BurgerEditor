@@ -32,6 +32,7 @@ type LocalKeys =
 	| 'enableImportBlock'
 	| 'healthCheck'
 	| 'experimental'
+	| 'itemOptions'
 	| 'virtualTree'
 	| 'agent';
 
