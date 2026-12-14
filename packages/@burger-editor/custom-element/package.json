@@ -29,18 +29,18 @@
 	},
 	"dependencies": {
 		"@burger-editor/utils": "4.0.0-alpha.81",
-		"@tabler/icons": "^3.55.0",
-		"@tiptap/core": "^3.35.1",
-		"@tiptap/extension-image": "^3.35.1",
-		"@tiptap/extension-paragraph": "^3.35.1",
-		"@tiptap/extension-subscript": "^3.35.1",
-		"@tiptap/extension-superscript": "^3.35.1",
-		"@tiptap/extension-table": "^3.35.1",
-		"@tiptap/pm": "^3.35.1",
-		"@tiptap/starter-kit": "^3.35.1"
+		"@tabler/icons": "^3.57.0",
+		"@tiptap/core": "^3.35.2",
+		"@tiptap/extension-image": "^3.35.2",
+		"@tiptap/extension-paragraph": "^3.35.2",
+		"@tiptap/extension-subscript": "^3.35.2",
+		"@tiptap/extension-superscript": "^3.35.2",
+		"@tiptap/extension-table": "^3.35.2",
+		"@tiptap/pm": "^3.35.2",
+		"@tiptap/starter-kit": "^3.35.2"
 	},
 	"devDependencies": {
-		"rollup": "4.70.0",
+		"rollup": "4.70.2",
 		"rollup-plugin-dts": "6.5.1",
 		"rollup-plugin-esbuild": "6.2.1",
 		"rollup-plugin-string": "3.0.0"
