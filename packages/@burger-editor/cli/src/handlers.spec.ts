@@ -1076,6 +1076,24 @@ describe('a write that leaves a link or a slide without a name is refused', () =
 		expect(await readBlocks(ctx, 'about.html')).toHaveLength(3);
 	});
 
+	test('blockInsert records the first carousel pattern of the project config', async () => {
+		ctx = {
+			...ctx,
+			config: makeConfig(docRoot, assetsRoot, {
+				itemOptions: {
+					carousel: {
+						patterns: [{ name: 'cards', label: 'Cards', module: () => () => {} }],
+					},
+				},
+			}),
+		};
+
+		await blockInsert(ctx, 'about.html', 0, { catalog: 'carousel' });
+
+		const saved = await fs.readFile(path.join(docRoot, 'about.html'), 'utf8');
+		expect(saved).toContain('data-bge-pattern="cards"');
+	});
+
 	test('pageCreate refuses a block that has an unnamed link, and does not create the page', async () => {
 		await expect(
 			pageCreate(ctx, 'created.html', {
