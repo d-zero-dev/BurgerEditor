@@ -52,7 +52,7 @@ if (document.readyState === 'loading') {
 
 ## カルーセルのパターン
 
-カルーセルごとの動作は、パターンが決める。ランタイムは、各カルーセルのラッパーの`data-bge-pattern`の名前で、`carousel.patterns`からパターンを選ぶ。属性が無い（空の）カルーセルは、`carousel.patterns`の先頭のパターンになる。
+カルーセルごとの動作は、パターンが決める。ランタイムは、各カルーセルのラッパーの`data-bge-pattern`の名前で、`carousel.patterns`からパターンを選ぶ。属性が無い（空の）カルーセルは、`carousel.patterns`の先頭のパターンになる。ただし、同梱の CSS の矢印とドットは`data-bge-pattern="native"`のカルーセルにだけ当たるので、属性の無い HTML では、`native`で動いても CSS の矢印とドットは出ない（[`@burger-editor/css`の`docs/carousel.md`](../css/docs/carousel.md)）。
 
 `carousel.patterns`は、BurgerEditor の設定の`itemOptions.carousel.patterns`と同じ形。ランタイムが実行するのは、`module`に渡した関数だけ。モジュール指定子（文字列の`module`）を import せず、組み込みのパターンを名前から探すこともしない。
 

@@ -8,9 +8,9 @@
  * each slide are a nested `[data-bge-list]` that comes after it. In the saved HTML
  * it is the element the blocks CSS selects as `[data-bgi='carousel'] > :has(> [data-bge-list])`.
  *
- * Saved HTML can be edited by hand, and the current template saves a boolean
- * `data-bge-loop` (`"true"` reads as `'none'`), so any value outside its type
- * becomes the default instead of reaching a pattern.
+ * Saved HTML can be edited by hand (and carousels saved by an older template
+ * have a boolean `data-bge-loop`, where `"true"` reads as `'none'`), so any value
+ * outside its type becomes the default instead of reaching a pattern.
  */
 import type { CarouselProps } from '../types.js';
 

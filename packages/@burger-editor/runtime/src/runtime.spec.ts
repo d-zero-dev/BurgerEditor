@@ -1013,25 +1013,92 @@ describe('the saved HTML of the carousel item', () => {
 	}
 
 	test('reads the settings the template saves', async () => {
-		const element = await savedCarousel({ perView: 3, autoplay: true });
+		// Behavior change: the slides per view is saved as slidesPerView, the name CarouselProps uses
+		const element = await savedCarousel({ slidesPerView: 3, autoplay: true });
+		// const element = await savedCarousel({ perView: 3, autoplay: true }); // previous
 		const { setup, calls } = recorder();
 
 		initBurgerEditorRuntime({
-			carousel: { patterns: [{ name: 'p', label: 'P', module: setup }] },
+			// Behavior change: the editor saves the pattern name, here the default native
+			carousel: { patterns: [{ name: 'native', label: 'Native', module: setup }] },
+			// carousel: { patterns: [{ name: 'p', label: 'P', module: setup }] }, // previous
 			imageModal: false,
 		});
 
 		expect(calls).toHaveLength(1);
 		expect(calls[0]?.element).toBe(element);
+		// Behavior change: the saved pattern is native, whose useProps has slidesPerView only, so autoplay is saved as the default
 		expect(calls[0]?.props).toStrictEqual({
-			pattern: 'p',
-			autoplay: true,
-			// The template saves a boolean loop, which is outside the type
+			pattern: 'native',
+			autoplay: false,
 			loop: 'none',
 			slidesPerView: 3,
 			slidesPerMove: 1,
 			accessibleName: '',
 		});
+		// expect(calls[0]?.props).toStrictEqual({ // previous
+		// 	pattern: 'p', // previous
+		// 	autoplay: true, // previous
+		// 	// The template saves a boolean loop, which is outside the type // previous
+		// 	loop: 'none', // previous
+		// 	slidesPerView: 3, // previous
+		// 	slidesPerMove: 1, // previous
+		// 	accessibleName: '', // previous
+		// }); // previous
+	});
+});
+
+describe('the saved HTML and CarouselProps', () => {
+	test('reads back every property the editor saves with the real template', async () => {
+		const props: CarouselProps = {
+			pattern: 'all',
+			autoplay: true,
+			loop: 'rewind',
+			slidesPerView: 2.5,
+			slidesPerMove: 2,
+			accessibleName: 'Seasons',
+		};
+		const config: Config = {
+			classList: [],
+			googleMapsApiKey: null,
+			sampleImagePath: '',
+			sampleFilePath: '',
+			stylesheets: [],
+			itemOptions: {
+				carousel: {
+					patterns: [
+						{
+							name: 'all',
+							label: 'All',
+							useProps: [
+								'autoplay',
+								'loop',
+								'slidesPerView',
+								'slidesPerMove',
+								'accessibleName',
+							],
+						},
+					],
+				},
+			},
+		};
+		const seed = items.carousel;
+		const item = Item.create('carousel', new Map([['carousel', seed]]), config);
+		const { toEditorState, toItemData } = seed;
+		if (!toEditorState || !toItemData) {
+			throw new Error('the carousel item converts its editor state');
+		}
+		const state = toEditorState(item.export(), config) as Record<string, unknown>;
+		item.import(await toItemData({ ...state, ...props, alt: [['A']] }, config));
+		document.body.append(item.el);
+		const { setup, calls } = recorder();
+
+		initBurgerEditorRuntime({
+			carousel: { patterns: [{ name: 'all', label: 'All', module: setup }] },
+			imageModal: false,
+		});
+
+		expect(calls[0]?.props).toStrictEqual(props);
 	});
 });
 
