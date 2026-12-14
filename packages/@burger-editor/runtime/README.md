@@ -1,6 +1,6 @@
 # `@burger-editor/runtime`
 
-BurgerEditor で生成された HTML にインタラクティブ機能を付与するブラウザ用ランタイム。画像モーダル（Invoker Commands API ベース）とカルーセルを提供する。
+BurgerEditor で生成された HTML を、公開ページで動かすブラウザ用ランタイム。カルーセルを、カルーセルごとに保存されたパターンで初期化し、画像のポップアップ（Invoker Commands API ベースのモーダル）を付ける。
 
 ## Installation
 
@@ -11,45 +11,88 @@ yarn add @burger-editor/runtime
 ## Usage
 
 ```ts
-import { autoInit } from '@burger-editor/runtime';
+import { initBurgerEditorRuntime } from '@burger-editor/runtime';
+import native from '@burger-editor/runtime/carousel/native';
 
-autoInit();
+const start = () =>
+	initBurgerEditorRuntime({
+		carousel: {
+			patterns: [{ name: 'native', label: 'ブラウザ標準', module: native }],
+		},
+	});
+
+if (document.readyState === 'loading') {
+	document.addEventListener('DOMContentLoaded', start);
+} else {
+	start();
+}
 ```
 
-手動初期化が必要な場合は`initBurgerEditorRuntime(config)`または個別機能の`initImageModal(config)`/`initCarousel(config)`を使う。機能ごとに`false`を渡すと無効にできる（例: `initBurgerEditorRuntime({ carousel: false })`）。設定値は型定義を参照。
+`initBurgerEditorRuntime()`は、`root`の中のカルーセルと画像のポップアップを同期的に初期化し、ランタイムのハンドルを返す。DOM ができる前に呼ぶと何も見つからないので、読み込み中なら`DOMContentLoaded`を待つ。
 
-## カルーセル
+| オプション          | 値                                                        | 既定値                                   |
+| ------------------- | --------------------------------------------------------- | ---------------------------------------- |
+| `root`              | `Document`・`Element`・`ShadowRoot`                       | `document`                               |
+| `carousel.patterns` | カルーセルのパターンの配列（後述）                        | 実装のない`native`だけ                   |
+| `imageModal`        | `false`で無効。`{ closeButtonLabel, closedby, selector }` | `true`（`closeButtonLabel`は`'閉じる'`） |
 
-`carousel`アイテムは、`@burger-editor/css`だけでも横スクロールと 1 枚ずつのスナップで表示できる。`initCarousel()`は、CSS だけでは表現できない次のものを補う。
+ハンドルは次のものを持つ。
 
-- `::scroll-button()`/`::scroll-marker`に対応していないブラウザでの、前へ・次へボタンとドット
-- ループ（末尾から先頭へ、先頭から末尾へ戻る）
-- 自動再生。再生・停止ボタンを置き、キーボードフォーカスが入っている間とポインターが載っている間は止める。`prefers-reduced-motion: reduce`のときは停止した状態で始める
-- フェード
-- WAI-ARIA の Carousel パターンの役割と名前。名前は作者が書いた内容から付く（スライドとドットはキャプション、キャプションが空なら画像の`alt`）
+- `root`: 管理する範囲。ハンドルはこの参照で見分ける
+- `init(element)`: 後から`root`に足した内容を初期化する。初期化済みのものは飛ばす。`root`の外の要素を渡すと例外になる
+- `destroy()`: 初期化したものをすべて同期的に戻し、`root`を手放す。`root`を DOM から外した後でも使える
 
-Invoker Commands API に対応していないブラウザでは、操作部品と自動再生を出さず、CSS だけの表示のままにする。
+`getRuntimes()`は、この document で動いているランタイムのハンドルを配列で返す。別のバンドルが初期化したものと、この document の`ShadowRoot`を管理するものも含む。iframe の中のものは含まない。
 
-`initCarousel()`は、同じ版の`@burger-editor/css`が読み込まれていることを前提にする。
+### 管理する範囲
 
-- 表示枚数は、`@burger-editor/css`が計算したラッパーの`--bge-carousel-per-view`を参照する。この値が読めない場合（`@property`に対応しないブラウザ、古い版の`@burger-editor/css`）は、作者が保存した`--per-view`を参照する。どちらも読めない場合は 1 になる
-- 生成する矢印の記号は、`@burger-editor/css`が`--bge-carousel-previous-icon`/`--bge-carousel-next-icon`から描画する。`@burger-editor/css`を読み込んでいない場合、矢印は記号のない空のボタンになる
-- 生成するボタンの見た目は、`--bge-carousel-*`の変数で決まる。変数の一覧は[`@burger-editor/css`の`docs/carousel.md`](../css/docs/carousel.md)を参照
-- `previousLabel`/`nextLabel`を変更する場合は、CSS だけの矢印の代替テキスト（`@burger-editor/css`の`content`）も合わせて変更する
+- 同じ範囲、またはその祖先・子孫を、2 つのランタイムが管理することはできない。後から呼んだ`initBurgerEditorRuntime()`は、何も変更せずに例外を投げる。別々のバンドルに入ったランタイムどうしでも同じ（document に置く共有レジストリで判定する）。共有レジストリの形式が違う版のランタイムが同じページにあると、`initBurgerEditorRuntime()`と`getRuntimes()`は例外を投げる
+- `ShadowRoot`は、document とは別の範囲になる。document のランタイムは`ShadowRoot`の中を初期化しない。`ShadowRoot`の中で使う CSS は、利用者が用意する
+- document につながっていない`root`は、例外になる。初期化した`root`を DOM の別の場所へ移すときは、移す前に`destroy()`し、移した後に初期化し直す
 
-`root`を渡すとその中だけを初期化する。初期化済みのカルーセルは、もう一度呼んでも初期化し直さない。戻り値の`destroy()`で初期化を取り消せる。
+## カルーセルのパターン
+
+カルーセルごとの動作は、パターンが決める。ランタイムは、各カルーセルのラッパーの`data-bge-pattern`の名前で、`carousel.patterns`からパターンを選ぶ。属性が無い（空の）カルーセルは、`carousel.patterns`の先頭のパターンになる。
+
+`carousel.patterns`は、BurgerEditor の設定の`itemOptions.carousel.patterns`と同じ形。ランタイムが実行するのは、`module`に渡した関数だけ。モジュール指定子（文字列の`module`）を import せず、組み込みのパターンを名前から探すこともしない。
+
+- 組み込みのパターンは、個別のエントリーから import する。現在の組み込みは`native`（`@burger-editor/runtime/carousel/native`）だけで、DOM を変更せず、矢印とドットを`@burger-editor/css`の`::scroll-button()`/`::scroll-marker`に任せる
+- 登録されていない名前と、実装（関数）のないパターンは、開発・本番を問わず`console.warn`で知らせ、登録された`native`の実装で動かす。`native`の実装も無ければ、HTML と CSS だけで表示する
+- `carousel.patterns`を省略すると、実装のない`native`だけになる。そのため、`native`を渡さないと、カルーセルごとに警告が出る
+- 空の配列、名前の重複は、例外になる
+
+### パターンを書く
+
+パターンは、カルーセル 1 つ（`[data-bgi="carousel"]`の要素）を同期的に初期化し、後始末の関数を返す関数。後始末が無くても空の関数を返す。`Promise`は返さない。
 
 ```ts
-import { initCarousel } from '@burger-editor/runtime';
+import type { CarouselPatternSetup } from '@burger-editor/runtime';
 
-const carousel = initCarousel({ root: container, interval: 8000 });
-carousel.destroy();
+const cards: CarouselPatternSetup = ({ element, props }) => {
+	const controller = new AbortController();
+	// props.autoplay, props.loop, props.slidesPerView, props.slidesPerMove, props.accessibleName
+	return () => controller.abort();
+};
 ```
+
+`props`は、保存 HTML から読んだ値（`pattern`・`autoplay`・`loop`・`slidesPerView`・`slidesPerMove`・`accessibleName`）。型に合わない値は既定値になる。`loop`は保存された値のまま渡すので、対応しない値を受け取ったときの動作はパターンが決める。`slidesPerView`は保存された値で、レイアウトで実際に表示される枚数は、`@burger-editor/css`が計算したラッパーの`--bge-carousel-per-view`を計算済みスタイルから読む。
+
+カルーセルの探索、パターンの選択、二重の初期化の防止はランタイムが行うので、パターンは行わない。
+
+## `4.0.0-alpha.81`までの版からの移行
+
+- `autoInit()`は無くなった。上の「Usage」のとおり、`DOMContentLoaded`を待って`initBurgerEditorRuntime()`を呼ぶ
+- `initCarousel()`と`initImageModal()`は無くなった。`initBurgerEditorRuntime()`の`carousel`と`imageModal`で設定する。戻り値のハンドルの`destroy()`で、両方を戻せる
+- カルーセルの矢印・ドット・再生ボタンの生成、ループ、自動再生、フェードは無くなった。アクセシビリティのための変更（外枠の`role="group"`と`aria-roledescription`、スライドの`aria-roledescription`と`aria-labelledby`（キャプションか`alt`を指す名前）、`data-bge-slide-label`の読み直し、フェードで表示中以外のスライドに付ける`inert`）も無くなった。組み込みの`native`は DOM を変更しない。これらが必要なら、それを行うパターンを`carousel.patterns`に渡す
+- 同じ範囲（またはその祖先・子孫）で`initBurgerEditorRuntime()`を 2 回呼ぶと、2 回目は例外になる（以前は初期化済みのカルーセルを飛ばした）。後から足した内容は、最初のハンドルの`init()`で初期化する
+- `@burger-editor/css`から、生成していた部品のためのルールが無くなった。プロジェクトの CSS が`[data-bge-carousel-button]`・`[data-bge-carousel-markers]`・`[data-bge-carousel-text]`・`[data-bge-carousel-state]`・`[data-bge-carousel-fade]`・`[data-bge-carousel-current]`・`[data-bge-carousel-controls]`や、グリッドの`play`領域を参照していた場合、それらは一致しなくなる
+- `initBurgerEditorRuntime()`の`carousel: false`と、`carousel`の`interval`・`previousLabel`・`nextLabel`・`markerLabel`・`playLabel`・`pauseLabel`・`selector`・`root`は無くなった。範囲はトップレベルの`root`で指定する
+- 画像のポップアップは、`root`の中だけを初期化する（以前の`initImageModal()`は document 全体を初期化した）
 
 ## ブラウザサポート
 
-- 画像モーダル: Invoker Commands API（Baseline 2025）
-- カルーセル: Baseline の機能（scroll snap・IntersectionObserver・Invoker Commands API・`inert`・`:focus-visible`）で動く。`::scroll-button()`/`::scroll-marker`に対応したブラウザでは、ループ・フェードでない限り矢印とドットを CSS に任せる
+- 画像のポップアップ: Invoker Commands API（Baseline 2025）
+- ランタイム本体: Baseline の機能だけを使う
 
 ## ライセンス
 
