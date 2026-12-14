@@ -54,8 +54,7 @@ export type CarouselData = {
 	// 計算せず、id で指す方法はブロックの複製で重複する）。
 	// `toItemData` と、`toItemData` を通らないエージェント経由の保存（`validateItemData`）は
 	// 名前の無いスライドを拒むので、これらの保存では空にならない。一方、すでに保存された
-	// HTML や、`slideLabel` を書き直さない `item_update` では、空や古いまま残り得る。
-	// `@burger-editor/runtime` は実行時にキャプション・alt から読み直して上書きする
+	// HTML や、`slideLabel` を書き直さない `item_update` では、空や古いまま残り得る
 	slideLabel?: string[];
 };
 
@@ -70,8 +69,8 @@ export const carouselDefinition: ItemSeed<string, CarouselData> = {
 	// ない。https://webstatus.dev/features/attr）ため、`data-bge-*` 属性ではなくラッパーの `style` の `--per-view` だけに
 	// 保存する（2 か所に持つと、`toItemData` を通らないエージェント経由の保存で
 	// 食い違う）。
-	// 自動再生・ループ・フェードと、未対応ブラウザの矢印・ドットは
-	// `@burger-editor/runtime` が属性を読んで補う。
+	// 公開ページの動作はカルーセルのパターンが決め、`@burger-editor/runtime` が
+	// 属性を読んでパターンに渡す。
 	//
 	// 既定値の正は `template.html` ひとつだけ。足すスライドの初期値や、未指定の
 	// 全体設定は、`defaults.ts` がテンプレートを読んで導く（コードに値を写さない）
