@@ -17,6 +17,10 @@
 		".": {
 			"import": "./dist/runtime.js",
 			"types": "./dist/index.d.ts"
+		},
+		"./carousel/native": {
+			"import": "./dist/carousel/native.js",
+			"types": "./dist/carousel/native.d.ts"
 		}
 	},
 	"files": [

@@ -80,7 +80,7 @@ import { items } from '@burger-editor/blocks/editor';
 | `wysiwyg`       | リッチテキストエディタ                                                                                                                        |
 | `youtube`       | YouTube 動画埋め込み                                                                                                                          |
 
-`carousel`の全体設定（自動再生・ループ・矢印・ドット・切り替え効果）は、ラッパーの`data-bge-*`属性として保存する。表示枚数だけは、CSS が計算に使えるよう、ラッパーの`style`の`--per-view`として保存する（サイトの CSS は`--bge-carousel-max-per-view`で画面幅ごとの上限を与えられ、CSS が計算した`--bge-carousel-per-view`に runtime も従う。詳細は[`@burger-editor/css`の`docs/carousel.md`](../css/docs/carousel.md)）。同梱の CSS だけで、スライドが横に並び、1 枚ずつスナップしてスクロールする。`::scroll-button()`/`::scroll-marker`に対応したブラウザでは、矢印とドットも CSS だけで表示する。自動再生・ループ・フェードと、未対応ブラウザの矢印・ドットは[`@burger-editor/runtime`](../runtime/README.md)が補う。
+`carousel`の全体設定（自動再生・ループ・矢印・ドット・切り替え効果）は、ラッパーの`data-bge-*`属性として保存する。表示枚数だけは、CSS が計算に使えるよう、ラッパーの`style`の`--per-view`として保存する（サイトの CSS は`--bge-carousel-max-per-view`で画面幅ごとの上限を与えられ、CSS が`--bge-carousel-per-view`に計算する。詳細は[`@burger-editor/css`の`docs/carousel.md`](../css/docs/carousel.md)）。同梱の CSS だけで、スライドが横に並び、1 枚ずつスナップしてスクロールする。`::scroll-button()`/`::scroll-marker`に対応したブラウザでは、矢印とドットも CSS だけで表示する。公開ページでの動作は、カルーセルのパターンが決め、[`@burger-editor/runtime`](../runtime/README.md)が初期化する。
 
 `image`と`carousel`は、リンクやボタンの名前と、スライド（ドット）の名前を作者の入力から付けるため、次の入力を拒み、理由を表示する。編集画面の「決定」と、エージェント経由の書き込み（`item_update`・`block_insert`・`block_replace`・`page_create`・`page_update`。`invalid`）が、同じ理由文を使う。
 

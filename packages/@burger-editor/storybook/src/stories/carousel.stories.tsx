@@ -3,7 +3,8 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 
 import { items } from '@burger-editor/blocks';
 import { render } from '@burger-editor/core';
-import { initCarousel } from '@burger-editor/runtime';
+import { initBurgerEditorRuntime } from '@burger-editor/runtime';
+import native from '@burger-editor/runtime/carousel/native';
 import { useEffect, useRef, useState } from 'react';
 
 import placeholderImage from '../assets/placeholder-image.svg?url';
@@ -18,11 +19,6 @@ interface CarouselArgs {
 	readonly dots: boolean;
 	readonly effect: 'slide' | 'fade';
 	readonly slides: number;
-	/**
-	 * `@burger-editor/runtime` を動かすか。`false` は CSS だけで表示した状態
-	 */
-	readonly runtime: boolean;
-	readonly interval: number;
 	/**
 	 * 画像を包む要素（image アイテムの「リンク」「ポップアップ」と同じ）
 	 */
@@ -81,7 +77,8 @@ const CONFIG: Config = {
 
 /**
  * 保存済みの carousel を、公開ページと同じく `@burger-editor/css` と
- * `@burger-editor/runtime` だけで表示する。`render()` はアイテムの `toItemData` を
+ * `@burger-editor/runtime`（組み込みの `native` パターン）だけで表示する。`native` は DOM を変えないので、
+ * Controls の `autoplay`・`loop`・`effect` は保存される属性を変えるだけで、表示は変わらない。`render()` はアイテムの `toItemData` を
  * 通らないので、先に保存と同じ `toItemData` で保存形（足りない値の補完、全配列の
  * 長さの揃え、`slideLabel` の導出）にしてから渡す。
  *
@@ -141,12 +138,12 @@ function PublishedCarousel(args: CarouselArgs) {
 						}
 						setError(null);
 						container.replaceChildren(block);
-						if (args.runtime) {
-							destroy = initCarousel({
-								root: container,
-								interval: args.interval,
-							}).destroy;
-						}
+						destroy = initBurgerEditorRuntime({
+							root: container,
+							carousel: {
+								patterns: [{ name: 'native', label: 'ブラウザ標準', module: native }],
+							},
+						}).destroy;
 					}),
 				(error_: unknown) => {
 					if (disposed) {
@@ -169,8 +166,6 @@ function PublishedCarousel(args: CarouselArgs) {
 		args.dots,
 		args.effect,
 		args.slides,
-		args.runtime,
-		args.interval,
 		args.node,
 		args.caption,
 		args.alt,
@@ -199,8 +194,6 @@ const meta = {
 		dots: true,
 		effect: 'slide',
 		slides: 5,
-		runtime: true,
-		interval: 3000,
 		node: 'div',
 		caption: true,
 		alt: true,
@@ -230,30 +223,6 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 
-export const CssOnly: Story = {
-	args: {
-		runtime: false,
-	},
-};
-
-export const Loop: Story = {
-	args: {
-		loop: true,
-	},
-};
-
-export const Autoplay: Story = {
-	args: {
-		autoplay: true,
-	},
-};
-
-export const Fade: Story = {
-	args: {
-		effect: 'fade',
-	},
-};
-
 export const ThreePerView: Story = {
 	args: {
 		perView: 3,
@@ -262,19 +231,11 @@ export const ThreePerView: Story = {
 };
 
 /**
- * プロジェクトの CSS で `--bge-carousel-*` の変数を書いたとき。CSS だけの矢印・ドット
- * （`CssOnly`）と、runtime が生成する矢印・ドット（`Loop`）に、同じ見た目が適用される
+ * プロジェクトの CSS で `--bge-carousel-*` の変数を書いたとき。`::scroll-button()` /
+ * `::scroll-marker` に対応したブラウザで、矢印とドットに適用される
  */
 export const Themed: Story = {
 	args: {
-		loop: true,
-		styles: THEMED_STYLES,
-	},
-};
-
-export const ThemedCssOnly: Story = {
-	args: {
-		runtime: false,
 		styles: THEMED_STYLES,
 	},
 };

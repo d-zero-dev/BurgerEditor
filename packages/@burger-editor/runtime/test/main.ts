@@ -3,6 +3,7 @@ import type { BlockData } from '@burger-editor/core';
 import { items } from '@burger-editor/blocks';
 import { render } from '@burger-editor/core';
 
+import native from '../src/carousel/native.js';
 import { initBurgerEditorRuntime } from '../src/index.js';
 import '@burger-editor/css';
 
@@ -75,6 +76,9 @@ async function main() {
 
 		// Initialize BurgerEditor runtime
 		initBurgerEditorRuntime({
+			carousel: {
+				patterns: [{ name: 'native', label: 'ブラウザ標準', module: native }],
+			},
 			imageModal: {
 				closeButtonLabel: 'テストモーダルを閉じる',
 			},

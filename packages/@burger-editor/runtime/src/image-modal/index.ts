@@ -1,18 +1,24 @@
+import { elementsIn } from '../scope.js';
+
 /**
  * Image Modal Configuration
+ * @example
+ * ```ts
+ * const imageModal: ImageModalConfig = { closeButtonLabel: 'Close', closedby: 'closerequest' };
+ * ```
  */
 export interface ImageModalConfig {
 	/**
 	 * CSS selector for target containers
 	 * @default '[data-bge]'
 	 */
-	selector?: string;
+	readonly selector?: string;
 
 	/**
 	 * Close button label
 	 * @default '閉じる'
 	 */
-	closeButtonLabel?: string;
+	readonly closeButtonLabel?: string;
 
 	/**
 	 * Dialog closedby attribute value
@@ -22,72 +28,68 @@ export interface ImageModalConfig {
 	 * - "none": Programmatically only
 	 * @default 'any'
 	 */
-	closedby?: 'any' | 'closerequest' | 'none';
+	readonly closedby?: 'any' | 'closerequest' | 'none';
 }
 
 /**
- * Initialize image modal functionality using Invoker Commands API
- *
- * This function creates dialog elements for each image with show-modal command
- * and associates them with buttons using commandfor attribute.
- * @param config - Configuration options
- * @example
- * ```typescript
- * import { initImageModal } from '@burger-editor/runtime';
- *
- * // Basic usage
- * initImageModal();
- *
- * // With custom configuration
- * initImageModal({
- *   closeButtonLabel: '閉じる',
- *   closedby: 'closerequest' // ESC key only
- * });
- * ```
+ * Adds a dialog for each `command="show-modal"` button in `scope` that is not in
+ * `done`, and points the button at it with `commandfor` (Invoker Commands API).
+ * Each cleanup removes the dialog and the `commandfor`.
+ * @param scope - the range to look in, the element itself included
+ * @param config - the image modal configuration
+ * @param done - the buttons set up already; updated
+ * @param cleanups - the cleanups of the runtime; appended to
  * @see https://developer.mozilla.org/en-US/docs/Web/API/Invoker_Commands_API
  */
-export function initImageModal(config: ImageModalConfig = {}): void {
+export function setupImageModals(
+	scope: Document | Element | ShadowRoot,
+	config: ImageModalConfig,
+	done: WeakSet<Element>,
+	cleanups: (() => void)[],
+): void {
 	const {
 		selector = '[data-bge]',
 		closeButtonLabel = '閉じる',
 		closedby = 'any',
 	} = config;
 
-	// Find all buttons with command="show-modal"
-	const buttons = document.querySelectorAll<HTMLButtonElement>('[command="show-modal"]');
-
-	for (const button of buttons) {
+	for (const button of elementsIn(scope, '[command="show-modal"]')) {
+		if (done.has(button)) {
+			continue;
+		}
 		// Find associated container (search from parent to avoid button itself)
 		const container = button.parentElement?.closest(selector);
 		if (!container) {
 			// eslint-disable-next-line no-console
-			console.warn('[Image Modal] Container not found for button:', button);
+			console.warn('[BurgerEditor] Image modal: container not found for button:', button);
 			continue;
 		}
 
-		// Find picture element in container
 		const picture = container.querySelector('picture');
 		if (!picture) {
 			// eslint-disable-next-line no-console
-			console.warn('[Image Modal] Picture element not found in container:', container);
+			console.warn(
+				'[BurgerEditor] Image modal: picture element not found in container:',
+				container,
+			);
 			continue;
 		}
 
-		// Generate unique dialog ID
+		done.add(button);
 		const dialogId = `bge-modal-${Math.random().toString(36).slice(2, 11)}`;
-
-		// Create and configure dialog
-		const dialog = createDialog(picture, {
-			dialogId,
-			closeButtonLabel,
-			closedby,
-		});
-
-		// Add dialog to container (item)
+		const dialog = createDialog(picture, { dialogId, closeButtonLabel, closedby });
 		container.append(dialog);
-
-		// Associate button with dialog using commandfor
+		const previous = button.getAttribute('commandfor');
 		button.setAttribute('commandfor', dialogId);
+		cleanups.push(() => {
+			done.delete(button);
+			dialog.remove();
+			if (previous === null) {
+				button.removeAttribute('commandfor');
+			} else {
+				button.setAttribute('commandfor', previous);
+			}
+		});
 	}
 }
 
@@ -95,9 +97,9 @@ export function initImageModal(config: ImageModalConfig = {}): void {
  * Create dialog element with image
  * @param picture - Picture element to display in modal
  * @param options - Dialog configuration options
- * @param options.dialogId
- * @param options.closeButtonLabel
- * @param options.closedby
+ * @param options.dialogId - the id the button's `commandfor` points at
+ * @param options.closeButtonLabel - the text of the close button
+ * @param options.closedby - the `closedby` attribute of the dialog
  * @returns Created dialog element
  */
 function createDialog(
@@ -109,27 +111,23 @@ function createDialog(
 	},
 ): HTMLDialogElement {
 	const { dialogId, closeButtonLabel, closedby } = options;
+	const doc = picture.ownerDocument;
 
-	// Create dialog element
-	const dialog = document.createElement('dialog');
+	const dialog = doc.createElement('dialog');
 	dialog.id = dialogId;
 	dialog.setAttribute('closedby', closedby);
 
-	// Clone picture element
-	const pictureClone = picture.cloneNode(true) as HTMLPictureElement;
+	const pictureClone = picture.cloneNode(true);
 
-	// Create close button with Invoker Commands API
-	const closeButton = document.createElement('button');
+	const closeButton = doc.createElement('button');
 	closeButton.setAttribute('command', 'close');
 	closeButton.setAttribute('commandfor', dialogId);
 	closeButton.type = 'button';
 
-	// Create span for button label
-	const span = document.createElement('span');
+	const span = doc.createElement('span');
 	span.textContent = closeButtonLabel;
 	closeButton.append(span);
 
-	// Assemble dialog
 	dialog.append(closeButton, pictureClone);
 
 	return dialog;

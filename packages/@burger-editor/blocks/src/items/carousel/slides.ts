@@ -1,5 +1,5 @@
-import type { CarouselData } from './definition.js';
 import type { ImageData } from '../image/definition.js';
+import type { CarouselData } from './definition.js';
 import type { Config } from '@burger-editor/core';
 
 import {
@@ -218,9 +218,7 @@ export function withSlides(
 }
 
 /**
- * 名前の中で区切り（空白）にする要素。改行とブロック要素。`@burger-editor/runtime` の
- * `carousel/index.ts` が同名の定数として写して持つ（runtime は他のパッケージに依存できない）。
- * 変えるときは両方を直す。両者が同じ名前を導くことは runtime のテストが確かめる
+ * 名前の中で区切り（空白）にする要素。改行とブロック要素
  */
 const LABEL_BOUNDARIES =
 	'br, hr, p, div, li, dt, dd, ul, ol, dl, h1, h2, h3, h4, h5, h6, blockquote, pre, table, tr, td, th, section, article, aside, header, footer, nav';

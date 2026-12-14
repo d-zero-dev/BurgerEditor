@@ -17,6 +17,8 @@
 //      設定ファイルを読んで exit 0 で完了する
 //   2. @burger-editor/local (`bge`): 起動バナーを出す
 //   3. @burger-editor/mcp-server (`bge-mcp-server`): stdio で ready になる
+//   4. インストールされた各 @burger-editor/* の `exports` が指すファイルが
+//      tarball に含まれている（bin を持たない @burger-editor/runtime も導入する）
 //
 // 内部パッケージ（@burger-editor/*）は resolutions で pack した tarball に
 // 固定する。レジストリ上の旧版が混ざると、検証対象が今の変更ではなくなる
@@ -42,7 +44,23 @@ const ENTRY_PACKAGES = [
 	'@burger-editor/cli',
 	'@burger-editor/local',
 	'@burger-editor/mcp-server',
+	'@burger-editor/runtime',
 ];
+
+/**
+ * The file paths an `exports` field points at, conditions and subpaths included
+ * @param {unknown} exports - the `exports` of a package.json
+ * @returns {string[]} the relative paths
+ */
+function exportTargets(exports) {
+	if (typeof exports === 'string') {
+		return [exports];
+	}
+	if (typeof exports !== 'object' || exports === null) {
+		return [];
+	}
+	return Object.values(exports).flatMap((value) => exportTargets(value));
+}
 
 /**
  * 子プロセスを実行して終了を待つ。
@@ -282,6 +300,24 @@ export default {
 		mcp.matched,
 		`exit=${mcp.code} timedOut=${mcp.timedOut}\n${mcp.stdout}${mcp.stderr}`,
 	);
+
+	// 4. exports
+	const scope = path.join(modules, '@burger-editor');
+	for (const directory of readdirSync(scope)) {
+		const packageDirectory = path.join(scope, directory);
+		const manifest = JSON.parse(
+			readFileSync(path.join(packageDirectory, 'package.json'), 'utf8'),
+		);
+		const missing = exportTargets(manifest.exports).filter(
+			(target) =>
+				!target.includes('*') && !existsSync(path.join(packageDirectory, target)),
+		);
+		check(
+			`${manifest.name}: exports が指すファイルが tarball に含まれている`,
+			missing.length === 0,
+			missing.join('\n'),
+		);
+	}
 } catch (error) {
 	failures.push('setup');
 	console.error(error instanceof Error ? error.message : String(error));
@@ -293,4 +329,6 @@ if (failures.length > 0) {
 	console.error(`\n${failures.length} 件の検査に失敗しました`);
 	process.exit(1);
 }
-console.log('\nok: pack した tarball から React 未導入環境でも全 bin が起動します');
+console.log(
+	'\nok: pack した tarball から React 未導入環境でも全 bin が起動し、exports が解決できます',
+);
