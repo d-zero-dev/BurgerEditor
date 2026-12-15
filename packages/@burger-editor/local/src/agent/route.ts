@@ -778,7 +778,6 @@ async function runViaBrowserOrDisk(
 				primary.normalizedHtml,
 				ctx.config.editableArea,
 				loaded.frontMatter,
-				loaded.originalFrontMatter,
 			);
 			const normalizedHash = await computeContentHash(filePath);
 			const bumped = hub.revisions.bump(normalizedPage, normalizedHash);
@@ -870,13 +869,7 @@ async function runViaBrowserOrDisk(
 			throw error;
 		}
 
-		await saveContent(
-			filePath,
-			lastHtml,
-			ctx.config.editableArea,
-			loaded.frontMatter,
-			loaded.originalFrontMatter,
-		);
+		await saveContent(filePath, lastHtml, ctx.config.editableArea, loaded.frontMatter);
 		const newHash = await computeContentHash(filePath);
 		const bumped = hub.revisions.bump(normalizedPage, newHash);
 		hub.tabHub.setSyncedHash(primary.id, newHash);

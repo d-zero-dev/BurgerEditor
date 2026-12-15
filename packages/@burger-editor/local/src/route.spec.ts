@@ -1257,3 +1257,54 @@ describe('JavaScript Front Matter (---js)', () => {
 		expect(await fs.readFile(path.join(documentRoot, 'js.html'), 'utf8')).toBe(source);
 	});
 });
+
+describe('POST /api/content keeps the Front Matter as written in the file', () => {
+	let documentRoot: string;
+	let assetsRoot: string;
+	let tmp: ({ path: string } & AsyncDisposable) | undefined;
+	// saveContent formats the page with Prettier, which also sets the kind of quotes of the
+	// Front Matter by the project's config (double quotes by default, as here)
+	const frontMatter =
+		'title: "A"\ndate: 2026-01-15\nupdated: 2026-01-15T03:00:00+09:00\ndraft: yes\n';
+
+	beforeEach(async () => {
+		({ documentRoot, assetsRoot, tmp } = await makeTmpDocumentRoot());
+		await fs.writeFile(
+			path.join(documentRoot, 'page.html'),
+			`---\n${frontMatter}---\n<main><h1>A</h1></main>\n`,
+			'utf8',
+		);
+	});
+
+	afterEach(async () => {
+		await tmp?.[Symbol.asyncDispose]();
+	});
+
+	test('the data the editor sends leaves the Front Matter as it was', async () => {
+		const app = await buildApp(documentRoot, assetsRoot, {
+			virtualTreeEnabled: false,
+			editableArea: 'main',
+		});
+		const data = {
+			title: 'A',
+			date: '2026-01-15',
+			updated: '2026-01-15T03:00:00+09:00',
+			draft: 'yes',
+		};
+
+		const res = await app.request('/api/content', {
+			method: 'POST',
+			headers: { 'content-type': 'application/json' },
+			body: JSON.stringify({
+				path: 'page.html',
+				content: '<h1>B</h1>',
+				frontMatter: data,
+			}),
+		});
+
+		expect(res.status).toBe(200);
+		const saved = await fs.readFile(path.join(documentRoot, 'page.html'), 'utf8');
+		expect(saved.slice(0, frontMatter.length + 8)).toBe(`---\n${frontMatter}---\n`);
+		expect(saved).toContain('<h1>B</h1>');
+	});
+});

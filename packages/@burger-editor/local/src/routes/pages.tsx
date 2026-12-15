@@ -100,7 +100,6 @@ async function renderPage(
 			lang={config.lang}
 			virtualTreeEnabled={config.virtualTree.enabled}
 			frontMatter={loadResult.frontMatter}
-			hasFrontMatter={loadResult.hasFrontMatter}
 			serverSession={ctx.agent?.hub.serverSession}
 			contentHash={contentHash}
 			isNewFile={isNewFile}
