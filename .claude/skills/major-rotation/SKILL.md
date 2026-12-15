@@ -68,7 +68,7 @@ Issue に書かれた公開結果と lock file maintenance の停止を確かめ
 2. 現行の最新の正式版タグから `v<現行>` ブランチを作る
 3. 系列定義に `v<現行>` を `previous` で足し、`dev` のメジャーを上げる。`lines-check` が指す食い違いを直す
 4. 新しいブランチに Ruleset を作る（`/repo-setup` の references/rulesets.md の「次メジャー系列・旧系列のブランチ」）。`test.yml`・`publish.yml` などのワークフローは、`dev` と同じものを置く
-5. 最初の Release PR は、`package.json`／`lerna.json` を `<次>.0.0-alpha.0` にした PR の後、手動起動で作る
+5. 最初の Release PR は、`package.json`／`lerna.json` を `<次>.0.0-alpha.0` にした PR の後、手動起動で作る（`lerna.json` は prettier の対象外なので、整形は気にしなくてよい）
 
 # 3. 系列名を書いている場所
 
@@ -94,7 +94,7 @@ Issue に書かれた公開結果と lock file maintenance の停止を確かめ
 
 - [ ] `release-automation classify` がエラー0件で、系列が意図どおり
 - [ ] `release-automation lines-check` がエラー0件
-- [ ] `yarn lint`（`lint:renovate` を含む）が通る
+- [ ] `yarn build` の後の `yarn lint`（`lint:renovate` を含む）が通り、作業ツリーが変わらない（CI が lint の後に差分を検査する）
 - [ ] 各系列のブランチへの PR で `ci-ok`・`full-ci-ok` が動く
 - [ ] Nightly の次の実行で、全系列の Full CI が起動するか再利用される
 - [ ] Renovate の次の実行で、Dependency Dashboard の対象ブランチが系列と一致する
