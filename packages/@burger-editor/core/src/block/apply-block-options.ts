@@ -1,6 +1,6 @@
+import type { BlockData } from '../types.js';
 import type { BurgerBlock } from './block.js';
 import type { ContainerFrameSemantics } from './types.js';
-import type { BlockData } from '../types.js';
 
 /**
  * Apply the block options dialog's submitted form data to a block.

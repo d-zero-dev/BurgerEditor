@@ -6,11 +6,11 @@ description: プルリクエストの作成とプッシュ（プリフライト�
 1. `dev` / `main` / `v3` ではないトピックブランチにいることを確認する。PR の base（以降 `<base>`）は通常 `dev`、v3 系の修正は `v3`（`CLAUDE.md` の「ブランチ構成」）。
 2. **base 追従（コンフリクト予防）**: `git fetch origin <base>` を実行し、`git log HEAD..origin/<base> --oneline` で base が進んでいないか確認する。進んでいれば push 前に `git merge origin/<base>` で取り込む。**rebase はしない** — worktree では rebase 中の `git commit --amend` で husky のフック解決が壊れることがあり、merge ならレビュー済みの履歴がそのまま残る。ドキュメント系のコンフリクトは機械的に解決せず、base 側で追加された内容を方針（JSDoc 配置・ARCHITECTURE.md の依存グラフ）に沿って取り込むこと。
 3. **プリフライトチェック（必須 — 省略不可）:**
-   - `yarn build`、`yarn lint`（**lint は build の後**。ビルド前だと ESLint の型を使うルールが誤判定し、`--fix` が無関係なファイルを書き換える）、変更に関連する Vitest プロジェクトの `yarn test --project <name>`（UI に関わる変更では `yarn test:vr:docker` も）がこのセッション内でまだ実行・成功していない場合、続行する前に**今すぐ実行**する。base を取り込んだ場合は取り込み後に再実行する。
+   - `yarn build`、`yarn lint`（**lint は build の後**。ビルド前だと ESLint の型を使うルールが誤判定し、`--fix` が無関係なファイルを書き換える。ビルド後の `yarn lint` が書き換えたファイルは、コミットに含める。CI が lint の後に作業ツリーの差分を検査する）、変更に関連する Vitest プロジェクトの `yarn test --project <name>`（UI に関わる変更では `yarn test:vr:docker` も）がこのセッション内でまだ実行・成功していない場合、続行する前に**今すぐ実行**する。base を取り込んだ場合は取り込み後に再実行する。
    - CI と同じ構造検査も、変更の種類に応じて実行する: パッケージ間の依存を足した・外したなら `yarn verify:architecture-graph`、`blocks` のアイテムや `client` のコンポーネントに触れたなら `yarn verify:react-compiler` と `yarn verify:blocks-boundary`、`package.json` の `exports` / `files` に触れたなら `yarn build` 後に `yarn verify:packed-install`。
    - 全プロジェクトの実行は CI に任せる（CLAUDE.md の「テスト」節）。ステップ 8 の CI 監視で全体の結果を確認する。
    - 全てがパスしなければならない。失敗があれば続行前に修正する。
-   - **`yarn lint` が prettier で意図しない再整形を出した場合は要注意**: コミット済みの整形と食い違う差分は prettier のバージョン差異による drift の可能性がある。自分の変更と無関係な再整形は取り込まず、ユーザーに報告する。
+   - **`yarn build` の後の `yarn lint` が書き換えたファイルは、自分の変更と無関係でも、コミットに含める**: CI が lint の後に作業ツリーの差分を検査し、書き換わったままだと落ちる。無関係な再整形（`dev` に古い整形が残っていた、依存の更新で整形が変わった）は、自分の変更とは別のコミットに分け（`git` スキル）、PR 本文で触れる。自分の変更も依存の更新も無いのに整形が変わるときは、prettier などのバージョン差異による drift の可能性があるので、取り込む前にユーザーに報告する。
 4. 適切な `git` コマンドを使って現在のトピックブランチの変更をレビューする。
    - **機密・案件情報とサンプル慣例のダブルチェック**: base branch との全 diff（`git diff origin/<base>...HEAD`）に対して、`.claude/skills/git/SKILL.md` の「機密・案件情報の検出」と「サンプル値の慣例チェック」を再実行する。コミット単位のチェックをすり抜けた企業名・顧客情報・実在ドメイン・未取得ドメイン・案件識別子・実データ断片がないかを PR 全体で確認する。検出したら汎用値へ書き換えて追加コミットする。
 5. **PR body を一時ファイルに保存する**: scratchpad ディレクトリに PR body（markdown）を書き出す。タイトルは英語、本文は日本語で書く。**PR body は diff の要約であり会話の要約ではない** — セッション中に出てきた顧客名・案件名・社外秘情報は、diff 自体に含まれていない限り書き込まない。以下の 3 つの節は見出しの文字列をこのとおりに書く（スクリプトとレビューが見出しで節を探す）。
@@ -32,5 +32,5 @@ description: プルリクエストの作成とプッシュ（プリフライト�
    - テストが途中で失敗した場合は完了を待たずに修正作業に戻る。
    - 全テストが通ったら、`gh pr view <number> --json mergeable,mergeStateStatus` で再度 `CONFLICTING` / `DIRTY` になっていないか確認する（CI 実行中に base が進んで新たにコンフリクトが発生している可能性があるため）。
    - `CONFLICTING` ならステップ 7 の対処に戻る。問題なければ `gh pr view <number> --web` でブラウザを開き、マージ可能であることをユーザーに報告してマージを促す。
-   - **base が `dev` のときは merge queue に入れる**（`dev` へのマージはキューが行い、必須チェックは `ci-ok`）。ユーザーが GitHub の「Merge when ready」を押すか、`! gh pr merge <number> --auto` を実行する。キューは PR のマージ結果で CI をもう一度回すので、キューの CI が落ちたら PR はキューから外れる（原因を直して入れ直す）。base が `v3` のときはキューがなく、CI が通れば通常どおりマージする。
+   - **base が `dev` のときは merge queue に入れる**（`dev` へのマージはキューが行い、必須チェックは `ci-ok`）。ユーザーが GitHub の「Merge when ready」を押すか、`! gh pr merge <number> --auto` を実行する。キューは PR のマージ結果で CI をもう一度回すので、キューの CI が落ちたら PR はキューから外れる（原因を直して入れ直す）。PR 単体では lint が通っても、`dev` の最新との結合結果で lint の差分が出る（別の PR が整形を変えた）ことでも外れる。base が `v3` のときはキューがなく、CI が通れば通常どおりマージする。
 9. **ユーザーから「マージした」と聞いたら**: Skill ツールで `merged` スキルを PR 番号付きで起動する。マージ後の手順（完了コメント、linked issue への報告、デフォルトブランチ以外へのマージで閉じなかった issue のクローズ）はすべてそちらにある。CI 待ちの間ずっと持ち回るのではなく、実行する瞬間に読むため。`impl` 経由の PR では、続けて `impl` の手順 15（`## 対象外` の台帳確認）がある。

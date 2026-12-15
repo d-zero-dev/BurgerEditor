@@ -1,5 +1,5 @@
-import type { BgeMode, BgeWysiwygElementOptions, Transaction } from './types.js';
 import type { ElementSeed } from '../utils/types.js';
+import type { BgeMode, BgeWysiwygElementOptions, Transaction } from './types.js';
 import type { Extensions } from '@tiptap/core';
 
 import { normalizeHtmlStructure } from '@burger-editor/utils';

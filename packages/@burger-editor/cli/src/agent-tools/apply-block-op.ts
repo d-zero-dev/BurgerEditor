@@ -1,5 +1,5 @@
-import type { BlockOp } from './block-op.js';
 import type { CoreConfigSource } from '../block-builder.js';
+import type { BlockOp } from './block-op.js';
 
 import {
 	NoEditableAreaError,

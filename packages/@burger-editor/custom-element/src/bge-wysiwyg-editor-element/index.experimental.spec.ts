@@ -1,5 +1,5 @@
-import type { BgeWysiwygEditorElement } from './index.js';
 import type { BgeWysiwygElement } from '../bge-wysiwyg-element/index.js';
+import type { BgeWysiwygEditorElement } from './index.js';
 
 import { normalizeHtmlStructure } from '@burger-editor/utils';
 import { Node } from '@tiptap/core';

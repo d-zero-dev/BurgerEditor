@@ -1,0 +1,12 @@
+# リリースのコミットが書き換えるファイルのうち、prettier の整形に戻せないもの。
+# 整形しても、次のリリースで書式が戻り、`yarn lint` の差分が毎回出る。
+#
+# - CHANGELOG.md: `lerna version` が conventional-changelog の書式で書く
+# - .github/renovate.json: `release-automation` が、最初の安定版のリリースで
+#   `JSON.stringify` で書き戻す。短い配列も複数行に展開するので、prettier の
+#   整形（1 行）と食い違う
+#
+# `lerna.json` と各 `package.json` は、`release-automation` / `lerna version` が
+# 元の書式（タブ）のまま版だけ置き換えるので、対象に残す。
+**/CHANGELOG.md
+.github/renovate.json

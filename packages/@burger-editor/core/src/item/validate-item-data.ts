@@ -1,5 +1,5 @@
-import type { ItemData, ItemSeed } from './types.js';
 import type { Config } from '../types.js';
+import type { ItemData, ItemSeed } from './types.js';
 
 import { dataFromHtml } from './data-from-html.js';
 

@@ -1,7 +1,7 @@
-import type { AgentEvent, AgentEventType } from './event-log.js';
-import type { AgentHub } from './hub.js';
 import type { ResolverStateStore } from '../resolver-state-store.js';
 import type { LocalServerConfig } from '../types.js';
+import type { AgentEvent, AgentEventType } from './event-log.js';
+import type { AgentHub } from './hub.js';
 import type { AgentTool, CliContext } from '@burger-editor/cli';
 import type { BlockOp } from '@burger-editor/cli/block-op';
 import type { ResolverState } from '@burger-editor/file-io';
