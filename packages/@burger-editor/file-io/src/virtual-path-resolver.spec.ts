@@ -317,6 +317,28 @@ describe('loadResolverState', () => {
 		);
 	});
 
+	test('lenient: collects JavaScript Front Matter (---js) into invalid without running it; strict throws', async () => {
+		const probe = globalThis as { bgeResolverProbe?: boolean };
+		await writeFile(
+			'1.html',
+			'---js\n{ path: (globalThis.bgeResolverProbe = true, "js.html") }\n---\n<h1>JS</h1>\n',
+		);
+		await writeFile('2.html', '---\npath: ok.html\n---\n<h1>OK</h1>\n');
+
+		const lenient = await loadResolverState(tmpDir, 'path');
+		expect(toDiskPath(lenient.state, 'ok.html')).toBe('2.html');
+		expect(lenient.invalid).toHaveLength(1);
+		expect(lenient.invalid[0]).toMatchObject({
+			file: '1.html',
+			reason: 'javascript-front-matter',
+		});
+
+		await expect(loadResolverState(tmpDir, 'path', { strict: true })).rejects.toThrow(
+			/1\.html/,
+		);
+		expect(probe.bgeResolverProbe).toBeUndefined();
+	});
+
 	test('lenient: collects type-mismatch (number) into invalid; strict throws', async () => {
 		await writeFile('1.html', '---\npath: 42\n---\n<h1>Bad</h1>\n');
 
