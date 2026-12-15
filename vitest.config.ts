@@ -71,6 +71,16 @@ export default defineConfig({
 				},
 			},
 			{
+				// Vite と esbuild を実際に動かす。esbuild は jsdom の環境では動かない
+				// （TextEncoder の Uint8Array が別の realm になる）ので Node で回し、
+				// ビルドしたページは各テストが自分の JSDOM で実行する
+				test: {
+					name: 'build',
+					include: ['packages/@burger-editor/build/**/*.spec.ts'],
+					environment: 'node',
+				},
+			},
+			{
 				test: {
 					name: 'default',
 					include: [
