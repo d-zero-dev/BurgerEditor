@@ -134,6 +134,7 @@ export default {
 - 文字列は組み込みのパターン名。`label`と既定の`useProps`は組み込みのものになる
 - オブジェクトの`useProps`は、エディタに表示し、保存するプロパティ（`autoplay`/`loop`/`slidesPerView`/`slidesPerMove`/`accessibleName`）。ほかのプロパティは、エディタ・ブラウザ中継・エージェントのどの保存でも、テンプレートの既定値に戻る（設定に無いパターン名で保存されたカルーセルでは戻さない）。省略すると`[]`（組み込みの名前でも継承しない）なので、全体設定はすべて既定値で保存される
 - 空配列、実装の無い組み込み名、未知の`useProps`、名前の重複は、起動時にエラーになる
+- 公開ページでは、[`@burger-editor/build`](../build/README.md)の Vite・esbuild のプラグインが、この設定から`module`を import してランタイムを初期化する。`./`・`../`で始まる`module`は設定ファイルのディレクトリから解決する。関数の`module`はプラグインでは使えない（ビルドのエラーになる）ので、公開ページで自分で`initBurgerEditorRuntime()`に渡す
 
 ### TypeScript 型補完
 
