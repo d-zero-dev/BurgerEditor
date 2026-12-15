@@ -59,14 +59,9 @@ const result = await loadContent(filePath, '.content', '<div class="content"></d
 if (result instanceof NoEditableAreaError) {
 	// editableArea セレクタが一致しなかった
 } else {
-	// result: { editableContent, frontMatter, originalFrontMatter, hasFrontMatter }
-	await saveContent(
-		filePath,
-		'<p>updated</p>',
-		'.content',
-		result.frontMatter,
-		result.originalFrontMatter,
-	);
+	// result: { editableContent, frontMatter, hasFrontMatter }
+	// Front Matter の値は、ディスク上のファイルに書かれていた綴りのまま書き戻す
+	await saveContent(filePath, '<p>updated</p>', '.content', result.frontMatter);
 }
 ```
 
