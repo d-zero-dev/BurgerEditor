@@ -273,6 +273,10 @@ export type CarouselPatternSetup = (context: {
  * are saved as the template defaults (a carousel saved with a pattern name the
  * config does not list keeps them all). Omitted, it is `[]` even for a
  * built-in name. `override` permits a `module` to take over a built-in name.
+ * A specifier that starts with `./` or `../` is relative to the config file. A
+ * function cannot be imported by a build that generates the page's imports
+ * from the config, so it suits only code that passes the patterns to the
+ * runtime itself.
  * @example
  * ```ts
  * const patterns: CarouselPatternConfig[] = [
