@@ -61,7 +61,7 @@ yarn commit                   # Commitizen（cz）でコミット
 
 - **yarn のみ使用**: npm/pnpm/bun/deno によるコマンド実行は禁止
 - **build / lint は全体実行。lint は build の後**: 時間がかかっても`yarn build`/`yarn lint`のリポジトリ全体実行を使う。`yarn lint`は必ず`yarn build`の後に実行する（CI も Build → Lint の順）。ESLint の型を使うルールはビルド成果物（`dist/`）から型情報を得るため、ビルド前に実行すると誤判定し、`--fix`が型の断言（`as`・`!`）や理由付きの`eslint-disable`を無関係なファイルから消してしまう。`tsc`/`eslint`/`prettier`/`stylelint`の単発実行・ファイルスコープ実行（`npx eslint <file>`等）は禁止
-- **`yarn lint`の書き換えはコミットに含める**: `yarn lint`は`--fix`/`--write`で直すので、CI は Lint の後に作業ツリーの差分を検査する（`checks.yml`）。`yarn build`の後に`yarn lint`を実行して書き換わったファイルは、自分の変更と無関係でもコミットに含める（自分の変更とは別のコミットに分ける）。`lerna.json`と`CHANGELOG.md`は`lerna version`が書く形式のまま残すので、prettier は`.prettierignore`で対象外にしている（`CHANGELOG.md`は textlint も`.textlintignore`で対象外）
+- **`yarn lint`の書き換えはコミットに含める**: `yarn lint`は`--fix`/`--write`で直すので、CI は Lint の後に作業ツリーの差分を検査する（`checks.yml`）。`yarn build`の後に`yarn lint`を実行して書き換わったファイルは、自分の変更と無関係でもコミットに含める（自分の変更とは別のコミットに分ける）。リリースのコミットが書き換える`CHANGELOG.md`（`lerna version`の書式）と`.github/renovate.json`（`release-automation`が最初の正式版で`JSON.stringify`で書く）は、整形しても戻るので prettier は`.prettierignore`で対象外にしている（`CHANGELOG.md`は textlint も`.textlintignore`で対象外）
 - **`lint:renovate`は`RENOVATE_X_IGNORE_RE2=true`付きで実行する**（`package.json`のとおり）: `.yarnrc.yml`の`enableScripts: false`で`renovate`の RE2（ネイティブの正規表現エンジン）がビルドされず、付けないと毎回警告のスタックトレースが出る。RE2 なしの標準の正規表現で検証するので、RE2 にしかない制約は検出できない。ネイティブのビルドを許すか、`renovate`を使わなくなったら外す
 - **test はプロジェクト単位**: ローカルでは変更に関連する Vitest プロジェクトだけを`yarn test --project <name>`で実行する（プロジェクト名は`vitest.config.ts`の`name`）。全体実行は CI に任せる。詳細は「テスト」節
 - **パッケージディレクトリに cd しない**: 常にリポジトリルートから実行する。個別パッケージを対象にする場合は`yarn workspace <package-name> <command>`を使う
