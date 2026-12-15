@@ -1,5 +1,5 @@
-import type { ItemData, ItemSeed } from './types.js';
 import type { Config } from '../types.js';
+import type { ItemData, ItemSeed } from './types.js';
 
 import { replacePlaceholders } from '../utils/replace-placeholders.js';
 

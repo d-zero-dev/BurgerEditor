@@ -1,5 +1,5 @@
-import type { ItemData, ItemSeed } from './types.js';
 import type { Config } from '../types.js';
+import type { ItemData, ItemSeed } from './types.js';
 
 /**
  * Pass item data through a seed's `normalizeItemData` right before it becomes
