@@ -108,7 +108,7 @@ graph TD
   - **`validateItemData`: 保存してはいけない状態を拒む。** 理由文の配列を返し、`normalizeItemData`の後にかかる。`toItemData`が拒む理由も同じ関数から導き、理由を 2 か所に書かない。エージェントの書き込みは、`cli`の`assertItemsValid`（`renderBlockHtml`・`normalizeBlockHtml`・`importItemData`が呼ぶ）が、`normalizeItemData`の後の HTML を読み戻して検査する。`local`の Agent Hub は、`update-item`をタブへ送る前に、ディスクの HTML に当てて同じ検査を通す。
   - 検査の範囲: その操作が書いたアイテムだけ。保存済みの HTML とソース編集は検査しない。`cli`は標準のアイテム（`blocks`）の定義だけを使うので、プロジェクト固有のアイテムは、どちらのフックも通らない（`cli`はプロジェクトのアイテム定義を読めない）。配線は各 JSDoc が正。
 - **`BlockOp`（ブロック操作）の型は`core`が持つ。** `cli`の`blockOpSchema`はそれを検証するだけ。
-- **Front Matter のパーサは`core`が持つ。** `file-io`・`local`・`cli`はそれを使い、gray-matter を直接呼ばない。JavaScript の Front Matter（`---js`）は、読み込みでも書き出しでも実行せず、`JavaScriptFrontMatterError`を投げる（gray-matter の既定は`eval`する）。
+- **Front Matter のパーサは`core`が持つ。** `file-io`・`local`・`cli`はそれを使い、js-yaml などの YAML の処理系を直接呼ばない（YAML の解釈が分かれるため）。JavaScript の Front Matter（`---js`）は、読み込みでも書き出しでも実行せず、`JavaScriptFrontMatterError`を投げる（gray-matter は既定で`eval`する）。YAML は 1.2 として読み、日付と日時は書かれた文字列のまま読み書きする。保存では、ディスク上のファイルの Front Matter を元として、触っていない値の引用符を保つ。
 - **ファイルシステム・設定・パスの解釈は`file-io`だけが持つ。** `local`/`cli`/`mcp-server`が同じ`resolveConfig()`と`resolvePathInput()`を通るので、ブラウザから編集しても AI エージェントから編集しても結果が同じになる。
 - **AI エージェント向けツールの定義は`cli`の`agentTools`だけが持つ。** `mcp-server`と`local`の Agent Hub は、この配列を登録するだけ。
 - **`local`の仮想ファイルツリーの状態は`createResolverStateStore()`だけが持つ。** ルートは`AppContext`経由で受け取り、自前で状態を持たない。
