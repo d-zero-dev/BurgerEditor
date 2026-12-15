@@ -1,0 +1,5 @@
+# `lerna version` が書くファイル。lerna は lerna.json を常に 2 スペースで、
+# CHANGELOG.md を conventional-changelog の書式で書き直すので、prettier で
+# 整形してもリリースのたびに戻り、`yarn lint` の差分が毎回出る。
+lerna.json
+**/CHANGELOG.md

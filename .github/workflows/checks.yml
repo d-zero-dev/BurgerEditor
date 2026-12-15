@@ -68,6 +68,18 @@ jobs:
       - name: Lint
         run: yarn lint
 
+      - name: Verify lint left the working tree unchanged
+        # `yarn lint` は eslint / stylelint / prettier / textlint を --fix /
+        # --write で実行するので、直せる違反があってもコマンドは成功する。
+        # 書き換わったファイルがあれば、コミットされた状態が lint の出力と
+        # 食い違っているので落とす。safe.directory はコンテナ内で root が
+        # 実行するための指定（checkout が書く設定は一時的なため）
+        run: |
+          if ! git -c safe.directory="$GITHUB_WORKSPACE" diff --exit-code; then
+            echo "::error::yarn lint がコミット済みのファイルを書き換えました。yarn build の後に yarn lint を実行し、書き換わったファイルをコミットしてください"
+            exit 1
+          fi
+
       - name: Test
         run: yarn test
 
