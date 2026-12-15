@@ -180,13 +180,7 @@ export async function pageCreate(
 	if (rendered.length > 0) {
 		editableHtml = (editableHtml ? editableHtml + '\n' : '') + rendered.join('\n');
 	}
-	await saveContent(
-		filePath,
-		editableHtml,
-		ctx.config.editableArea,
-		frontMatter,
-		result.originalFrontMatter,
-	);
+	await saveContent(filePath, editableHtml, ctx.config.editableArea, frontMatter);
 	return { path: pathInput, realPath: filePath, created: true };
 }
 
@@ -403,7 +397,6 @@ export async function pageConcat(
 		pieces.filter((p) => p.trim().length > 0).join('\n'),
 		ctx.config.editableArea,
 		targetResult.frontMatter,
-		targetResult.originalFrontMatter,
 	);
 	return { target: targetInput, sources: sourceInputs, concatenated: true };
 }
@@ -638,13 +631,7 @@ async function writeEditable(
 	if (options.dryRun) {
 		return { filePath, previewContent: next, dryRun: true };
 	}
-	await saveContent(
-		filePath,
-		next,
-		ctx.config.editableArea,
-		result.frontMatter,
-		result.originalFrontMatter,
-	);
+	await saveContent(filePath, next, ctx.config.editableArea, result.frontMatter);
 	return { filePath, previewContent: next, dryRun: false };
 }
 
