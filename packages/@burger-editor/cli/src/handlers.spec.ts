@@ -596,6 +596,39 @@ describe('front matter handlers', () => {
 		const got = await frontMatterGet(ctx, 'about.html');
 		expect(got.frontMatter).toEqual({ title: 'Test Page' });
 	});
+
+	describe('JavaScript Front Matter (---js) is never executed', () => {
+		const probe = globalThis as { bgeCliProbe?: boolean };
+
+		afterEach(() => {
+			delete probe.bgeCliProbe;
+		});
+
+		test('pageGet rejects a page whose Front Matter is JavaScript', async () => {
+			await fs.writeFile(
+				path.join(docRoot, 'js.html'),
+				'---js\n{ title: (globalThis.bgeCliProbe = true, "A") }\n---\n<p>body</p>\n',
+				'utf8',
+			);
+
+			await expect(pageGet(ctx, 'js.html')).rejects.toThrow(
+				expect.objectContaining({ name: 'JavaScriptFrontMatterError' }),
+			);
+			expect(probe.bgeCliProbe).toBeUndefined();
+		});
+
+		test('frontMatterSet rejects JavaScript Front Matter following a YAML one, and leaves the file as is', async () => {
+			const source =
+				'---\ntitle: A\n---\n---js\n{ title: (globalThis.bgeCliProbe = true, "B") }\n---\n<p>body</p>\n';
+			await fs.writeFile(path.join(docRoot, 'js.html'), source, 'utf8');
+
+			await expect(
+				frontMatterSet(ctx, 'js.html', { description: 'desc' }, true),
+			).rejects.toThrow(expect.objectContaining({ name: 'JavaScriptFrontMatterError' }));
+			expect(probe.bgeCliProbe).toBeUndefined();
+			expect(await fs.readFile(path.join(docRoot, 'js.html'), 'utf8')).toBe(source);
+		});
+	});
 });
 
 describe('block handlers', () => {

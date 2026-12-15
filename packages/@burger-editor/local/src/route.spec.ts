@@ -1201,3 +1201,59 @@ describe('POST /api/content — a save from older content (Agent Hub disabled)',
 		expect(res.status).toBe(200);
 	});
 });
+
+describe('JavaScript Front Matter (---js)', () => {
+	let documentRoot: string;
+	let assetsRoot: string;
+	let tmp: ({ path: string } & AsyncDisposable) | undefined;
+	const probe = globalThis as { bgeLocalProbe?: boolean };
+	const source =
+		'---js\n{ title: (globalThis.bgeLocalProbe = true, "A") }\n---\n<main><h1>JS</h1></main>\n';
+
+	beforeEach(async () => {
+		({ documentRoot, assetsRoot, tmp } = await makeTmpDocumentRoot());
+		await fs.writeFile(path.join(documentRoot, 'js.html'), source, 'utf8');
+	});
+
+	afterEach(async () => {
+		delete probe.bgeLocalProbe;
+		await tmp?.[Symbol.asyncDispose]();
+	});
+
+	test('opening the page answers 422 with the reason, without running it', async () => {
+		const app = await buildApp(documentRoot, assetsRoot, {
+			virtualTreeEnabled: false,
+			editableArea: 'main',
+		});
+
+		const res = await app.request('/js.html');
+
+		expect(res.status).toBe(422);
+		expect(await res.text()).toContain('JavaScript Front Matter');
+		expect(probe.bgeLocalProbe).toBeUndefined();
+	});
+
+	test('saving the page answers 422 with the reason, and leaves the file as is', async () => {
+		const app = await buildApp(documentRoot, assetsRoot, {
+			virtualTreeEnabled: false,
+			editableArea: 'main',
+		});
+
+		const res = await app.request('/api/content', {
+			method: 'POST',
+			headers: { 'content-type': 'application/json' },
+			body: JSON.stringify({
+				path: 'js.html',
+				content: '<h1>Edited</h1>',
+				frontMatter: {},
+			}),
+		});
+
+		expect(res.status).toBe(422);
+		expect(((await res.json()) as { error: string }).error).toContain(
+			'JavaScript Front Matter',
+		);
+		expect(probe.bgeLocalProbe).toBeUndefined();
+		expect(await fs.readFile(path.join(documentRoot, 'js.html'), 'utf8')).toBe(source);
+	});
+});

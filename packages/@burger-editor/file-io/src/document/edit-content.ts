@@ -54,6 +54,9 @@ export interface SaveContentOptions {
  * @param editableArea
  * @param newFileContent
  * @param options
+ * @throws {Error} `JavaScriptFrontMatterError` of `@burger-editor/core` when the page's Front Matter is
+ * JavaScript (`---js`). It is not executed (see `parseFrontMatter` of
+ * `@burger-editor/core`)
  * @example
  * ```ts
  * // Show a page without creating it on disk when it doesn't exist yet
@@ -122,6 +125,9 @@ export async function loadContent(
  * @param frontMatterData
  * @param originalFrontMatter
  * @param options
+ * @throws {Error} `JavaScriptFrontMatterError` of `@burger-editor/core` when the page on disk, or the new
+ * content written with Front Matter, starts with JavaScript Front Matter
+ * (`---js`). It is not executed, and the file is not written
  * @example
  * ```ts
  * // Create the page from the template on its first save

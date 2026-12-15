@@ -4,6 +4,7 @@ import type { ResolverState } from '../model/virtual-path-resolver.js';
 import path from 'node:path';
 
 import { computeContentHash } from '@burger-editor/cli';
+import { JavaScriptFrontMatterError } from '@burger-editor/core';
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
 import { z } from 'zod';
@@ -234,6 +235,9 @@ export function createContentApi(ctx: AppContext) {
 					}
 					if (error instanceof FileNotFoundError) {
 						return c.json({ error: error.message }, 404);
+					}
+					if (error instanceof JavaScriptFrontMatterError) {
+						return c.json({ error: error.message }, 422);
 					}
 					throw error;
 				}

@@ -85,7 +85,7 @@ const diskFile = toDiskPath(state, 'foo/bar/about.html'); // → '42.html' or nu
 
 #### lenient（既定）/ strict モード
 
-v4.0.0-alpha.68 以降、`loadResolverState`は **lenient（寛容）モード** をデフォルトとします。Front Matter の`pathKey`が無い/文字列でない/空/正規化後に空、のいずれかに該当するファイルは`state`に登録せず、`invalid`配列に降格して残りを処理します。
+v4.0.0-alpha.68 以降、`loadResolverState`は **lenient（寛容）モード** をデフォルトとします。Front Matter の`pathKey`が無い/文字列でない/空/正規化後に空、または Front Matter が JavaScript（`---js`）、のいずれかに該当するファイルは`state`に登録せず、`invalid`配列に降格して残りを処理します。
 
 ```ts
 // Lenient (既定): CLI / MCP agent セッション向け
@@ -100,11 +100,12 @@ const { state } = await loadResolverState(documentRoot, 'path', { strict: true }
 // 不備があれば throw — invalid は常に空
 ```
 
-| reason         | 意味                                               |
-| -------------- | -------------------------------------------------- |
-| `missing-key`  | Front Matter に`pathKey`がない                     |
-| `invalid-type` | `pathKey`の値が文字列でない（数値など）            |
-| `empty-path`   | 空文字列、または`/`のみで normalize すると空になる |
+| reason                    | 意味                                                                    |
+| ------------------------- | ----------------------------------------------------------------------- |
+| `missing-key`             | Front Matter に`pathKey`がない                                          |
+| `invalid-type`            | `pathKey`の値が文字列でない（数値など）                                 |
+| `empty-path`              | 空文字列、または`/`のみで normalize すると空になる                      |
+| `javascript-front-matter` | Front Matter が JavaScript（`---js`/`---javascript`）。実行せずに除ける |
 
 **I/O エラー（EACCES, EBUSY, EIO 等）は strict / lenient どちらでも常に伝搬** します。Front Matter 不備（dirt）だけが lenient で`invalid`に降格され、ファイルシステムの障害は silent mask されません。
 
@@ -157,7 +158,7 @@ fs を触る全パッケージの共通フロントエンド。**同じ config /
 - 設定スキーマ（`BurgerEditorConfig`）の追加 → `src/types.ts`を更新し、`local/src/types.ts`の`LocalKeys`も明示追加
 - 新 fs 操作の追加 → 必ず`edit-content.spec.ts`か新規 spec でカバー
 - DOMParser/jsdom の差し替え検討時は dom-shim のテストを起点に互換性確認
-- `loadResolverState`のエラー分類（`missing-key`/`invalid-type`/`empty-path`）を追加・変更する場合、`ResolverInvalidEntry.reason`の union 型と test を両方更新
+- `loadResolverState`のエラー分類（`missing-key`/`invalid-type`/`empty-path`/`javascript-front-matter`）を追加・変更する場合、`ResolverInvalidEntry.reason`の union 型と test を両方更新
 
 ## License
 
