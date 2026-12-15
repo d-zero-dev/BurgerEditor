@@ -8,21 +8,96 @@ import type {
 import type { CarouselItemOptions } from '@burger-editor/core';
 
 import fs from 'node:fs/promises';
+import { createRequire } from 'node:module';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 import {
 	BUILT_IN_CAROUSEL_PATTERNS,
 	defaultCatalog,
 	resolveCarouselPatterns,
 } from '@burger-editor/blocks';
-import { cosmiconfig } from 'cosmiconfig';
+import { cosmiconfig, defaultLoaders, type Loader } from 'cosmiconfig';
 
 // cosmiconfig 9's default `searchStrategy: 'none'` only checks the passed
 // directory and refuses to walk up. We want the canonical "find the project
 // config no matter where the agent invoked the CLI from" behaviour, which is
 // `searchStrategy: 'project'` — walk up until the first ancestor containing
 // `package.json` (then check that ancestor too).
-const explorer = cosmiconfig('burgereditor', { searchStrategy: 'project' });
+//
+// A JavaScript or TypeScript config is read with its own loader, so a changed
+// file is read again in the same process (a dev server or a watch build reads the
+// config each time it builds): cosmiconfig's loader `import()`s it, and Node
+// keeps the first module of a URL, and the first `module.exports` of a file, for good.
+// Why not free the old module: Node has no way to unload an ES module, so each
+// change of the config leaves one module behind for the life of the process; a
+// config changes a few times in a dev session, so that is accepted.
+const explorer = cosmiconfig('burgereditor', {
+	searchStrategy: 'project',
+	loaders: {
+		// The other formats (JSON, YAML, `package.json`) keep cosmiconfig's loader,
+		// and a failure names the file all the same
+		...Object.fromEntries(
+			Object.entries(defaultLoaders).map(([extension, loader]) => [
+				extension,
+				namingFile(loader),
+			]),
+		),
+		...Object.fromEntries(
+			['.js', '.mjs', '.cjs', '.ts', '.mts', '.cts'].map((extension) => [
+				extension,
+				namingFile(loadFreshModule),
+			]),
+		),
+	},
+});
+
+const require = createRequire(import.meta.url);
+
+/**
+ * Load a config as of its last change, the way cosmiconfig loads it (`import()`,
+ * and `require()` when that fails). The URL carries the modification time, so
+ * an unchanged file keeps its module and a changed one is evaluated again; a
+ * CommonJS file (which `import()` also reads through the require cache) is
+ * dropped from that cache first. A module the config imports is not read again.
+ * @param filepath - the config file
+ * @returns the default export (`module.exports` for CommonJS)
+ */
+async function loadFreshModule(filepath: string): Promise<unknown> {
+	const real = await fs.realpath(filepath);
+	const { mtimeMs } = await fs.stat(real);
+	delete require.cache[real];
+	try {
+		const module = (await import(`${pathToFileURL(real).href}?mtime=${mtimeMs}`)) as {
+			default?: unknown;
+		};
+		return module.default;
+	} catch (error) {
+		try {
+			delete require.cache[real];
+			return require(real) as unknown;
+		} catch {
+			throw error;
+		}
+	}
+}
+
+/**
+ * Wrap a loader so whatever it throws names the file it was loading
+ * @param loader - a cosmiconfig loader
+ * @returns the loader, throwing {@link ConfigFileError}
+ */
+function namingFile(loader: Loader): Loader {
+	return async (filepath, content) => {
+		try {
+			return await loader(filepath, content);
+		} catch (error) {
+			throw error instanceof ConfigFileError
+				? error
+				: new ConfigFileError(filepath, error);
+		}
+	};
+}
 
 // Read here rather than by each entry point so `local`, `cli` and
 // `mcp-server` all honor it through the one resolver they share — an agent
@@ -55,11 +130,57 @@ export interface ResolveConfigOptions {
 }
 
 /**
- * Drop cosmiconfig's load + search caches. The shared explorer instance
- * memoizes per-directory hits, which is fine for normal CLI / MCP usage but
- * inappropriate for tests (a "no config found at X" entry survives across
- * cases that subsequently *do* create a config under X) and for long-lived
- * daemons that need to react to config edits.
+ * A config file that was found but cannot be used: it does not exist or is not
+ * a file (when named explicitly), it throws when it is loaded, or its settings
+ * are refused. The message is that of the error it wraps (`cause`); the path
+ * lets a long-lived process keep watching the file, so a fix is picked up.
+ * @example
+ * ```ts
+ * import { ConfigFileError, resolveConfig } from '@burger-editor/file-io';
+ *
+ * try {
+ * 	await resolveConfig();
+ * } catch (error) {
+ * 	if (error instanceof ConfigFileError) {
+ * 		watcher.add(error.configPath);
+ * 	}
+ * 	throw error;
+ * }
+ * ```
+ */
+export class ConfigFileError extends Error {
+	/** The absolute path of the config file */
+	readonly configPath: string;
+
+	/**
+	 * @param configPath - the absolute path of the config file
+	 * @param cause - what went wrong; its message becomes the message
+	 */
+	constructor(configPath: string, cause: unknown) {
+		super(cause instanceof Error ? cause.message : String(cause), { cause });
+		this.name = 'ConfigFileError';
+		this.configPath = configPath;
+	}
+}
+
+/**
+ * Drop cosmiconfig's load and search caches, so the next `resolveConfig()`
+ * searches again and reads the config file again. The shared explorer memoizes
+ * per-directory hits, which suits a CLI run but not tests (a "no config found
+ * at X" entry survives into a case that creates a config under X) or a
+ * long-lived process that reacts to edits of the config (a dev server, a watch
+ * build). A JavaScript or TypeScript config is evaluated again only when it
+ * changed since it was last read; a module the config imports is not read again.
+ * @example
+ * ```ts
+ * import { clearConfigCache, resolveConfig } from '@burger-editor/file-io';
+ *
+ * watcher.on('change', async () => {
+ * 	clearConfigCache();
+ * 	const { config } = await resolveConfig();
+ * 	rebuild(config);
+ * });
+ * ```
  */
 export function clearConfigCache(): void {
 	explorer.clearCaches();
@@ -108,8 +229,12 @@ export async function resolveConfig(
 	// fails once, at boot, with the path of the setting, instead of surfacing in
 	// each consumer
 	const carouselPatterns = userConfig.itemOptions?.carousel?.patterns;
-	resolveCarouselPatterns(carouselPatterns);
-	assertCustomPatternsHaveModule(carouselPatterns);
+	try {
+		resolveCarouselPatterns(carouselPatterns);
+		assertCustomPatternsHaveModule(carouselPatterns);
+	} catch (error) {
+		throw res ? new ConfigFileError(res.filepath, error) : error;
+	}
 
 	const config: BurgerEditorConfig = {
 		version: userConfig.version ?? '0.0.0-unknown',
@@ -179,13 +304,19 @@ async function findUserConfig(searchFrom: string | undefined, configPath?: strin
 		if (error.code === 'ENOENT' || error.code === 'ENOTDIR') {
 			return null;
 		}
-		throw error;
+		throw new ConfigFileError(filepath, error);
 	});
 	if (!stat) {
-		throw new Error(`Config file not found: ${filepath}${origin}`);
+		throw new ConfigFileError(
+			filepath,
+			new Error(`Config file not found: ${filepath}${origin}`),
+		);
 	}
 	if (!stat.isFile()) {
-		throw new Error(`Config path is not a file: ${filepath}${origin}`);
+		throw new ConfigFileError(
+			filepath,
+			new Error(`Config path is not a file: ${filepath}${origin}`),
+		);
 	}
 	return await explorer.load(filepath);
 }

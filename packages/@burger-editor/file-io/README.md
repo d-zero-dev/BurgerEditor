@@ -12,13 +12,14 @@ yarn add @burger-editor/file-io
 
 ## Related Packages
 
-| パッケージ                                    | 関係                                                | 使い分け                                       |
-| --------------------------------------------- | --------------------------------------------------- | ---------------------------------------------- |
-| [`@burger-editor/core`](../core/)             | ブロック仕様の定義元（依存）                        | file-io 単独不可                               |
-| [`@burger-editor/blocks`](../blocks/)         | 標準カタログ（依存）                                | file-io 単独不可                               |
-| [`@burger-editor/local`](../local/)           | ブラウザ UI 付き CMS サーバー。file-io を利用       | 通常の編集はこちら経由（file-io は内包される） |
-| [`@burger-editor/cli`](../cli/)               | AI エージェント／スクリプト向け CLI。file-io を利用 | スクリプト経由のバッチ編集はこちら経由         |
-| [`@burger-editor/mcp-server`](../mcp-server/) | MCP プロトコル経由の操作。file-io を利用            | AI エージェント統合はこちら経由                |
+| パッケージ                                    | 関係                                                      | 使い分け                                       |
+| --------------------------------------------- | --------------------------------------------------------- | ---------------------------------------------- |
+| [`@burger-editor/core`](../core/)             | ブロック仕様の定義元（依存）                              | file-io 単独不可                               |
+| [`@burger-editor/blocks`](../blocks/)         | 標準カタログ（依存）                                      | file-io 単独不可                               |
+| [`@burger-editor/local`](../local/)           | ブラウザ UI 付き CMS サーバー。file-io を利用             | 通常の編集はこちら経由（file-io は内包される） |
+| [`@burger-editor/cli`](../cli/)               | AI エージェント／スクリプト向け CLI。file-io を利用       | スクリプト経由のバッチ編集はこちら経由         |
+| [`@burger-editor/mcp-server`](../mcp-server/) | MCP プロトコル経由の操作。file-io を利用                  | AI エージェント統合はこちら経由                |
+| [`@burger-editor/build`](../build/)           | 公開ページの runtime を設定から組み立てる。file-io を利用 | Vite・esbuild のビルドはこちら経由             |
 
 ## 提供する機能
 
@@ -43,6 +44,10 @@ const { config, configPath } = await resolveConfig();
 // config: BurgerEditorConfig（documentRoot, editableArea, catalog, virtualTree, ...）
 // configPath: 解決された burgereditor.config.{js,mjs,ts,cjs} の絶対パス、なければ null
 ```
+
+JavaScript と TypeScript（`.js`・`.mjs`・`.cjs`・`.ts`・`.mts`・`.cts`）の設定ファイルは、変更されていれば同じプロセスの中でも読み直す（`clearConfigCache()`の後の`resolveConfig()`）。設定ファイルから import した別のファイルは読み直さない。
+
+見つかった設定ファイルが使えないとき（指定したファイルが無い、読み込みで例外が起きた、設定の値が受け付けられない）は、`ConfigFileError`を投げる。`configPath`がそのファイルの絶対パスで、メッセージと`cause`は元のエラーのもの。
 
 ### ページの読み書き
 
