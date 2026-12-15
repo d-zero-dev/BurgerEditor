@@ -57,6 +57,7 @@ export {
 	parseFrontMatter,
 	stringifyWithFrontMatter,
 	isFrontMatterChanged,
+	JavaScriptFrontMatterError,
 } from './document/front-matter.js';
 export {
 	collectCandidateSelectors,
