@@ -12,7 +12,7 @@ import {
 	vi,
 } from 'vitest';
 
-import { clearConfigCache, resolveConfig } from './resolve.js';
+import { clearConfigCache, ConfigFileError, resolveConfig } from './resolve.js';
 
 // Stash fixtures under the package's own directory so cosmiconfig can find
 // them via filesystem walk and the imported config module can `import` from
@@ -412,5 +412,133 @@ describe('resolveConfig — itemOptions.carousel', () => {
 		);
 		const { config } = await resolveConfig(dir);
 		expect(config.itemOptions?.carousel?.patterns).toHaveLength(1);
+	});
+});
+
+describe('resolveConfig — a config file that changes', () => {
+	/**
+	 * Write a config and give it a modification time of its own, so two writes
+	 * in the same millisecond are still two versions
+	 * @param file - the config file
+	 * @param contents - the source of the config
+	 * @param seconds - the modification time
+	 */
+	async function writeConfig(file: string, contents: string, seconds: number) {
+		await fs.writeFile(file, contents, 'utf8');
+		await fs.utimes(file, seconds, seconds);
+	}
+
+	test.each([
+		['burgereditor.config.mjs', (lang: string) => `export default { lang: '${lang}' };`],
+		['burgereditor.config.js', (lang: string) => `export default { lang: '${lang}' };`],
+		[
+			'burgereditor.config.cjs',
+			(lang: string) => `module.exports = { lang: '${lang}' };`,
+		],
+		[
+			'burgereditor.config.ts',
+			(lang: string) =>
+				`const config: { lang: string } = { lang: '${lang}' };\nexport default config;`,
+		],
+	])('reads %s again after it changes, in the same process', async (name, source) => {
+		const dir = path.join(FIXTURE_ROOT, `changes-${name}`);
+		await fs.rm(dir, { recursive: true, force: true });
+		await fs.mkdir(dir, { recursive: true });
+		await fs.writeFile(path.join(dir, 'package.json'), '{ "type": "module" }');
+		const file = path.join(dir, name);
+		await writeConfig(file, source('ja'), 1_000_000);
+		const before = await resolveConfig(dir);
+
+		await writeConfig(file, source('fr'), 2_000_000);
+		clearConfigCache();
+		const after = await resolveConfig(dir);
+
+		expect([before.config.lang, after.config.lang]).toStrictEqual(['ja', 'fr']);
+	});
+
+	test('reads a CommonJS burgereditor.config.js (a package without "type": "module") again after it changes', async () => {
+		const dir = path.join(FIXTURE_ROOT, 'changes-commonjs-js');
+		await fs.rm(dir, { recursive: true, force: true });
+		await fs.mkdir(dir, { recursive: true });
+		await fs.writeFile(path.join(dir, 'package.json'), '{}');
+		const file = path.join(dir, 'burgereditor.config.js');
+		await writeConfig(file, "module.exports = { lang: 'ja' };", 1_000_000);
+		const before = await resolveConfig(dir);
+
+		await writeConfig(file, "module.exports = { lang: 'fr' };", 2_000_000);
+		clearConfigCache();
+		const after = await resolveConfig(dir);
+
+		expect([before.config.lang, after.config.lang]).toStrictEqual(['ja', 'fr']);
+	});
+
+	test('evaluates an unchanged config once, however often it is resolved', async () => {
+		const dir = path.join(FIXTURE_ROOT, 'changes-unchanged');
+		await fs.rm(dir, { recursive: true, force: true });
+		await fs.mkdir(dir, { recursive: true });
+		await fs.writeFile(path.join(dir, 'package.json'), '{ "type": "module" }');
+		const file = path.join(dir, 'burgereditor.config.js');
+		const counter = '__bgeUnchangedConfigEvaluations';
+		await writeConfig(
+			file,
+			`globalThis.${counter} = (globalThis.${counter} ?? 0) + 1;\nexport default {};`,
+			1_000_000,
+		);
+
+		await resolveConfig(dir);
+		clearConfigCache();
+		await resolveConfig(dir);
+
+		expect((globalThis as Record<string, unknown>)[counter]).toBe(1);
+	});
+});
+
+describe('resolveConfig — ConfigFileError', () => {
+	test.each([
+		[
+			'a refused patterns list',
+			'export default { itemOptions: { carousel: { patterns: [] } } };',
+		],
+		['a config that throws', "throw new Error('broken config');"],
+	])('names the config file for %s', async (label, source) => {
+		const dir = path.join(
+			FIXTURE_ROOT,
+			`config-file-error-${label.replaceAll(' ', '-')}`,
+		);
+		await fs.rm(dir, { recursive: true, force: true });
+		await fs.mkdir(dir, { recursive: true });
+		await fs.writeFile(path.join(dir, 'package.json'), '{ "type": "module" }');
+		const file = path.join(dir, 'burgereditor.config.js');
+		await fs.writeFile(file, source, 'utf8');
+
+		const error = await resolveConfig(dir).catch((error: unknown) => error);
+
+		expect(error).toBeInstanceOf(ConfigFileError);
+		expect((error as ConfigFileError).configPath).toBe(file);
+	});
+
+	test('names a configPath that does not exist', async () => {
+		const missing = path.join(FIXTURE_ROOT, 'config-file-error-missing.config.js');
+
+		const error = await resolveConfig(undefined, { configPath: missing }).catch(
+			(error: unknown) => error,
+		);
+
+		expect(error).toBeInstanceOf(ConfigFileError);
+		expect((error as ConfigFileError).configPath).toBe(missing);
+	});
+
+	test('names a JSON config that does not parse', async () => {
+		const dir = path.join(FIXTURE_ROOT, 'config-file-error-json');
+		await fs.rm(dir, { recursive: true, force: true });
+		await fs.mkdir(dir, { recursive: true });
+		await fs.writeFile(path.join(dir, 'package.json'), '{}');
+		const file = path.join(dir, '.burgereditorrc.json'); // cspell:disable-line
+		await fs.writeFile(file, '{ "lang": ', 'utf8');
+
+		const error = await resolveConfig(dir).catch((error: unknown) => error);
+
+		expect(error).toBeInstanceOf(ConfigFileError);
+		expect((error as ConfigFileError).configPath).toBe(file);
 	});
 });

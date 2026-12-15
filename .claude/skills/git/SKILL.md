@@ -69,7 +69,7 @@ description: Git 操作ルール（コミット作成、メッセージ形式、
 | 5      | `blocks`                         |
 | 6      | `css`, `file-io`                 |
 | 7      | `cli`, `runtime`                 |
-| 8      | `local`, `mcp-server`            |
+| 8      | `local`, `mcp-server`, `build`   |
 | 9      | `storybook`                      |
 
 `css` と `runtime` は `devDependencies` で `blocks` を使うため `blocks` より後に置く。順序が不明な場合は `yarn lerna list --graph` で確認する。

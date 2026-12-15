@@ -19,6 +19,8 @@
 //   3. @burger-editor/mcp-server (`bge-mcp-server`): stdio で ready になる
 //   4. インストールされた各 @burger-editor/* の `exports` が指すファイルが
 //      tarball に含まれている（bin を持たない @burger-editor/runtime も導入する）
+//   5. @burger-editor/build: vite も esbuild も入れずに読み込め、設定から
+//      runtime の初期化コードを生成する
 //
 // 内部パッケージ（@burger-editor/*）は resolutions で pack した tarball に
 // 固定する。レジストリ上の旧版が混ざると、検証対象が今の変更ではなくなる
@@ -41,6 +43,7 @@ const rootPackageJson = JSON.parse(readFileSync(path.join(root, 'package.json'),
 
 /** 利用者が直接インストールするパッケージ（残りは推移的に引かれる） */
 const ENTRY_PACKAGES = [
+	'@burger-editor/build',
 	'@burger-editor/cli',
 	'@burger-editor/local',
 	'@burger-editor/mcp-server',
@@ -318,6 +321,29 @@ export default {
 			missing.join('\n'),
 		);
 	}
+
+	// 5. build（プラグインのビルドツールは任意の peer なので、どちらも入れずに読み込む）
+	check(
+		'検証環境に vite / esbuild がインストールされていない',
+		!existsSync(path.join(modules, 'vite')) && !existsSync(path.join(modules, 'esbuild')),
+		'任意の peer 依存が入ると、ビルドツールの無い環境の検証になりません',
+	);
+	const build = await exec(
+		process.execPath,
+		[
+			'--input-type=module',
+			'--eval',
+			"const { generateRuntimeEntry, resolveBuildImport } = await import('@burger-editor/build'); await import('@burger-editor/build/vite'); await import('@burger-editor/build/esbuild'); const { code, imports } = generateRuntimeEntry(undefined, process.cwd()); for (const { specifier, from } of imports) { if (from === 'build') console.log('resolved: ' + resolveBuildImport(specifier)); } console.log(code);",
+		],
+		{ cwd: project, timeoutMs: 30_000 },
+	);
+	check(
+		'@burger-editor/build: vite・esbuild なしで読み込め、初期化コードを生成し、その runtime を build から解決できる',
+		build.code === 0 &&
+			build.stdout.includes('@burger-editor/runtime/carousel/native') &&
+			/resolved: file:.*@burger-editor\/runtime\/dist\//.test(build.stdout),
+		`exit=${build.code}\n${build.stdout}${build.stderr}`,
+	);
 } catch (error) {
 	failures.push('setup');
 	console.error(error instanceof Error ? error.message : String(error));

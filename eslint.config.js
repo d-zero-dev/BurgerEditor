@@ -68,7 +68,7 @@ export default [
 	},
 	{
 		// blocksのルートエントリ（dist/index.js）はNode.js（file-io / cli /
-		// mcp-server）とユーザーの設定ファイルから読まれる。Reactと
+		// mcp-server / build）とユーザーの設定ファイルから読まれる。Reactと
 		// @burger-editor/client（→ react-dom）を引き込むと、peer依存を自動
 		// 導入しない環境で起動時に落ちる。Editor付きの定義は
 		// `@burger-editor/blocks/editor`（src/editor.ts）側に置く

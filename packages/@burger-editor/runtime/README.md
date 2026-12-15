@@ -10,6 +10,8 @@ yarn add @burger-editor/runtime
 
 ## Usage
 
+Vite か esbuild でビルドするなら、[`@burger-editor/build`](../build/README.md)のプラグインが、BurgerEditor の設定からパターンの import と初期化のコードを生成する。公開ページのエントリーに`import 'virtual:burger-editor/runtime';`を書くだけでよい。プラグインを使わないときは、次のように自分で初期化する。
+
 ```ts
 import { initBurgerEditorRuntime } from '@burger-editor/runtime';
 import native from '@burger-editor/runtime/carousel/native';
@@ -54,7 +56,7 @@ if (document.readyState === 'loading') {
 
 カルーセルごとの動作は、パターンが決める。ランタイムは、各カルーセルのラッパーの`data-bge-pattern`の名前で、`carousel.patterns`からパターンを選ぶ。属性が無い（空の）カルーセルは、`carousel.patterns`の先頭のパターンになる。ただし、同梱の CSS の矢印とドットは`data-bge-pattern="native"`のカルーセルにだけ当たるので、属性の無い HTML では、`native`で動いても CSS の矢印とドットは出ない（[`@burger-editor/css`の`docs/carousel.md`](../css/docs/carousel.md)）。
 
-`carousel.patterns`は、BurgerEditor の設定の`itemOptions.carousel.patterns`と同じ形。ランタイムが実行するのは、`module`に渡した関数だけ。モジュール指定子（文字列の`module`）を import せず、組み込みのパターンを名前から探すこともしない。
+`carousel.patterns`は、BurgerEditor の設定の`itemOptions.carousel.patterns`と同じ形。ランタイムが実行するのは、`module`に渡した関数だけ（モジュール指定子から import を生成するのは`@burger-editor/build`）。モジュール指定子（文字列の`module`）を import せず、組み込みのパターンを名前から探すこともしない。
 
 - 組み込みのパターンは、個別のエントリーから import する。現在の組み込みは`native`（`@burger-editor/runtime/carousel/native`）だけで、DOM を変更せず、矢印とドットを`@burger-editor/css`の`::scroll-button()`/`::scroll-marker`に任せる
 - 登録されていない名前と、実装（関数）のないパターンは、開発・本番を問わず`console.warn`で知らせ、登録された`native`の実装で動かす。`native`の実装も無ければ、HTML と CSS だけで表示する
