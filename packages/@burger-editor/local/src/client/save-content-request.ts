@@ -1,5 +1,5 @@
-import type { SaveFailureReason } from './save-failure-banner.js';
 import type { AppType } from '../app.js';
+import type { SaveFailureReason } from './save-failure-banner.js';
 import type { hc } from 'hono/client';
 
 /**
@@ -15,7 +15,6 @@ export type SaveContentParams = {
 	path: string;
 	content: string;
 	frontMatter?: Record<string, unknown>;
-	originalFrontMatter?: string;
 	/**
 	 * Ask the server to create the file from `newFileContent` when it doesn't
 	 * exist. Only for a page that didn't exist when it was opened — otherwise a
@@ -96,7 +95,6 @@ export async function saveContentRequest(
 				path: params.path,
 				content: params.content,
 				frontMatter: params.frontMatter,
-				originalFrontMatter: params.originalFrontMatter,
 				createIfMissing: params.createIfMissing,
 				...(params.sessionId === undefined ? {} : { sessionId: params.sessionId }),
 				...(params.baseHash === undefined ? {} : { baseHash: params.baseHash }),

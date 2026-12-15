@@ -574,6 +574,21 @@ describe('front matter handlers', () => {
 		expect(got.frontMatter).toEqual({ title: 'Test Page', description: 'desc' });
 	});
 
+	test('frontMatterSet keeps the quotes and dates written in the file', async () => {
+		const file = path.join(docRoot, 'about.html');
+		const original = await fs.readFile(file, 'utf8');
+		await fs.writeFile(
+			file,
+			original.replace("title: 'Test Page'\n", "title: 'Test Page'\ndate: 2026-01-15\n"),
+		);
+
+		await frontMatterSet(ctx, 'about.html', { description: '2026-02-01' }, true);
+
+		expect(await fs.readFile(file, 'utf8')).toMatch(
+			/^---\ntitle: 'Test Page'\ndate: 2026-01-15\ndescription: 2026-02-01\n---\n/,
+		);
+	});
+
 	test('frontMatterSet replaces entirely when merge=false', async () => {
 		await frontMatterSet(ctx, 'about.html', { description: 'desc' }, false);
 		const got = await frontMatterGet(ctx, 'about.html');

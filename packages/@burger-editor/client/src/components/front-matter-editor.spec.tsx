@@ -1,10 +1,10 @@
 /* @jsxImportSource react */
 import type { FrontMatterEditorHandle } from './front-matter-editor.js';
 
+import { parseFrontMatter } from '@burger-editor/core';
 import { fireEvent, screen } from '@testing-library/react';
 import { act } from 'react';
 import { test, expect, beforeEach, afterEach, vi, describe } from 'vitest';
-import { commands } from 'vitest/browser';
 
 import '../../../local/style/app.css';
 import { createFrontMatterEditor, FrontMatterStore } from './front-matter-editor.js';
@@ -29,18 +29,15 @@ afterEach(() => {
  * エディタをマウントする
  * @param initialData - 初期Front Matter
  * @param onUpdated - 更新コールバック
- * @param hasFrontMatter - Front Matterが元から存在したか
  */
 function mount(
 	initialData: Record<string, unknown>,
 	onUpdated?: (data: Record<string, unknown>) => void,
-	hasFrontMatter = true,
 ) {
 	act(() => {
 		editor = createFrontMatterEditor({
 			container,
 			initialData,
-			hasFrontMatter,
 			onUpdated,
 		});
 	});
@@ -355,14 +352,13 @@ describe('日付フィールド', () => {
 
 	/**
 	 * Front Matter 付きの文書を core の parseFrontMatter で読み、local と同じく
-	 * JSON を通してマウントする
+	 * JSON を通してマウントする（local はデータを JSON にしてページに埋め込む）
 	 * @param yaml - Front Matter の YAML（行の配列）
 	 */
-	async function mountFromYaml(...yaml: string[]) {
-		const json = await commands.parseFrontMatterAsJson(
-			['---', ...yaml, '---', '<p>本文</p>'].join('\n'),
-		);
-		return mount(JSON.parse(json) as Record<string, unknown>);
+	function mountFromYaml(...yaml: string[]) {
+		const { data } = parseFrontMatter(['---', ...yaml, '---', '<p>本文</p>'].join('\n'));
+		// eslint-disable-next-line unicorn/prefer-structured-clone -- local passes the data as JSON, which structuredClone does not imitate (it keeps Date and Uint8Array)
+		return mount(JSON.parse(JSON.stringify(data)) as Record<string, unknown>);
 	}
 
 	test('テストのブラウザはUTC-10で動いている', () => {
@@ -476,12 +472,12 @@ describe('日付フィールド', () => {
 			expect(getField('date').value).toBe('2026-12-31');
 		});
 
-		test('UTC午前0時の日時（YAMLの日付）は、選んだ日付だけになる', () => {
+		test('UTC午前0時の日時は、選び直すと時刻が残る', () => {
 			const handle = mount({ date: '2026-01-15T00:00:00.000Z' });
 
 			fireEvent.change(getField('date'), { target: { value: '2026-12-31' } });
 
-			expect(handle.getData()).toEqual({ date: '2026-12-31' });
+			expect(handle.getData()).toEqual({ date: '2026-12-31T00:00:00.000Z' });
 		});
 
 		test('ミリ秒の無いUTC午前0時の日時は、利用者が書いた日時として時刻を残す', () => {
@@ -566,8 +562,8 @@ describe('日付フィールド', () => {
 	});
 
 	describe('local と同じ経路（core で読み、JSON を通す）', () => {
-		test('YAMLの日付と日時は、ファイルの日付で表示される', async () => {
-			await mountFromYaml(
+		test('YAMLの日付と日時は、ファイルの日付で表示される', () => {
+			mountFromYaml(
 				'date: 2026-01-15',
 				'local: 2026-01-15T23:30:00',
 				'spaced: 2026-01-15 23:30:00',
@@ -585,36 +581,38 @@ describe('日付フィールド', () => {
 			});
 		});
 
-		test('YAMLの日付を選び直すと、選んだ日付だけになる', async () => {
-			const handle = await mountFromYaml('date: 2026-01-15');
+		test('YAMLの日付を選び直すと、選んだ日付だけになる', () => {
+			const handle = mountFromYaml('date: 2026-01-15');
 
 			fireEvent.change(getField('date'), { target: { value: '2026-12-31' } });
 
 			expect(handle.getData()).toEqual({ date: '2026-12-31' });
 		});
 
-		test('オフセット付きのYAMLの日時は、UTCの日付で表示される', async () => {
-			// gray-matter が Date にした時点でオフセットが失われるため
-			await mountFromYaml('updated: 2026-01-15T03:00:00+09:00');
+		test('オフセット付きのYAMLの日時は、ファイルの日付で表示され、選び直すとオフセットが残る', () => {
+			const handle = mountFromYaml('updated: 2026-01-15T03:00:00+09:00');
 
-			expect(getField('updated').value).toBe('2026-01-14');
-		});
-
-		test('UTC午前0時ちょうどのYAMLの日時は、選び直すと日付だけになる', async () => {
-			// YAML の日付と同じ値で届くので、区別できない
-			const handle = await mountFromYaml('updated: 2026-01-15T00:00:00');
+			expect(getField('updated').value).toBe('2026-01-15');
 
 			fireEvent.change(getField('updated'), { target: { value: '2026-12-31' } });
 
-			expect(handle.getData()).toEqual({ updated: '2026-12-31' });
+			expect(handle.getData()).toEqual({ updated: '2026-12-31T03:00:00+09:00' });
 		});
 
-		test('YAMLの日時を選び直すと、時刻が残る', async () => {
-			const handle = await mountFromYaml('updated: 2026-01-15T23:30:00');
+		test('UTC午前0時ちょうどのYAMLの日時は、選び直すと時刻が残る', () => {
+			const handle = mountFromYaml('updated: 2026-01-15T00:00:00');
 
 			fireEvent.change(getField('updated'), { target: { value: '2026-12-31' } });
 
-			expect(handle.getData()).toEqual({ updated: '2026-12-31T23:30:00.000Z' });
+			expect(handle.getData()).toEqual({ updated: '2026-12-31T00:00:00' });
+		});
+
+		test('YAMLの日時を選び直すと、書かれた形のまま時刻が残る', () => {
+			const handle = mountFromYaml('updated: 2026-01-15T23:30:00');
+
+			fireEvent.change(getField('updated'), { target: { value: '2026-12-31' } });
+
+			expect(handle.getData()).toEqual({ updated: '2026-12-31T23:30:00' });
 		});
 	});
 });
@@ -649,17 +647,5 @@ describe('FrontMatterStore', () => {
 
 		expect(listenerA).not.toHaveBeenCalled();
 		expect(listenerB).toHaveBeenCalledTimes(1);
-	});
-});
-
-describe('handle', () => {
-	test('hasFrontMatter時はgetOriginalFrontMatterが元のJSON文字列を返す', () => {
-		const handle = mount({ title: 'A' }, undefined, true);
-		expect(handle.getOriginalFrontMatter()).toBe(JSON.stringify({ title: 'A' }));
-	});
-
-	test('Front Matterが元から無い場合はgetOriginalFrontMatterがundefined', () => {
-		const handle = mount({}, undefined, false);
-		expect(handle.getOriginalFrontMatter()).toBeUndefined();
 	});
 });

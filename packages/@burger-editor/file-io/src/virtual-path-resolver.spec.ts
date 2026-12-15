@@ -277,6 +277,15 @@ describe('loadResolverState', () => {
 		expect(invalid).toEqual([]);
 	});
 
+	test('reads a date-like frontmatter path as the string written', async () => {
+		await writeFile('1.html', '---\npath: 2026-01-15\n---\n<h1>News</h1>\n');
+
+		const { state, invalid } = await loadResolverState(tmpDir, 'path');
+
+		expect(toDiskPath(state, '2026-01-15')).toBe('1.html');
+		expect(invalid).toEqual([]);
+	});
+
 	test('honors a custom pathKey', async () => {
 		await writeFile('1.html', '---\nslug: about.html\n---\n<h1>About</h1>\n');
 		const { state } = await loadResolverState(tmpDir, 'slug');

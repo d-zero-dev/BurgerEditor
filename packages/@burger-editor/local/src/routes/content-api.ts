@@ -54,7 +54,6 @@ const apiSchema = z.object({
 	path: z.string().refine(isSafeLogicalPath, { message: LOGICAL_PATH_INVALID_MESSAGE }),
 	content: z.string(),
 	frontMatter: z.record(z.string(), z.unknown()).optional(),
-	originalFrontMatter: z.string().optional(),
 	createIfMissing: z.boolean().optional(),
 	/** The saving tab's Agent Hub session (its `welcome` `sessionId`), when it has one. */
 	sessionId: z.string().optional(),
@@ -226,7 +225,6 @@ export function createContentApi(ctx: AppContext) {
 						data.content,
 						config.editableArea,
 						data.frontMatter,
-						data.originalFrontMatter,
 						data.createIfMissing ? { newFileContent: config.newFileContent } : {},
 					);
 				} catch (error) {

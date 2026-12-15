@@ -74,17 +74,12 @@ export interface FrontMatterEditorOptions {
 	 *
 	 * A string that is a date (`2026-01-15`) or a date followed by a time
 	 * (`2026-01-15T03:00:00+09:00`) becomes a date field showing the date
-	 * written at its start. A `Date` shows its UTC date part, which is the
-	 * date YAML wrote unless the YAML had a UTC offset (the offset is lost
-	 * once it is a `Date`). Picking another date keeps the time and the time
-	 * zone of the value, except for an ISO string at exactly UTC midnight
-	 * (`2026-01-15T00:00:00.000Z`, how a YAML date arrives through JSON),
-	 * which is treated as a date: picking stores only `yyyy-mm-dd`. A date
-	 * field added in the editor defaults to today's local date.
+	 * written at its start (`parseFrontMatter` of `@burger-editor/core` reads
+	 * YAML dates and date-times as these strings). A `Date` shows its UTC date
+	 * part. Picking another date keeps the time and the time zone of the
+	 * value. A date field added in the editor defaults to today's local date.
 	 */
 	readonly initialData: Record<string, unknown>;
-	/** Whether Front Matter originally existed */
-	readonly hasFrontMatter: boolean;
 	/** Callback when data changes */
 	readonly onUpdated?: (data: Record<string, unknown>) => void;
 }
@@ -97,10 +92,6 @@ export interface FrontMatterEditorHandle extends Disposable {
 	 * Get current Front Matter data
 	 */
 	getData(): Record<string, unknown>;
-	/**
-	 * Get original Front Matter string for format preservation
-	 */
-	getOriginalFrontMatter(): string | undefined;
 	/**
 	 * Unmount the editor UI.
 	 * @deprecated Use a `using` declaration (`[Symbol.dispose]`) instead.
@@ -122,7 +113,6 @@ export interface FrontMatterEditorHandle extends Disposable {
  * const editor = createFrontMatterEditor({
  * 	container: document.querySelector('.front-matter-editor')!,
  * 	initialData: { title: 'ページ' },
- * 	hasFrontMatter: true,
  * 	onUpdated: (data) => debouncedSave(data),
  * });
  * editor.getData(); // => { title: 'ページ' }
@@ -132,9 +122,6 @@ export function createFrontMatterEditor(
 	options: FrontMatterEditorOptions,
 ): FrontMatterEditorHandle {
 	const store = new FrontMatterStore(options.initialData);
-	const originalFrontMatter = options.hasFrontMatter
-		? JSON.stringify(options.initialData)
-		: undefined;
 
 	// onUpdatedはstoreの変化そのものに反応する — Reactのレンダーサイクルを
 	// 経由するコールバックpropではなく、subscribe/getSnapshotの外部ストア
@@ -153,7 +140,6 @@ export function createFrontMatterEditor(
 
 	return {
 		getData: () => store.getData(),
-		getOriginalFrontMatter: () => originalFrontMatter,
 		// unmountと[Symbol.dispose]は同じ関数を指す — thisに依存する実装だと
 		// 分割代入経由の呼び出しでthisが外れてTypeErrorになるため、
 		// 共有クロージャへの参照にしている
@@ -536,15 +522,6 @@ const LEADING_DATE =
 	/^(\d{4}-\d{2}-\d{2})(?:$|[T ](?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z|[+-](?:[01]\d|2[0-3])(?::?[0-5]\d)?)?$)/i;
 
 /**
- * UTC 午前 0 時ちょうどの ISO 形式の日時。gray-matter（js-yaml）は YAML の日付
- * （`date: 2026-01-15`）を UTC 午前 0 時の `Date` として読み、local はそれを
- * `JSON.stringify` で `2026-01-15T00:00:00.000Z` にしてエディタに渡すので、
- * この形は YAML の日付だったものとして扱う。`JSON.stringify` が作らない形
- * （ミリ秒の無い `2026-01-15T00:00:00Z`）は、利用者が書いた日時として扱う
- */
-const UTC_MIDNIGHT = /^\d{4}-\d{2}-\d{2}T00:00:00\.000Z$/;
-
-/**
  * 日付の入力欄の値（`yyyy-mm-dd`）。入力欄は 5 桁以上の年も受け付けるが、
  * その値は先頭の日付として読めないので、元の値に当てはめない
  */
@@ -564,11 +541,9 @@ function leadingCalendarDate(value: string): string | undefined {
  * 不正な日付は空文字（未入力）にする
  *
  * 日付・日時の文字列は、先頭に書かれた日付をそのまま表示する。利用者が書いた
- * 日付と一致させるため。`Date` は UTC の日付部分で表示する。YAML は
- * タイムゾーンの無い日付と日時を UTC として扱うので、それらから作られた `Date` の
- * UTC の日付部分は、書かれた日付と一致する。オフセット付きの日時
- * （`2026-01-15T03:00:00+09:00`）から作られた `Date` は、オフセットが失われて
- * いるので、UTC の日付（2026-01-14）になる
+ * 日付と一致させるため（core は Front Matter の日付と日時を、書かれた文字列のまま
+ * 読む）。`Date`（core は返さないが、エディタを直接使うプログラムは渡せる）は、
+ * どのタイムゾーンで開いても同じ日付になるように、UTC の日付部分で表示する
  * @param value - Front Matter の値（日付・日時の文字列か `Date`）
  */
 function toDateInputValue(value: unknown): string {
@@ -586,8 +561,7 @@ function toDateInputValue(value: unknown): string {
  *
  * 日付の入力欄は日時の値も表示するので、選んだ `yyyy-mm-dd` で値を置き換えると、
  * 時刻とタイムゾーンが消える。日時の文字列は先頭の日付だけを差し替え、`Date` は
- * UTC の時刻を残して日付を差し替える。UTC 午前 0 時ちょうどの ISO 形式の文字列は、
- * YAML の日付だったもの（{@link UTC_MIDNIGHT}）なので、選んだ日付だけにする。
+ * UTC の時刻を残して日付を差し替える。
  * 日付を消したとき、5 桁以上の年を選んだとき、元の値が日付として読めないときは、
  * 選んだ値をそのまま使う。
  * `Date` の年が 4 桁を超える（`toISOString()` が `+010000-…` になる）場合は扱わない
@@ -600,7 +574,7 @@ function replaceDate(current: unknown, picked: string): unknown {
 	}
 	if (typeof current === 'string') {
 		const date = leadingCalendarDate(current);
-		if (date === undefined || UTC_MIDNIGHT.test(current)) {
+		if (date === undefined) {
 			return picked;
 		}
 		return picked + current.slice(date.length);

@@ -56,7 +56,7 @@ export interface PageSaverOptions {
  * @example
  * ```ts
  * const saver = createPageSaver({ post: client.api.content.$post, baseHash, ... });
- * await saver.save(mainInput.value, frontMatter, originalFrontMatter);
+ * await saver.save(mainInput.value, frontMatter);
  * ```
  */
 export function createPageSaver(options: PageSaverOptions) {
@@ -69,15 +69,10 @@ export function createPageSaver(options: PageSaverOptions) {
 		/**
 		 * @param content
 		 * @param frontMatter
-		 * @param originalFrontMatter
 		 * @returns whether the server confirmed the write
 		 */
-		save(
-			content: string,
-			frontMatter?: Record<string, unknown>,
-			originalFrontMatter?: string,
-		): Promise<boolean> {
-			const result = queue.then(() => send(content, frontMatter, originalFrontMatter));
+		save(content: string, frontMatter?: Record<string, unknown>): Promise<boolean> {
+			const result = queue.then(() => send(content, frontMatter));
 			queue = result.catch(() => {});
 			return result;
 		},
@@ -86,12 +81,10 @@ export function createPageSaver(options: PageSaverOptions) {
 	/**
 	 * @param content
 	 * @param frontMatter
-	 * @param originalFrontMatter
 	 */
 	async function send(
 		content: string,
 		frontMatter?: Record<string, unknown>,
-		originalFrontMatter?: string,
 	): Promise<boolean> {
 		let savedHash: string | undefined;
 		let movedTo: string | null = null;
@@ -102,7 +95,6 @@ export function createPageSaver(options: PageSaverOptions) {
 				path: pathname,
 				content,
 				frontMatter,
-				originalFrontMatter,
 				createIfMissing: options.createIfMissing(),
 				sessionId: options.getSessionId() ?? undefined,
 				baseHash,

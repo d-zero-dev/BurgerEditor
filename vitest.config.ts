@@ -6,9 +6,8 @@ import path from 'node:path';
 import { playwright } from '@vitest/browser-playwright';
 // @ts-ignore - rollup-plugin-string has type incompatibility with vitest's internal rollup version
 import { string } from 'rollup-plugin-string';
-import { configDefaults, defineConfig } from 'vitest/config';
+import { defineConfig } from 'vitest/config';
 
-import { frontMatterCommands } from './packages/@burger-editor/client/src/__tests__/front-matter-commands.ts';
 import { vrCommands } from './packages/@burger-editor/client/src/__tests__/vr/vr-commands.ts';
 // @ts-ignore - plain JS module, no ambient types published for it
 import {
@@ -68,16 +67,6 @@ export default defineConfig({
 				test: {
 					name: 'scripts',
 					include: ['scripts/**/*.spec.mjs'],
-					environment: 'node',
-				},
-			},
-			{
-				// core のうち Node でしか動かないもの。Front Matter を読む gray-matter は
-				// Buffer を使うので、ブラウザ（core プロジェクト）では動かない。そういうテストは
-				// ファイル名を *.node.spec.ts にする
-				test: {
-					name: 'core/node',
-					include: ['packages/@burger-editor/core/**/*.node.spec.ts'],
 					environment: 'node',
 				},
 			},
@@ -180,9 +169,7 @@ export default defineConfig({
 						headless: true,
 						viewport: { width: 1280, height: 720 },
 						screenshotFailures: false,
-						// frontMatterCommands はビルド済みの core（dist）を読むので、core を変えたら
-						// 先に yarn build する
-						commands: { ...mediaCommands, ...frontMatterCommands },
+						commands: mediaCommands,
 					},
 					testTimeout: 15_000,
 				},
@@ -223,8 +210,6 @@ export default defineConfig({
 				test: {
 					name: 'core',
 					include: ['packages/@burger-editor/core/**/*.spec.ts'],
-					// Node でしか動かないテスト（*.node.spec.ts）は core/node プロジェクトが回す
-					exclude: [...configDefaults.exclude, '**/*.node.spec.ts'],
 					browser: {
 						enabled: true,
 						provider: playwright(),

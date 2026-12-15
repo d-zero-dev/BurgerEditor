@@ -6,7 +6,7 @@ export interface ParsedFrontMatter {
 	readonly data: Record<string, unknown>;
 	/** HTML content excluding Front Matter */
 	readonly content: string;
-	/** Original Front Matter string (for format preservation) */
+	/** The Front Matter as written in the file, to pass to `stringifyWithFrontMatter` so that untouched values keep their spelling */
 	readonly originalFrontMatter?: string;
 	/** Whether Front Matter existed */
 	readonly hasFrontMatter: boolean;
@@ -20,8 +20,6 @@ export interface LoadContentResult {
 	readonly editableContent: string;
 	/** Front Matter data */
 	readonly frontMatter: Record<string, unknown>;
-	/** Original Front Matter string */
-	readonly originalFrontMatter?: string;
 	/** Whether Front Matter exists */
 	readonly hasFrontMatter: boolean;
 }

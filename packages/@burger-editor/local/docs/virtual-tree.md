@@ -192,4 +192,4 @@ logical path must not contain "." or ".." segments or NUL bytes
 ## 参考リンク
 
 - [README.md の Virtual File Tree セクション](../README.md#virtual-file-tree) — 設定とパス形式のリファレンス
-- [gray-matter](https://github.com/jonschlinkert/gray-matter) — 内部で使っている Front Matter パーサ
+- [js-yaml](https://github.com/nodeca/js-yaml) — 内部で使っている YAML の読み書き（YAML 1.2）

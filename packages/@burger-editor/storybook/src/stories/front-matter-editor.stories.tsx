@@ -90,15 +90,14 @@ export const MixedFieldTypes: Story = {
 /**
  * 日付と日時の値。日付・日時の文字列は先頭に書かれた日付を、`Date` は UTC の日付部分を
  * 表示するので、どのタイムゾーンで開いても、どれも 2026-08-01 と表示される。
- * `yamlDate` は、local が YAML の日付（`date: 2026-08-01`）をエディタに渡す形。
- * 日付を選び直すと、時刻とタイムゾーンは残り（`yamlDate` は日付だけになる）、
- * Actions パネルの `onDataChange` に出る
+ * local は YAML の日付と日時を、ファイルに書かれた文字列のまま渡す。
+ * 日付を選び直すと、日時の時刻とタイムゾーンは残り、Actions パネルの
+ * `onDataChange` に出る
  */
 export const DateValues: Story = {
 	args: {
 		initialData: {
 			date: '2026-08-01',
-			yamlDate: '2026-08-01T00:00:00.000Z',
 			localDateTime: '2026-08-01T23:30:00',
 			offsetDateTime: '2026-08-01T03:00:00+09:00',
 			dateObject: new Date('2026-08-01T00:00:00Z'),
@@ -107,7 +106,6 @@ export const DateValues: Story = {
 	play: async ({ args, canvasElement }) => {
 		const canvas = within(canvasElement);
 		await expect(canvas.getByLabelText('date')).toHaveValue('2026-08-01');
-		await expect(canvas.getByLabelText('yamlDate')).toHaveValue('2026-08-01');
 		await expect(canvas.getByLabelText('localDateTime')).toHaveValue('2026-08-01');
 		await expect(canvas.getByLabelText('offsetDateTime')).toHaveValue('2026-08-01');
 		await expect(canvas.getByLabelText('dateObject')).toHaveValue('2026-08-01');
@@ -119,11 +117,11 @@ export const DateValues: Story = {
 			expect.objectContaining({ offsetDateTime: '2026-12-31T03:00:00+09:00' }),
 		);
 
-		await fireEvent.change(canvas.getByLabelText('yamlDate'), {
+		await fireEvent.change(canvas.getByLabelText('date'), {
 			target: { value: '2026-12-31' },
 		});
 		await expect(args.onDataChange).toHaveBeenLastCalledWith(
-			expect.objectContaining({ yamlDate: '2026-12-31' }),
+			expect.objectContaining({ date: '2026-12-31' }),
 		);
 	},
 };
