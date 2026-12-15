@@ -69,7 +69,19 @@ export class FrontMatterStore {
 export interface FrontMatterEditorOptions {
 	/** Container element to render the editor */
 	readonly container: HTMLElement;
-	/** Initial Front Matter data */
+	/**
+	 * Initial Front Matter data.
+	 *
+	 * A string that is a date (`2026-01-15`) or a date followed by a time
+	 * (`2026-01-15T03:00:00+09:00`) becomes a date field showing the date
+	 * written at its start. A `Date` shows its UTC date part, which is the
+	 * date YAML wrote unless the YAML had a UTC offset (the offset is lost
+	 * once it is a `Date`). Picking another date keeps the time and the time
+	 * zone of the value, except for an ISO string at exactly UTC midnight
+	 * (`2026-01-15T00:00:00.000Z`, how a YAML date arrives through JSON),
+	 * which is treated as a date: picking stores only `yyyy-mm-dd`. A date
+	 * field added in the editor defaults to today's local date.
+	 */
 	readonly initialData: Record<string, unknown>;
 	/** Whether Front Matter originally existed */
 	readonly hasFrontMatter: boolean;
@@ -336,7 +348,7 @@ function FieldInput({
 					id={inputId}
 					type="date"
 					value={toDateInputValue(field.value)}
-					onChange={(e) => onValueChange(e.currentTarget.value)}
+					onChange={(e) => onValueChange(replaceDate(field.value, e.currentTarget.value))}
 				/>
 			);
 		}
@@ -476,14 +488,7 @@ function detectType(value: unknown): FieldType {
 		return 'number';
 	}
 	if (typeof value === 'string') {
-		// Check if it's an ISO date string
-		if (/^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2})?/.test(value)) {
-			const parsed = Date.parse(value);
-			if (!Number.isNaN(parsed)) {
-				return 'date';
-			}
-		}
-		return 'text';
+		return leadingCalendarDate(value) === undefined ? 'text' : 'date';
 	}
 	if (value instanceof Date) {
 		return 'date';
@@ -508,7 +513,7 @@ function getDefaultValue(type: FieldType): unknown {
 			return 0;
 		}
 		case 'date': {
-			return new Date().toISOString().split('T')[0];
+			return formatLocalDate(new Date());
 		}
 		case 'json': {
 			return [];
@@ -520,19 +525,113 @@ function getDefaultValue(type: FieldType): unknown {
 }
 
 /**
+ * 日付だけの文字列か、`yyyy-mm-dd` に時刻が続く日時の文字列。日付の部分を取り出す。
+ * 時刻は `hh:mm`、`hh:mm:ss`、小数の秒で、後ろに `Z` か `+09:00` のような
+ * オフセットが付いてもよい。それ以外の文字が続く文字列（`2026-01-15 10:00 締切`）は
+ * 日付ではなくテキストとして扱う。区切りの小文字の `t` と空白は、YAML の timestamp
+ * （https://yaml.org/type/timestamp.html）が許す書き方のうちの 2 つ。YAML が許す
+ * 1 桁の時やタイムゾーンの前の空白は、JSON を通った値には現れないので扱わない
+ */
+const LEADING_DATE =
+	/^(\d{4}-\d{2}-\d{2})(?:$|[T ](?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z|[+-](?:[01]\d|2[0-3])(?::?[0-5]\d)?)?$)/i;
+
+/**
+ * UTC 午前 0 時ちょうどの ISO 形式の日時。gray-matter（js-yaml）は YAML の日付
+ * （`date: 2026-01-15`）を UTC 午前 0 時の `Date` として読み、local はそれを
+ * `JSON.stringify` で `2026-01-15T00:00:00.000Z` にしてエディタに渡すので、
+ * この形は YAML の日付だったものとして扱う。`JSON.stringify` が作らない形
+ * （ミリ秒の無い `2026-01-15T00:00:00Z`）は、利用者が書いた日時として扱う
+ */
+const UTC_MIDNIGHT = /^\d{4}-\d{2}-\d{2}T00:00:00\.000Z$/;
+
+/**
+ * 日付の入力欄の値（`yyyy-mm-dd`）。入力欄は 5 桁以上の年も受け付けるが、
+ * その値は先頭の日付として読めないので、元の値に当てはめない
+ */
+const PICKED_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * 日付・日時の文字列の、先頭に書かれた実在する日付。日付・日時でなければ `undefined`
+ * @param value - 文字列
+ */
+function leadingCalendarDate(value: string): string | undefined {
+	const date = LEADING_DATE.exec(value)?.[1];
+	return date !== undefined && isCalendarDate(date) ? date : undefined;
+}
+
+/**
  * `<input type="date">` に渡せる `yyyy-mm-dd` へ正規化する。
  * 不正な日付は空文字（未入力）にする
- * @param value
+ *
+ * 日付・日時の文字列は、先頭に書かれた日付をそのまま表示する。利用者が書いた
+ * 日付と一致させるため。`Date` は UTC の日付部分で表示する。YAML は
+ * タイムゾーンの無い日付と日時を UTC として扱うので、それらから作られた `Date` の
+ * UTC の日付部分は、書かれた日付と一致する。オフセット付きの日時
+ * （`2026-01-15T03:00:00+09:00`）から作られた `Date` は、オフセットが失われて
+ * いるので、UTC の日付（2026-01-14）になる
+ * @param value - Front Matter の値（日付・日時の文字列か `Date`）
  */
 function toDateInputValue(value: unknown): string {
-	if (!value) {
-		return '';
+	if (typeof value === 'string') {
+		return leadingCalendarDate(value) ?? '';
 	}
-	const dateValue = value instanceof Date ? value : new Date(String(value));
-	if (Number.isNaN(dateValue.getTime())) {
-		return '';
+	if (value instanceof Date && !Number.isNaN(value.getTime())) {
+		return value.toISOString().split('T')[0] ?? '';
 	}
-	return dateValue.toISOString().split('T')[0] ?? '';
+	return '';
+}
+
+/**
+ * 日付の入力欄で選び直した日付を、元の値に当てはめる。
+ *
+ * 日付の入力欄は日時の値も表示するので、選んだ `yyyy-mm-dd` で値を置き換えると、
+ * 時刻とタイムゾーンが消える。日時の文字列は先頭の日付だけを差し替え、`Date` は
+ * UTC の時刻を残して日付を差し替える。UTC 午前 0 時ちょうどの ISO 形式の文字列は、
+ * YAML の日付だったもの（{@link UTC_MIDNIGHT}）なので、選んだ日付だけにする。
+ * 日付を消したとき、5 桁以上の年を選んだとき、元の値が日付として読めないときは、
+ * 選んだ値をそのまま使う。
+ * `Date` の年が 4 桁を超える（`toISOString()` が `+010000-…` になる）場合は扱わない
+ * @param current - フィールドの今の値
+ * @param picked - 入力欄の値（`yyyy-mm-dd` か、消したときは空文字）
+ */
+function replaceDate(current: unknown, picked: string): unknown {
+	if (!PICKED_DATE.test(picked)) {
+		return picked;
+	}
+	if (typeof current === 'string') {
+		const date = leadingCalendarDate(current);
+		if (date === undefined || UTC_MIDNIGHT.test(current)) {
+			return picked;
+		}
+		return picked + current.slice(date.length);
+	}
+	if (current instanceof Date && !Number.isNaN(current.getTime())) {
+		return new Date(picked + current.toISOString().slice(picked.length));
+	}
+	return picked;
+}
+
+/**
+ * `yyyy-mm-dd` が実在する日付か。`2026-02-30` のような日付は `Date` が翌月に
+ * 繰り越して解釈することがあるので、UTC の日付として組み直して比べる
+ * @param date - `yyyy-mm-dd`
+ */
+function isCalendarDate(date: string): boolean {
+	const parsed = new Date(`${date}T00:00:00Z`);
+	return !Number.isNaN(parsed.getTime()) && parsed.toISOString().startsWith(date);
+}
+
+/**
+ * ローカルの年・月・日から `yyyy-mm-dd` を組む。
+ * `toISOString()` は UTC の日付を返すため、ローカルの日付とずれる時間帯がある。
+ * 渡すのは今日の日付だけなので、4 桁を超える年と負の年は扱わない
+ * @param date - ローカルの日付として読む日時
+ */
+function formatLocalDate(date: Date): string {
+	const year = String(date.getFullYear()).padStart(4, '0');
+	const month = String(date.getMonth() + 1).padStart(2, '0');
+	const day = String(date.getDate()).padStart(2, '0');
+	return `${year}-${month}-${day}`;
 }
 
 /**
