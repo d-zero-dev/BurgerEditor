@@ -1,13 +1,11 @@
 {
-  "lerna": "9.0.3",
-  "version": "4.0.0-alpha.81",
-  "packages": [
-    "packages/@burger-editor/*"
-  ],
-  "npmClient": "yarn",
-  "command": {
-    "version": {
-      "message": "chore(release): publish %s"
-    }
-  }
+	"lerna": "9.0.3",
+	"version": "4.0.0-alpha.81",
+	"packages": ["packages/@burger-editor/*"],
+	"npmClient": "yarn",
+	"command": {
+		"version": {
+			"message": "chore(release): publish %s"
+		}
+	}
 }
