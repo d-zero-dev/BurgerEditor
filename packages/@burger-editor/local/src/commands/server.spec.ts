@@ -15,6 +15,7 @@ import {
 	makeTmpRoots,
 	type TmpRoots,
 } from '../__tests__/fixtures.js';
+import { trackSignalListeners } from '../__tests__/signal-listeners.js';
 
 import { bootLocalServer, runServerCommand } from './server.js';
 
@@ -260,7 +261,7 @@ describe('bootLocalServer — signal shutdown exit code (regression: #1000)', ()
 	async function bootAndGetShutdown() {
 		const sigintBefore = process.listenerCount('SIGINT');
 		const sigtermBefore = process.listenerCount('SIGTERM');
-		const before = new Set(process.listeners('SIGTERM'));
+		const sigterm = trackSignalListeners('SIGTERM');
 		const handle = await bootLocalServer(
 			makeLocalServerConfig({
 				documentRoot: roots.documentRoot,
@@ -269,7 +270,7 @@ describe('bootLocalServer — signal shutdown exit code (regression: #1000)', ()
 			}),
 			roots.path,
 		);
-		const shutdown = process.listeners('SIGTERM').find((l) => !before.has(l))!;
+		const shutdown = sigterm.findNew()!;
 		return { handle, shutdown, sigintBefore, sigtermBefore };
 	}
 
