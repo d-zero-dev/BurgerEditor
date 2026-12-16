@@ -26,6 +26,6 @@
 		"@types/google.maps": "3.64.1",
 		"@types/youtube": "0.2.0",
 		"typescript": "6.0.3",
-		"vite": "8.3.5"
+		"vite": "8.3.7"
 	}
 }
