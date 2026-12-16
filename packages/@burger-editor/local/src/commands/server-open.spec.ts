@@ -75,7 +75,7 @@ describe('readLauncherArgument', () => {
 	});
 
 	test('reads a non-string argument as empty', () => {
-		expect(readLauncherArgument()).toBe('');
+		expect(readLauncherArgument(42)).toBe('');
 	});
 });
 
