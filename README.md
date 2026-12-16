@@ -4,6 +4,17 @@
 
 BurgerEditor は baserCMS 向けのブロックエディタです。この`v3`ブランチは 3.x 系の保守ライン（脆弱性修正と不具合修正のみ）のモノレポで、v4 系の開発とは独立しています。サポート期間と脆弱性の報告先は[SECURITY.md](https://github.com/d-zero-dev/BurgerEditor/blob/dev/SECURITY.md)を参照してください。
 
+## パッケージ
+
+BurgerEditor で作ったコンテンツを公開ページで表示するには、`@burger-editor/css`と`@burger-editor/runtime`を読み込みます。サイトの CSS との優先順位（リセット CSS やルートの文字サイズの影響）は`@burger-editor/css`の README に書いてあります。
+
+| パッケージ                                                               | 内容                                                                                               |
+| ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------- |
+| [`@burger-editor/css`](./packages/@burger-editor/css/)                   | 公開ページのスタイル（`bge_style_default.css`）と、コンテンツスタイルのサンプル（`bge_style.css`） |
+| [`@burger-editor/runtime`](./packages/@burger-editor/runtime/)           | 公開ページのスクリプト（`bge_functions.min.js`）                                                   |
+| [`@burger-editor/client`](./packages/@burger-editor/client/)             | 編集画面                                                                                           |
+| [`@burger-editor/frozen-patty`](./packages/@burger-editor/frozen-patty/) | HTML と JSON の相互変換                                                                            |
+
 ## License
 
 **Dual Licensed under MIT OR Apache-2.0**
