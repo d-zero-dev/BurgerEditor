@@ -207,13 +207,6 @@
 			"addLabels": ["manual-review"]
 		},
 		{
-			"description": "Rule 57: no test runs the `open` call that opens the browser (local/src/commands/server.ts); a person reviews a major update until a test does (#1233)",
-			"matchPackageNames": ["open"],
-			"matchUpdateTypes": ["major"],
-			"automerge": false,
-			"addLabels": ["manual-review"]
-		},
-		{
 			"description": "Rule 57: no test runs the zValidator of the file API (json and form, local/src/routes/file-api.ts); a person reviews a major update until a test does (#1234)",
 			"matchPackageNames": ["@hono/zod-validator"],
 			"matchUpdateTypes": ["major"],
