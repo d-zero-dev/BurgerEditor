@@ -145,22 +145,22 @@ yarn commit                   # Commitizen（cz）でコミット
 
 ## スキル
 
-| スキル           | パス                                                                | 用途                                                                                                                                                      |
-| ---------------- | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Grill me         | `.claude/skills/grill-me/SKILL.md`                                  | 計画・設計の前提を掘り下げて合意形成する                                                                                                                  |
-| Plan review      | `.claude/skills/plan-review/SKILL.md`                               | plan モードの計画（impl のフェーズ A）を別コンテキストでレビューし、計画に反映する（`/plan-review`でだけ起動）                                            |
-| Impl             | `.claude/skills/impl/SKILL.md`                                      | 合意済み計画の実装・検証・持ち越しの Issue 化・PR 作成・マージ後の台帳確認                                                                                |
-| Git              | `.claude/skills/git/SKILL.md`                                       | コミット規約・コミット前コンテンツチェック・破壊的変更の扱い                                                                                              |
-| PR               | `.claude/skills/pr/SKILL.md`                                        | PR 作成フロー（base 追従・本文の節構成・push はユーザー実行・CI 監視）                                                                                    |
-| Merged           | `.claude/skills/merged/SKILL.md`                                    | マージ後の手順（外部作者への完了コメント・issue への報告）                                                                                                |
-| Create issue     | `.claude/skills/create-issue/SKILL.md`                              | 原因まで調べて Issue を起票する（持ち越しの引き継ぎ先）                                                                                                   |
-| npm publish      | `.claude/skills/npm-publish/SKILL.md`                               | リリース（dev→main マージ・バージョニング・publish 監視・検証）                                                                                           |
-| Major rotation   | `.claude/skills/major-rotation/SKILL.md`                            | リリースラインの入れ替え（v4 正式版・v3 の終了・次のメジャー）の手順                                                                                      |
-| Refactor         | `.claude/skills/refactor/SKILL.md`                                  | テストファーストのリファクタリング手順                                                                                                                    |
-| Product Manager  | `.claude/skills/product-manager/SKILL.md`                           | リポジトリ分析、ドキュメント整合チェック、PR レビュー                                                                                                     |
-| QA Engineer      | `.claude/skills/qa-engineer/SKILL.md`                               | コードレビュー、テスト品質チェック                                                                                                                        |
-| TipTap extension | `.claude/skills/tiptap-extension/SKILL.md`                          | `custom-element`の Wysiwyg に TipTap 拡張・ツールバーボタンを組み込む手順                                                                                 |
-| Hono             | `.claude/skills/hono/SKILL.md`（`.agents/skills/hono`への symlink） | Hono 公式 Agent Skill。ルーティング・middleware・JSX・testing・WebSocket 等の inline API リファレンス。更新はユーザーが手動で行う（`npx skills add ...`） |
+| スキル           | パス                                                                | 用途                                                                                                                                                                         |
+| ---------------- | ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Grill me         | `.claude/skills/grill-me/SKILL.md`                                  | 計画・設計の前提を掘り下げて合意形成する                                                                                                                                     |
+| Plan review      | `.claude/skills/plan-review/SKILL.md`                               | plan モードの計画（impl のフェーズ A）を別コンテキストのサブエージェントがレビューし、判定が「書き直す」なら計画の全体を書き直して再レビューする（`/plan-review`でだけ起動） |
+| Impl             | `.claude/skills/impl/SKILL.md`                                      | 合意済み計画の実装・検証・持ち越しの Issue 化・PR 作成・マージ後の台帳確認                                                                                                   |
+| Git              | `.claude/skills/git/SKILL.md`                                       | コミット規約・コミット前コンテンツチェック・破壊的変更の扱い                                                                                                                 |
+| PR               | `.claude/skills/pr/SKILL.md`                                        | PR 作成フロー（base 追従・本文の節構成・push はユーザー実行・CI 監視）                                                                                                       |
+| Merged           | `.claude/skills/merged/SKILL.md`                                    | マージ後の手順（外部作者への完了コメント・issue への報告）                                                                                                                   |
+| Create issue     | `.claude/skills/create-issue/SKILL.md`                              | 原因まで調べて Issue を起票する（持ち越しの引き継ぎ先）                                                                                                                      |
+| npm publish      | `.claude/skills/npm-publish/SKILL.md`                               | リリース（dev→main マージ・バージョニング・publish 監視・検証）                                                                                                              |
+| Major rotation   | `.claude/skills/major-rotation/SKILL.md`                            | リリースラインの入れ替え（v4 正式版・v3 の終了・次のメジャー）の手順                                                                                                         |
+| Refactor         | `.claude/skills/refactor/SKILL.md`                                  | テストファーストのリファクタリング手順                                                                                                                                       |
+| Product Manager  | `.claude/skills/product-manager/SKILL.md`                           | リポジトリ分析、ドキュメント整合チェック、PR レビュー                                                                                                                        |
+| QA Engineer      | `.claude/skills/qa-engineer/SKILL.md`                               | コードレビュー、テスト品質チェック                                                                                                                                           |
+| TipTap extension | `.claude/skills/tiptap-extension/SKILL.md`                          | `custom-element`の Wysiwyg に TipTap 拡張・ツールバーボタンを組み込む手順                                                                                                    |
+| Hono             | `.claude/skills/hono/SKILL.md`（`.agents/skills/hono`への symlink） | Hono 公式 Agent Skill。ルーティング・middleware・JSX・testing・WebSocket 等の inline API リファレンス。更新はユーザーが手動で行う（`npx skills add ...`）                    |
 
 > リポジトリルートの`skills/`（`editing-burger-editor-pages/` / `building-burger-editor-projects/`）は**利用者に配布する** BurgerEditor 操作スキルであり、`.claude/skills/`の開発用スキルとは別物。混同しないこと。
 
