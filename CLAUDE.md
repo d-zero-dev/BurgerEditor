@@ -72,6 +72,37 @@ yarn remove <package>
 - **バージョンは固定で追加する**（`yarn add foo@1.2.3`）。`^`/`~`を付けない（`.yarnrc.yml`の`defaultSemverRangePrefix: ''`で既定化されている）
 - **`.yarnrc.yml`の保護設定を無効化しない**: `enableScripts: false`（依存の install/postinstall を実行しない）と`npmMinimalAgeGate: 3d`（publish 後 3 日未満のパッケージを拒否）はサプライチェーン対策
 
+### `resolutions`（脆弱性の修正）
+
+`package.json`の`resolutions`は、上流が古い版を完全固定している（または古い範囲を要求している）ために、Renovate の更新では直せない脆弱性を直す。v3 の Renovate は脆弱性修正と lock file maintenance しか出さないので、上流の更新を待てない。これらは開発・ビルドツールの依存だけで、利用者に届く`@burger-editor/*`の`dependencies`・`peerDependencies`は変えていない。
+
+- `nx/undici`以外は、`yarn.lock`の記述子（`tar@npm:^7.4.3`のように、依存が要求している範囲）ごとに書く。パッケージ名だけで書くと、別のメジャーを使う依存（ESLint の`minimatch` 3.x など）まで引き上げて壊す
+- キーが依存の要求と食い違うと、脆弱な版が戻る（Nightly の監査が Issue を作る）。逆に、要求元がなくなったキーは、yarn が何も言わずに残る。キーを 1 つ外して`yarn install --immutable`が通れば、そのキーは不要
+- 固定する版は、各勧告の修正版を満たす最小のメジャーに合わせている。修正版が次のメジャー（`tar` 7→8、`glob` 7・13→14、`minimatch` 10→11、`tmp` 0.0→0.2、`css-what` 7→8、`commitizen` 4→6）にしかないため、上流が要求していない版を強制している
+- 外すとき（上流を更新したとき）は、キーを消して`yarn install`し、`yarn npm audit --all --recursive --no-deprecations`が空であることと、下の「確かめたこと」を確かめ直す。v3 は終了までの保守ラインなので、上流が変わらない限り外さなくてよい
+
+| キー（`resolutions`）                                  | 固定する版 | 要求している上流                                                                                                                                                                    | 外せる条件                                                                  |
+| ------------------------------------------------------ | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `tar@npm:7.5.22`、`tar@npm:^7.4.3`                     | 8.1.8      | `lerna`が`7.5.22`を完全固定。`pacote`が`^7.4.3`                                                                                                                                     | `lerna`と`pacote`が 8.0.2 以上を要求したとき                                |
+| `semver@npm:7.8.5`                                     | 7.8.6      | `lerna`と`nx`が完全固定                                                                                                                                                             | `lerna`と`nx`が 7.8.6 以上を要求したとき                                    |
+| `minimatch@npm:10.2.5`、`10.2.6`、`^10.0.3`、`^10.2.2` | 11.0.13    | `nx`と`@nx/devkit`（`10.2.5`）、`lerna`（`10.2.6`）、`@npmcli/arborist`（`^10.0.3`）、`typescript-estree`（`^10.2.2`）                                                              | キーごとに、そのキーを要求している上流が 11.0.8 以上を要求したとき          |
+| `eslint-plugin-import-x@npm:4.17.1`                    | 4.18.1     | `@d-zero/eslint-config`が完全固定。4.17.1 は`minimatch`の`makeRe`を import するが、`minimatch` 11 にはなく、ESLint が設定の読み込みで落ちる。4.18.0 以上は`minimatch` 11 に対応する | `@d-zero/eslint-config`が`eslint-plugin-import-x` 4.18.0 以上を要求したとき |
+| `glob@npm:^13.0.0`、`glob@npm:^13.0.6`                 | 14.0.9     | `@npmcli/package-json`（`^13.0.0`）、`npm-packlist`と`textlint`（`^13.0.6`）                                                                                                        | それぞれが 14.0.6 以上を要求したとき                                        |
+| `glob@npm:^7.1.3`                                      | 14.0.9     | `rimraf` 2.6.3（`temp` ← `cz-customizable`）。上流に修正版がない                                                                                                                    | `cz-customizable`が`temp`を使わなくなったとき                               |
+| `commitizen@npm:4.3.2`                                 | 6.1.0      | `@d-zero/cz-config`が完全固定。4.3.2 は`glob` 7.2.3 を完全固定で使い、`glob`だけを 14 にすると`glob.sync`が無く落ちる                                                               | `@d-zero/cz-config`が 6 以上の commitizen を要求したとき                    |
+| `tmp@npm:^0.0.33`                                      | 0.2.7      | `external-editor` 3.1.0（`inquirer` 6 ← `cz-customizable`）。上流に修正版がない                                                                                                     | `cz-customizable`が`inquirer` 6 を使わなくなったとき                        |
+| `css-what@npm:^7.0.0`                                  | 8.1.0      | `svgo` 4.1.0（`cssnano` ← `@burger-editor/css`）と`css-select` 6                                                                                                                    | `svgo`と`css-select`が 8.1.0 以上を要求したとき                             |
+| `nx/undici`                                            | 7.30.1     | `nx`が 7.29.0 を完全固定                                                                                                                                                            | `nx`が 7.30.1 以上を要求したとき                                            |
+
+確かめたこと（上流を更新して`resolutions`を外すときも同じ項目を確かめる）:
+
+- `yarn build`・`yarn lint`・`yarn test`が通る。`eslint-plugin-import-x` 4.18.1 は`import type`の並びを変えるので、`yarn lint`が client の 2 ファイルの import を並べ替える
+- `yarn build`の成果物（css・client・runtime・frozen-patty）が、変更前の`yarn.lock`でのビルドと一致する
+- `lerna`の`packDirectory`が、`@burger-editor/css`の tarball を作って`tar.list`で読める。`tar` 8 の`tar.create`は Node の stream でなく Web ReadableStream を返し、`lerna`の`tempWrite`が`.pipe`を持たない入力を`fs.promises.writeFile`に渡すので動く。`pacote`の`tarball(dir)`と`extract`は`tar` 8 では動かないが、`lerna`は`pacote`の`packument`と`manifest`しか使わない
+- `commitizen` 6.1.0 と`cz-customizable`が、Node 24.22.1 と 26 で、コミット種別とスコープのプロンプトまで進む。`commitizen` 6.1.0 の`engines`（`^24.22.3`）は`volta.node`（24.22.1）より新しいが、Yarn は`engines`を強制せず、24.22.1 で動く
+- `external-editor`の`edit`（`tmp` 0.2.7）と、`temp`の同期・非同期クリーンアップ（`rimraf` 2.6.3 + `glob` 14）が動く。`rimraf`のコールバック形式の`glob`は、存在しない、かつ`*`・`[`を含むパスを非同期で消すときだけ`glob is not a function`で落ちる。`temp`は存在する絶対パスしか渡さないので踏まない
+- `svgo` 4.1.0 の`optimize`が`css-what` 8 で、属性とクラスの選択子を扱える
+
 ## ビルド
 
 ```bash
