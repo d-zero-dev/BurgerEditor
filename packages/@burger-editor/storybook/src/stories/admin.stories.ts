@@ -46,3 +46,12 @@ export const WithDraft: StoryObj = adminStory({
 	),
 	draft: requireBlock(fixtures, 'wysiwyg2'),
 });
+
+/** 下書きを使わない編集画面（本稿・下書きのタブが無い）。ブロックにマウスを載せるとメニューが出る */
+export const WithoutDraft: StoryObj = adminStory({
+	name: '下書きなし',
+	content: [requireBlock(fixtures, 'title'), requireBlock(fixtures, 'wysiwyg')].join(
+		'\n',
+	),
+	draft: false,
+});
