@@ -38,9 +38,7 @@ export function adminStory(options: {
 	draft?: MountOptions['draft'];
 	name?: string;
 }): StoryObj {
-	// 下書きの無い編集画面は、クライアントが `currentContentArea` を初期化せず（本稿／下書きのタブ切替の
-	// 中でだけ代入する）、ブロックにマウスを載せると例外になる。baserCMS 標準の固定ページ・ブログ記事の
-	// 編集画面は下書きを持つので、既定で下書きありにする
+	// baserCMS 標準の固定ページ・ブログ記事の編集画面は下書きを持つので、既定で下書きありにする
 	const draft = options.draft ?? true;
 	const fixtures = loadFixtures();
 	return {

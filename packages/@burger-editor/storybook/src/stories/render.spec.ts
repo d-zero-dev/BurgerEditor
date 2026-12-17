@@ -34,7 +34,7 @@ async function play(story: ReturnType<typeof adminStory>) {
 }
 
 describe('adminStory', () => {
-	test('既定で下書きあり（下書きの無い画面はブロックのメニューで例外になる）', async () => {
+	test('既定で下書きあり（baserCMS 標準の編集画面は下書きを持つ）', async () => {
 		const { options, root, canvasElement } = await play(adminStory({ name: 'x' }));
 		expect(root).toBe(canvasElement);
 		expect(options).toMatchObject({ draft: true, waitForStylesheets: true });

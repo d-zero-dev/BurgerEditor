@@ -159,6 +159,96 @@ describe('mountAdmin', () => {
 		expect(root.querySelector('#DraftArea')).toBeNull();
 	});
 
+	test('下書きを使わなくても、ブロックにマウスを載せると、ブロックメニューが出る', async () => {
+		await mount({ content: fixtures.blocks.hr });
+		await vi.waitFor(() => {
+			expect(
+				frameDocument()?.querySelectorAll('#bge-content [data-bgb="hr"]'),
+			).toHaveLength(1);
+		});
+		const doc = frameDocument()!;
+		const menu = doc.querySelector<HTMLElement>('[data-bge="bgb-menu"]')!;
+		expect(menu.hidden).toBe(true);
+		doc.querySelector('#bge-content [data-bgb="hr"]')!.dispatchEvent(
+			new (doc.defaultView as Window & typeof globalThis).MouseEvent('mousemove', {
+				bubbles: true,
+			}),
+		);
+		await vi.waitFor(() => {
+			expect(menu.hidden).toBe(false);
+		});
+	});
+
+	test('下書きを使わなくても、ブロックからマウスが離れると、ブロックメニューが隠れる', async () => {
+		await mount({ content: fixtures.blocks.hr });
+		await vi.waitFor(() => {
+			expect(
+				frameDocument()?.querySelectorAll('#bge-content [data-bgb="hr"]'),
+			).toHaveLength(1);
+		});
+		const doc = frameDocument()!;
+		const MouseEventInFrame = (doc.defaultView as Window & typeof globalThis).MouseEvent;
+		const menu = doc.querySelector<HTMLElement>('[data-bge="bgb-menu"]')!;
+		const block = doc.querySelector('#bge-content [data-bgb="hr"]')!;
+		block.dispatchEvent(new MouseEventInFrame('mousemove', { bubbles: true }));
+		await vi.waitFor(() => {
+			expect(menu.hidden).toBe(false);
+		});
+		// jQuery の `mouseleave` は、ネイティブの `mouseout`（移動先が要素の外）から作られる
+		block.dispatchEvent(new MouseEventInFrame('mouseout', { bubbles: true }));
+		await vi.waitFor(() => {
+			expect(menu.hidden).toBe(true);
+		});
+	});
+
+	test('下書きありでマウントした直後（タブを切り替える前）の現在の編集領域は、本稿', async () => {
+		await mount({ draft: true });
+		const BgE = await import('@bge/admin/BgE.js');
+		expect(BgE.currentContentArea.getNode()).toBe(root.querySelector('#ValueArea'));
+	});
+
+	test('下書きありの後に下書きなしでマウントし直すと、前の下書きの領域へは保存しない', async () => {
+		await mount({ draft: true });
+		const previousDraftField = root.querySelector<HTMLInputElement>('#BgeDraftField')!;
+		unmountAdmin();
+		root.remove();
+		previousDraftField.value = 'untouched';
+		await mount({ content: fixtures.blocks.hr });
+		const BgE = await import('@bge/admin/BgE.js');
+		BgE.save();
+		expect(root.querySelector<HTMLInputElement>('#BgeMainField')?.value).toContain(
+			'data-bgb="hr"',
+		);
+		expect(previousDraftField.value).toBe('untouched');
+	});
+
+	test('下書きありで init() をもう一度呼んでも、タブのボタンのハンドラは重ならない', async () => {
+		await mount({ draft: true });
+		const BgE = await import('@bge/admin/BgE.js');
+		BgE.init();
+		for (const id of [
+			'CbeHonkouBtn',
+			'CbeSoukouBtn',
+			'CbeHonkouCopyBtn',
+			'CbeSoukouCopyBtn',
+		]) {
+			// jQuery が要素に持つイベントの一覧（公式の型には無い）
+			const { _data } = $ as unknown as {
+				_data: (element: Element, key: string) => { click?: unknown[] } | undefined;
+			};
+			expect(_data(root.querySelector(`#${id}`)!, 'events')?.click, id).toHaveLength(1);
+		}
+	});
+
+	test('下書きありの後に下書きなしでマウントし直すと、現在の編集領域は新しい本稿になる', async () => {
+		await mount({ draft: true });
+		unmountAdmin();
+		root.remove();
+		await mount();
+		const BgE = await import('@bge/admin/BgE.js');
+		expect(BgE.currentContentArea.getNode()).toBe(root.querySelector('#ValueArea'));
+	});
+
 	test('CSS の <link> は、iframe の head に移る。親では bge_style*.css だけ無効になる', async () => {
 		await mount();
 		const frameHrefs = [...(frameDocument()?.querySelectorAll('head link') ?? [])].map(
