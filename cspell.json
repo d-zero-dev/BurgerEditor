@@ -17,10 +17,6 @@
 	"words": [
 		// Lowercased
 		"nocheck",
-		// baserCMS の管理画面テーマの class 接頭辞（bca-）、PostCSS の at-rule、URL エンコードした <svg
-		"bbca",
-		"atrule",
-		"csvg",
 
 		// Dependencies
 		"jaco",

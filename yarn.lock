@@ -188,7 +188,6 @@ __metadata:
     "@types/jqueryui": "npm:1.12.24"
     jquery: "npm:3.7.1"
     jquery-ui: "npm:1.14.2"
-    postcss: "npm:8.5.31"
     storybook: "npm:11.0.5"
     typescript: "npm:6.0.3"
     vite: "npm:8.3.7"

@@ -9,6 +9,7 @@ import { adminStory, adminStylesheets } from './render.js';
 describe('adminStylesheets', () => {
 	test('baserCMS の編集画面と同じ順で、基準の URL からの絶対 URL にする', () => {
 		expect(adminStylesheets('http://localhost:6006/iframe.html')).toEqual([
+			'http://localhost:6006/admin-theme/css/vendor/bootstrap-4.1.3/bootstrap.css',
 			'http://localhost:6006/admin-theme/css/vendor/jquery-ui/jquery-ui.min.css',
 			'http://localhost:6006/admin-theme/css/admin/style.css',
 			'http://localhost:6006/css/admin/burger_editor.css',
@@ -38,7 +39,7 @@ describe('adminStory', () => {
 		expect(root).toBe(canvasElement);
 		expect(options).toMatchObject({ draft: true, waitForStylesheets: true });
 		expect(options?.api).toBeDefined();
-		expect(options?.stylesheets).toHaveLength(6);
+		expect(options?.stylesheets).toHaveLength(7);
 		expect(options).not.toHaveProperty('content');
 	});
 

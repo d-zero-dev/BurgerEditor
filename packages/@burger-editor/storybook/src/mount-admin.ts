@@ -197,13 +197,30 @@ function renderEditor(fixtures: AdminFixtures, options: MountOptions) {
 <div id="DraftArea" class="bge-view-value bge_content bge-contents" hidden></div>`
 		: '';
 
-	return `<h2 style="text-align:left;">コンテンツ編集エリア</h2>
+	const editor = `<h2 style="text-align:left;">コンテンツ編集エリア</h2>
 <input type="hidden" id="${MAIN_FIELD_ID}" value="${escapeAttribute(options.content ?? '')}">
 <div id="ValueMigrationMessage"></div>
 ${draft}
 <script id="bge-config" type="application/json">${JSON.stringify(config).replaceAll('<', String.raw`\u003c`)}</script>
 <div id="ValueArea" class="bge-view-value bge_content bge-contents"></div>
 ${renderDisplay(fixtures)}`;
+
+	// 固定ページの編集画面（`bc-admin-third` の `layout/default.php` と `Pages/form.php`）の、編集領域を包む要素。
+	// テーマの CSS は `.bca-main { font-size: 1.4rem }` のように祖先から文字・余白を決めるので、同じ構造にする。
+	// ヘッダーとサイドバーは再現しない
+	return `<div id="Page" class="bca-app">
+<div id="Wrap" class="bca-container">
+<main class="bca-main">
+<article id="ContentsBody" class="contents-body bca-main__body">
+<div class="bca-main__contents clearfix">
+<div class="bca-section bca-section-editor-area">
+${editor}
+</div>
+</div>
+</article>
+</main>
+</div>
+</div>`;
 }
 
 /**

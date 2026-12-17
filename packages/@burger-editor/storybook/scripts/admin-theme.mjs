@@ -1,132 +1,21 @@
 /**
- * baserCMS の管理画面テーマ（bc-admin-third）の CSS から、BurgerEditor の編集 UI が使う規則だけを抜き出す。
+ * baserCMS の管理画面テーマ（bc-admin-third）の CSS を、そのまま写すための補助。
  *
- * テーマの CSS は管理画面全体のもの（1MB を超える）で、BurgerEditor のダイアログやフォームが使うのは
- * `bca-*` のクラス（チェックボックス・テキストボックス・セレクトなど）と jQuery UI のクラスだけ。
- * どのクラスを使うかは、変換済みの HTML から集めて決める（手で列挙しない）。
+ * 管理画面のページは、リセット（bootstrap）・jQuery UI・テーマの CSS 全体を読み込み、編集領域は
+ * `.bca-main`（`font-size: 1.4rem`）などの祖先の規則も受ける。使う規則だけに絞ると、祖先や継承の規則を
+ * 取りこぼして見た目がずれるので、規則は削らない（インラインのソースマップだけ捨てる）。
  * @module
  */
 
 import path from 'node:path';
 
-import { parse } from 'postcss';
-
 /**
- * 管理画面のページ全体に効く、クラスを持たない要素のセレクタ。
- * ダイアログやフォームが祖先から継承する文字・余白・箱のモデルを揃えるために残す。
- */
-const BASE_SELECTOR =
-	/^(?:html|body|:root|[*abp]|\*::?(?:before|after)|abbr|button|code|dd|dl|dt|fieldset|figure|h[1-6]|hr|img|input|label|legend|li|ol|optgroup|option|pre|select|small|strong|sub|sup|table|tbody|td|textarea|th|thead|tr|ul)(?:[:[][^\s,]*)?$/;
-
-/**
- * HTML から `bca-*` のクラスを集める。
- * @param {string[]} htmlList
- * @returns {Set<string>}
- */
-export function collectAdminClasses(htmlList) {
-	/** @type {Set<string>} */
-	const classes = new Set();
-	for (const html of htmlList) {
-		for (const match of html.matchAll(/\bbca-[\w-]+/g)) {
-			classes.add(match[0]);
-		}
-	}
-	return classes;
-}
-
-/**
- * @param {string} selector カンマで区切られた 1 つ
- * @param {Set<string>} usedClasses
- * @returns {boolean}
- */
-function keepsSelector(selector, usedClasses) {
-	const trimmed = selector.trim();
-	if (BASE_SELECTOR.test(trimmed)) {
-		return true;
-	}
-	// クラスも id も持たないセレクタ（`body *`・`[hidden]`・`table th` など）は、どの要素に効くか分からないので残す。
-	// `body * { box-sizing: border-box }` を落とすと、ダイアログやタブの寸法が本物とずれる
-	if (!/[#.]/.test(trimmed.replaceAll(/\[[^\]]*\]/g, ''))) {
-		return true;
-	}
-	for (const match of trimmed.matchAll(/\.([\w-]+)/g)) {
-		const className = match[1] ?? '';
-		if (className.startsWith('ui-') || usedClasses.has(className)) {
-			return true;
-		}
-	}
-	return false;
-}
-
-/**
- * @typedef {object} FilterResult
- * @property {string} css 抜き出した CSS
- * @property {string[]} urls 抜き出した CSS が参照する `url()`（`collectCssUrls` と同じ）
- */
-
-/**
- * 管理画面テーマの CSS から、使う規則だけを残す。
- * - セレクタ（カンマ区切り）のどれかが、使うクラスか、`ui-*`か、クラスを持たない基本の要素のセレクタなら残す
- * - 残す規則のセレクタのうち、条件に合わないものは落とさない（規則は 1 つの単位として残す）
- * - `@media` などは中身が残る場合だけ、`@font-face` は常に残す
- * - インラインのソースマップのコメントは捨てる
+ * インラインのソースマップのコメントを捨てる（ビルド元の全 SCSS を base64 で抱えていて 1MB ある）
  * @param {string} css
- * @param {Set<string>} usedClasses
- * @returns {FilterResult}
+ * @returns {string}
  */
-export function filterAdminCss(css, usedClasses) {
-	// 前のソースマップは読まない（読むと壊れた base64 で落ち、読んでも使わない）
-	const root = parse(css, { map: { prev: false } });
-
-	// インラインのソースマップ（ビルド元の全 SCSS を base64 で抱えていて 1MB ある）
-	root.walkComments((comment) => {
-		if (/^#\s*sourceMappingURL=/.test(comment.text)) {
-			comment.remove();
-		}
-	});
-
-	root.walkRules((rule) => {
-		// @keyframes の中の 0% や from は対象外
-		if (rule.parent?.type === 'atrule' && rule.parent.name.endsWith('keyframes')) {
-			return;
-		}
-		if (!rule.selectors.some((selector) => keepsSelector(selector, usedClasses))) {
-			rule.remove();
-		}
-	});
-
-	// @keyframes は、残った規則が使うものだけ残す
-	const usedAnimations = new Set();
-	root.walkDecls(/^animation(?:-name)?$/, (decl) => {
-		for (const word of decl.value.split(/[\s,]+/)) {
-			usedAnimations.add(word);
-		}
-	});
-	root.walkAtRules(/keyframes$/, (atRule) => {
-		if (!usedAnimations.has(atRule.params)) {
-			atRule.remove();
-		}
-	});
-
-	// 空になった @media などを落とす
-	let removed = true;
-	while (removed) {
-		removed = false;
-		root.walkAtRules((atRule) => {
-			if (
-				atRule.nodes !== undefined &&
-				atRule.nodes.length === 0 &&
-				atRule.name !== 'font-face'
-			) {
-				atRule.remove();
-				removed = true;
-			}
-		});
-	}
-
-	const urls = collectCssUrls(root.toString());
-
-	return { css: `${root.toString().trim()}\n`, urls };
+export function stripSourceMap(css) {
+	return css.replaceAll(/\/\*#\s*sourceMappingURL=[^*]*\*\/\s*/g, '');
 }
 
 /**

@@ -11,12 +11,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
-import {
-	collectAdminClasses,
-	collectCssUrls,
-	filterAdminCss,
-	themeFile,
-} from './admin-theme.mjs';
+import { collectCssUrls, stripSourceMap, themeFile } from './admin-theme.mjs';
 import { convertAddon } from './convert.mjs';
 import { renderBlockStories } from './stories-gen.mjs';
 
@@ -125,29 +120,21 @@ export async function importFixtures({ repo, ref = DEFAULT_REF, outDir }) {
 		requireBinary(`${PLUGIN}/webroot/css/admin/bc_burger_editor.css`),
 	);
 
-	// 管理画面テーマ
-	const adminCssFile = 'css/admin/style.css';
-	const usedClasses = collectAdminClasses(
-		[...converted]
-			.filter(([file]) => file === 'display.html' || file.endsWith('/input.html'))
-			.map(([, content]) => content),
-	);
-	const adminCss = filterAdminCss(
-		requireBinary(`${THEME}/${adminCssFile}`).toString('utf8'),
-		usedClasses,
-	);
-	files.set(`public/admin-theme/${adminCssFile}`, adminCss.css);
-	for (const url of adminCss.urls) {
-		const file = themeFile(adminCssFile, url);
-		files.set(`public/admin-theme/${file}`, requireBinary(`${THEME}/${file}`));
-	}
-
-	const jqueryUiCssFile = 'css/vendor/jquery-ui/jquery-ui.min.css';
-	const jqueryUiCss = requireBinary(`${THEME}/${jqueryUiCssFile}`).toString('utf8');
-	files.set(`public/admin-theme/${jqueryUiCssFile}`, jqueryUiCss);
-	for (const url of collectCssUrls(jqueryUiCss)) {
-		const file = themeFile(jqueryUiCssFile, url);
-		files.set(`public/admin-theme/${file}`, requireBinary(`${THEME}/${file}`));
+	// 管理画面テーマ。`layout/default.php` が `<head>` で読む CSS のうち、BurgerEditor の画面に効くもの
+	// （リセットの bootstrap、jQuery UI、テーマ本体）を、規則を削らずに写す。
+	// 読み込まない: jquery.timepicker・jquery-contextMenu（`.ui-timepicker-*`・`.context-menu-*` だけ）、
+	// admin/ckeditor/editor.css（`.cke_*` だけ。CKEditor は代役）
+	for (const cssFile of [
+		'css/vendor/bootstrap-4.1.3/bootstrap.css',
+		'css/vendor/jquery-ui/jquery-ui.min.css',
+		'css/admin/style.css',
+	]) {
+		const css = stripSourceMap(requireBinary(`${THEME}/${cssFile}`).toString('utf8'));
+		files.set(`public/admin-theme/${cssFile}`, css);
+		for (const url of collectCssUrls(css)) {
+			const file = themeFile(cssFile, url);
+			files.set(`public/admin-theme/${file}`, requireBinary(`${THEME}/${file}`));
+		}
 	}
 
 	// ブロックごとの story（Storybook は story を静的にしか見つけられない）

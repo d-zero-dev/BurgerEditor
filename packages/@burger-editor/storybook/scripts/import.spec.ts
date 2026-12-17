@@ -22,8 +22,10 @@ function assets(): Record<string, string> {
 		[`${PLUGIN}/webroot/img/copied-block.svg`]: 'svg',
 		[`${PLUGIN}/webroot/css/admin/bc_burger_editor.css`]: '.x{}',
 		[`${THEME}/css/admin/style.css`]:
-			"@font-face { font-family: f; src: url('../webfonts/f.woff2'); }\n.bca-unused { color: red; }",
+			"@font-face { font-family: f; src: url('../webfonts/f.woff2'); }\n.bca-unused { color: red; }\n/*# sourceMappingURL=data:application/json;base64,AAAA */",
 		[`${THEME}/css/webfonts/f.woff2`]: 'font',
+		[`${THEME}/css/vendor/bootstrap-4.1.3/bootstrap.css`]:
+			'/*! bootstrap */\nhtml { font-family: sans-serif; }',
 		[`${THEME}/css/vendor/jquery-ui/jquery-ui.min.css`]:
 			'.ui-icon { background: url(images/ui-icons.png); }',
 		[`${THEME}/css/vendor/jquery-ui/images/ui-icons.png`]: 'icons',
@@ -127,6 +129,19 @@ describe('importFixtures', { timeout: 60_000 }, () => {
 				'utf8',
 			),
 		).toBe('icons');
+		// テーマの CSS は、規則を削らずに写す（使われていない `.bca-unused` も残る）。ソースマップだけ捨てる
+		const theme = await fs.readFile(
+			path.join(outDir, 'public/admin-theme/css/admin/style.css'),
+			'utf8',
+		);
+		expect(theme).toContain('.bca-unused { color: red; }');
+		expect(theme).not.toContain('sourceMappingURL');
+		expect(
+			await fs.readFile(
+				path.join(outDir, 'public/admin-theme/css/vendor/bootstrap-4.1.3/bootstrap.css'),
+				'utf8',
+			),
+		).toContain('html { font-family: sans-serif; }');
 		// ブロックごとの story も書き出す
 		expect(
 			await fs.readFile(path.join(outDir, 'blocks-02.stories.ts'), 'utf8'),

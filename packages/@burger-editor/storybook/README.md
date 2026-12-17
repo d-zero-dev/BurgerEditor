@@ -30,6 +30,9 @@ baserCMS の編集画面（`BurgerEditorHelper::editor()`）のうち、次は�
 - `utility.cssList`（空の配列）
 - 下書きのボタンを隠すモード（`editorUseDraft`が空のとき）
 - iframe の`document.open()`の実ブラウザでの動き（テストは jsdom の代用で、ブラウザでの確認は手作業です）
+- 管理画面のヘッダーとサイドバー（編集領域を包む`#Page`・`#Wrap`・`main.bca-main`などの構造は再現しています）
+- `layout/default.php`が読む CSS のうち、`jquery.timepicker.css`・`jquery.contextMenu.min.css`（`.ui-timepicker-*`・`.context-menu-*`だけ）と、`admin/ckeditor/editor.css`（`.cke_*`だけ）
+- baserCMS の管理画面の JS（`common.bundle`など）が付ける class や style
 
 ## 素材の更新
 
