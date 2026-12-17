@@ -51,7 +51,6 @@ describe('fixtures の整合', () => {
 			...Object.values(fixtures.blocks),
 			...Object.values(fixtures.panels),
 			...Object.values(fixtures.inputs),
-			...Object.values(fixtures.inits),
 			fixtures.display,
 		];
 		for (const source of all) {
@@ -85,7 +84,6 @@ describe('assembleFixtures', () => {
 		blocks: { './fixtures/blocks/hr.html': '<hr>' },
 		panels: { './fixtures/panel/hr.svg': '<svg></svg>' },
 		inputs: { './fixtures/types/hr/input.html': '<i>' },
-		inits: { './fixtures/types/hr/init.js': '' },
 		display: { './fixtures/display.html': '<d>' },
 		json: {
 			'./fixtures/types.json': { hr: {} },
@@ -101,7 +99,6 @@ describe('assembleFixtures', () => {
 			blocks: { hr: '<hr>' },
 			panels: { hr: '<svg></svg>' },
 			inputs: { hr: '<i>' },
-			inits: { hr: '' },
 			types: { hr: {} },
 		});
 	});

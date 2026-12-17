@@ -234,7 +234,7 @@ export let componentObserver: ComponentObserver;
 /**
  * 本稿／下書きのタブとコピーのボタンに付けるイベントの名前空間。再初期化のときにまとめて解除する。
  */
-const DRAFT_EVENT_NAMESPACE = '.bgeDraft';
+let draftEvents: AbortController | undefined;
 
 /**
  * タイプモジュールコレクション
@@ -261,7 +261,7 @@ export let cssListForCKEditor: string;
  * PHP が初回ロード時にレンダリングし、ブロック追加時に clone() して使う。
  * サーバーへの都度リクエストが不要になる。
  */
-export let $originalBlockElementContainer: JQuery;
+export let originalBlockElementContainer: HTMLElement | null;
 
 /**
  * ブロックを追加する対象の要素
@@ -291,7 +291,7 @@ export const editorComponent = {
  * タイプ編集フォームのテンプレートを格納する隠し要素（#InputArea）。
  * TypeEditorDialog が開く度に clone して使い捨てる。
  */
-let $originalTypeEditorElementContainer: JQuery;
+let originalTypeEditorElementContainer: HTMLElement | null;
 
 /**
  * 管理画面上のコンテンツの出力結果および編集可能領域（本稿）
@@ -305,75 +305,46 @@ let mainContentArea: MainContentArea;
  */
 let draftContentArea: DraftContentArea | null = null;
 
+/** ホストの管理画面が初期化前に供給する処理。 */
+export interface EditorHooks {
+	/** トークンの不要な操作は undefined。取得できない場合は Promise を reject する。 */
+	getCsrfToken?: (operation: 'upload' | 'delete') => Promise<string | undefined>;
+	/** 本稿・下書きの選択状態を初期化時と切り替え時に通知する。 */
+	onContentAreaChange?: (mode: 'publish' | 'draft') => void;
+}
+
+let editorHooks: EditorHooks = {};
+
 /**
- * エディタ初期化。設定パース → UI構築 → フォーム送信イベント上書きの順に実行。
- * baserCMS 標準の保存処理を上書きし、送信前に iframe DOM → hidden input への書き戻しを挟む。
+ *
+ * @param hooks
  */
+export function registerHooks(hooks: EditorHooks): void {
+	editorHooks = hooks;
+}
+
+/**
+ *
+ * @param operation
+ */
+export async function getCsrfToken(operation: 'upload' | 'delete') {
+	return editorHooks.getCsrfToken?.(operation);
+}
+
+/**
+ *
+ */
+export function getCurrentContent(): string {
+	return currentContentArea.getContentsAsString();
+}
+
+/** 設定と編集画面を初期化する。 */
 export function init() {
+	blockListDialog?.destroy();
+	blockConfigDialog?.destroy();
+	typeEditorDialog?.destroy();
 	getSettings();
 	mainToDraftInit();
-
-	// フォーム送信時イベントを上書き
-	$('#BtnSave').unbind('click');
-	$('#BtnSave').click(() => {
-		if ($.bcUtil) {
-			$.bcUtil.showLoader();
-		}
-
-		save();
-
-		$('#BlogPostMode').val('save');
-		if ($.bcToken) {
-			$.bcToken.check(
-				() => {
-					const $form = $(
-						'#PageAdminEditForm, #PageAdminAddForm, #BlogPostForm, #CustomEntriesForm',
-					);
-					$form.trigger('submit');
-				},
-				{ useUpdate: false, hideLoader: false },
-			);
-		}
-
-		return false;
-	});
-
-	const btnPreview = document.getElementById('BtnPreview') as HTMLInputElement | null;
-	if (btnPreview) {
-		// baserCMS4.0.x暫定対応: 判定する方法が不明なので、ありえるものは全部生成する
-		const previewField = ['data[Page][contents_tmp]', 'data[BlogPost][detail_tmp]'];
-		const previewFieldElements = previewField.map((fieldName) => {
-			const previewFieldElement = document.createElement('input');
-			previewFieldElement.type = 'hidden';
-			previewFieldElement.name = fieldName;
-			// 配列が多い場合はdocumentFragmentを検討
-			if (btnPreview.form) {
-				btnPreview.form.append(previewFieldElement);
-			}
-			return previewFieldElement;
-		});
-
-		const beforePreview = () => {
-			for (const previewFieldElement of previewFieldElements) {
-				previewFieldElement.value = currentContentArea.getContentsAsString();
-			}
-		};
-
-		// イベントを先頭に挿入する
-		$(btnPreview).on('click', beforePreview);
-		// eslint-disable-next-line @typescript-eslint/no-explicit-any
-		const unofficialJQuery: any = $;
-		if ($.isFunction(unofficialJQuery._data)) {
-			const eventMap = unofficialJQuery._data(btnPreview).events;
-			if (eventMap && eventMap.click) {
-				const clickHandlers: unknown[] = eventMap.click;
-				const _beforePreview = clickHandlers.pop();
-				if (_beforePreview) {
-					clickHandlers.unshift(_beforePreview);
-				}
-			}
-		}
-	}
 }
 
 /**
@@ -400,7 +371,9 @@ export function registerTypeModule(
  * @param typeName
  */
 export function getTypeEditorTemplate(typeName: string) {
-	return $originalTypeEditorElementContainer.find(`.Type${typeName}`).clone()[0];
+	return originalTypeEditorElementContainer
+		?.getElementsByClassName(`Type${typeName}`)[0]
+		?.cloneNode(true);
 }
 
 /**
@@ -488,19 +461,11 @@ function getSettings() {
 	const mainContentStorageId = config.utility ? config.utility.mainFieldId || '' : '';
 	const draftContentStorageId = config.utility ? config.utility.draftFieldId : null;
 
-	$originalBlockElementContainer = $('#DefaultBlock');
-	$originalTypeEditorElementContainer = $('#InputArea');
+	originalBlockElementContainer = document.getElementById('DefaultBlock');
+	originalTypeEditorElementContainer = document.getElementById('InputArea');
 
 	cssListForCKEditor = config.utility ? config.utility.cssList.join(',') : '';
 	googleMapsApiKey = config.utility ? config.utility.googleMapsApiKey : '';
-
-	/**
-	 * プレビューフィールドの初期化
-	 * @since baserCMS 5.0.0
-	 */
-	$('#PageAdminEditForm, #BlogPostForm, #CustomEntriesForm').append(
-		'<input type="hidden" id="ContentPreviewMode" value="publish">',
-	);
 
 	// CMSのバージョンの確認
 	const _cmsVersion = config.cmsVersion || '';
@@ -555,7 +520,7 @@ function parseConfig(scriptElement: HTMLScriptElement) {
 		const json = scriptElement.textContent ?? '';
 		try {
 			const parsedJSON = JSON.parse(json);
-			$.extend(config, parsedJSON);
+			Object.assign(config, parsedJSON);
 			// eslint-disable-next-line no-console
 			console.info('success: Configuration JSON is parsed.');
 		} catch {
@@ -571,92 +536,101 @@ function parseConfig(scriptElement: HTMLScriptElement) {
  * Alt+ダブルクリックでソース表示モードに切り替わる隠し機能あり。
  */
 function mainToDraftInit() {
-	// 再初期化のときに、前の初期化で付けたハンドラを残さない
-	$('#CbeHonkouBtn, #CbeSoukouBtn, #CbeHonkouCopyBtn, #CbeSoukouCopyBtn').off(
-		DRAFT_EVENT_NAMESPACE,
-	);
-	if (!draftContentArea) {
+	draftEvents?.abort();
+	draftEvents = new AbortController();
+	const { signal } = draftEvents;
+	const mainTab = document.getElementById('CbeHonkouBtn');
+	const draftTab = document.getElementById('CbeSoukouBtn');
+	const copyToDraft = document.getElementById('CbeHonkouCopyBtn');
+	const copyToMain = document.getElementById('CbeSoukouCopyBtn');
+	const draft = draftContentArea;
+	if (!draft) {
+		editorHooks.onContentAreaChange?.('publish');
 		return;
 	}
 
-	// 本稿切替
-	$('#CbeHonkouBtn').on(`click${DRAFT_EVENT_NAMESPACE}`, (e) => {
-		if (!draftContentArea) {
-			return;
+	/**
+	 *
+	 * @param tab
+	 * @param copy
+	 * @param isDraft
+	 */
+	function switchArea(
+		tab: HTMLElement | null,
+		copy: HTMLElement | null,
+		isDraft: boolean,
+	) {
+		const active = isDraft ? draft! : mainContentArea;
+		const inactive = isDraft ? mainContentArea : draft!;
+		active.show();
+		inactive.hide();
+		for (const selected of tab?.closest('.draft-btn')?.querySelectorAll('.on') ?? []) {
+			selected.classList.remove('on');
 		}
-		const $this = $(e.currentTarget);
-		mainContentArea.show();
-		draftContentArea.hide();
-		$this.closest('.draft-btn').find('.on').removeClass('on');
-		$this.addClass('on');
-		$('#CbeHonkouCopyBtn').addClass('on');
-		$('#ContentPreviewMode').val('publish');
-		currentContentArea = mainContentArea;
-		currentContentArea.update();
-		currentContentArea.check();
-	});
+		tab?.classList.add('on');
+		copy?.classList.add('on');
+		currentContentArea = active;
+		active.update();
+		active.check();
+		editorHooks.onContentAreaChange?.(isDraft ? 'draft' : 'publish');
+	}
 
-	// 下書き切替
-	$('#CbeSoukouBtn').on(`click${DRAFT_EVENT_NAMESPACE}`, (e) => {
-		if (!draftContentArea) {
-			return;
-		}
-		const $this = $(e.currentTarget);
-		draftContentArea.show();
-		mainContentArea.hide();
-		$this.closest('.draft-btn').find('.on').removeClass('on');
-		$this.addClass('on');
-		$('#CbeSoukouCopyBtn').addClass('on');
-		$('#ContentPreviewMode').val('draft');
-		currentContentArea = draftContentArea;
-		currentContentArea.update();
-		currentContentArea.check();
+	mainTab?.addEventListener('click', () => switchArea(mainTab, copyToDraft, false), {
+		signal,
 	});
-
-	// 草稿から本稿へコピー
-	$('#CbeSoukouCopyBtn').on(`click${DRAFT_EVENT_NAMESPACE}`, () => {
-		if (!draftContentArea) {
-			return;
-		}
-		if (
-			mainContentArea.isEmpty() ||
-			draftContentArea.isSame(mainContentArea) ||
-			confirm('下書き内容を本稿へ上書きしてもよろしいですか？')
-		) {
-			draftContentArea.copyTo(mainContentArea);
-			$('#CbeHonkouBtn').trigger('click');
-		}
+	draftTab?.addEventListener('click', () => switchArea(draftTab, copyToMain, true), {
+		signal,
 	});
-
-	// 本稿から草稿へコピー
-	$('#CbeHonkouCopyBtn').on(`click${DRAFT_EVENT_NAMESPACE}`, () => {
-		if (!draftContentArea) {
-			return;
-		}
-		if (
-			draftContentArea.isEmpty() ||
-			mainContentArea.isSame(draftContentArea) ||
-			confirm('本稿の内容を下書きへコピーしてもよろしいですか？')
-		) {
-			mainContentArea.copyTo(draftContentArea);
-			$('#CbeSoukouBtn').trigger('click');
-		}
-	});
-
-	$('#CbeHonkouBtn, #CbeSoukouBtn').on(`dblclick${DRAFT_EVENT_NAMESPACE}`, (e) => {
-		const $this = $(e.currentTarget);
-		if (!e.altKey || !$this.hasClass('on')) {
-			return;
-		}
-		$this.trigger('click');
-		currentContentArea.toggleDisplayMode();
-		const modeDisplay = currentContentArea.isVisualMode ? '' : '<span>ソース表示</span>';
-		$this.find('span').remove();
-		$this.html((_, html) => html + modeDisplay);
-	});
-
-	// 本稿草稿ボタン初期設定
-	$('#CbeHonkouBtn').trigger('click');
+	copyToMain?.addEventListener(
+		'click',
+		() => {
+			if (
+				mainContentArea.isEmpty() ||
+				draft.isSame(mainContentArea) ||
+				confirm('下書き内容を本稿へ上書きしてもよろしいですか？')
+			) {
+				draft.copyTo(mainContentArea);
+				mainTab?.click();
+			}
+		},
+		{ signal },
+	);
+	copyToDraft?.addEventListener(
+		'click',
+		() => {
+			if (
+				draft.isEmpty() ||
+				mainContentArea.isSame(draft) ||
+				confirm('本稿の内容を下書きへコピーしてもよろしいですか？')
+			) {
+				mainContentArea.copyTo(draft);
+				draftTab?.click();
+			}
+		},
+		{ signal },
+	);
+	for (const tab of [mainTab, draftTab]) {
+		tab?.addEventListener(
+			'dblclick',
+			(event) => {
+				if (!event.altKey || !tab.classList.contains('on')) {
+					return;
+				}
+				tab.click();
+				currentContentArea.toggleDisplayMode();
+				for (const span of tab.querySelectorAll('span')) {
+					span.remove();
+				}
+				if (!currentContentArea.isVisualMode) {
+					const label = document.createElement('span');
+					label.textContent = 'ソース表示';
+					tab.append(label);
+				}
+			},
+			{ signal },
+		);
+	}
+	switchArea(mainTab, copyToDraft, false);
 }
 
 export { default as Util } from './BgE/Util.js';

@@ -20,11 +20,6 @@ const inputFiles = import.meta.glob<string>('./fixtures/types/*/input.html', {
 	import: 'default',
 	eager: true,
 });
-const initFiles = import.meta.glob<string>('./fixtures/types/*/init.js', {
-	query: '?raw',
-	import: 'default',
-	eager: true,
-});
 const displayFile = import.meta.glob<string>('./fixtures/display.html', {
 	query: '?raw',
 	import: 'default',
@@ -59,7 +54,6 @@ export interface FixtureFiles {
 	blocks: Record<string, string>;
 	panels: Record<string, string>;
 	inputs: Record<string, string>;
-	inits: Record<string, string>;
 	display: Record<string, string>;
 	json: Record<string, unknown>;
 }
@@ -98,7 +92,6 @@ export function assembleFixtures(files: FixtureFiles): AdminFixtures {
 		blocks: byName(files.blocks, /\/blocks\/([\w-]+)\.html$/),
 		types: jsonOf(files, 'types'),
 		inputs: byName(files.inputs, /\/types\/([\w-]+)\/input\.html$/),
-		inits: byName(files.inits, /\/types\/([\w-]+)\/init\.js$/),
 		panels: byName(files.panels, /\/panel\/([\w-]+)\.svg$/),
 		category: jsonOf(files, 'category'),
 		blockOptions: jsonOf(files, 'block-options'),
@@ -110,7 +103,6 @@ const globbed: FixtureFiles = {
 	blocks: blockFiles,
 	panels: panelFiles,
 	inputs: inputFiles,
-	inits: initFiles,
 	display: displayFile,
 	json: jsonFiles,
 };

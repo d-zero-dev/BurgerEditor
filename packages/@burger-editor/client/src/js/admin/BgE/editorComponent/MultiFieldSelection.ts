@@ -9,8 +9,8 @@ import EditorComponent from './EditorComponent.js';
  * マルチフィールドの選択済みアイテム一覧を管理・表示する要素
  */
 export default class MultiFieldSelection extends EditorComponent {
-	#$listItemTmpl: JQuery;
-	#$listRoot: JQuery;
+	#listItemTemplate: Element | null;
+	#listRoot: Element | null;
 
 	/**
 	 * コンストラクタ
@@ -21,22 +21,27 @@ export default class MultiFieldSelection extends EditorComponent {
 	constructor(el: HTMLElement, editorDialog: TypeEditorDialog) {
 		super(el, editorDialog);
 		BgE.componentObserver.on('bge-multi-field-add', this.#add, this);
-		this.#$listRoot = this.$el.find('[data-bge-list]');
-		this.#$listItemTmpl = this.#$listRoot.children().first().clone();
+		this.#listRoot = this.node.querySelector('[data-bge-list]');
+		this.#listItemTemplate =
+			(this.#listRoot?.firstElementChild?.cloneNode(true) as Element | undefined) ?? null;
 	}
 
 	#add(data: BgE.IBurgerTypeContentData) {
-		const $item = this.#$listItemTmpl.clone();
-		for (const datumName of Object.keys(data)) {
-			const datum = data[datumName];
-			const $input = $item.find(`[name="bge-${datumName}"]`);
-			$input.val(`${datum}`);
-			const $view = $item.find(`[data-bge*="${datumName}"]`);
-			const view = $view.get(0);
+		if (!this.#listItemTemplate || !this.#listRoot) {
+			return;
+		}
+		const item = this.#listItemTemplate.cloneNode(true) as Element;
+		for (const [name, datum] of Object.entries(data)) {
+			for (const input of item.querySelectorAll<HTMLInputElement>('[name]')) {
+				if (input.name === `bge-${name}`) input.value = String(datum);
+			}
+			const view = [...item.querySelectorAll<HTMLElement>('[data-bge]')].find((element) =>
+				element.dataset.bge?.includes(name),
+			);
 			if (view) {
-				BurgerType.datumToElement(datumName, `${datum}`, view);
+				BurgerType.datumToElement(name, String(datum), view);
 			}
 		}
-		this.#$listRoot.append($item);
+		this.#listRoot.append(item);
 	}
 }

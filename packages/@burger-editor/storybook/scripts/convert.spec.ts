@@ -53,10 +53,10 @@ describe('convertAddon', () => {
 		);
 	});
 
-	test('input.php と init.php（<script> 1 つ）を書き出す', () => {
+	test('編集フォームを取り込み、元の初期化スクリプトは出力しない', () => {
 		const out = convertAddon(createSource());
 		expect(out.get('types/image/input.html')).toBe('<input name="bge-path">\n');
-		expect(out.get('types/image/init.js')).toBe("BgE.registerTypeModule('Image', {});\n");
+		expect(out.has('types/image/init.js')).toBe(false);
 		expect(out.has('types/ckeditor/init.js')).toBe(false);
 	});
 
@@ -115,13 +115,6 @@ describe('convertAddon', () => {
 		expect(() => convertAddon(source)).toThrow(/type "nothing" is not found/);
 	});
 
-	test('init.php が <script> 1 つでなければ例外になる', () => {
-		const source = createSource({
-			'Addon/type/image/init.php':
-				"<p>x</p><script><?php require('init.js'); ?></script>",
-		});
-		expect(() => convertAddon(source)).toThrow(/not a single <script>/);
-	});
 
 	test('カテゴリにあるブロックの実体が無ければ例外になる', () => {
 		const source = createSource({
@@ -158,32 +151,12 @@ describe('convertAddon', () => {
 				/input\.php: type\(\) is not supported/,
 			],
 			[
-				'init.php の中の type()',
-				{ 'Addon/type/image/init.php': "<?php $this->BurgerEditor->type('x') ?>" },
-				/init\.php: type\(\) is not supported/,
-			],
-			[
 				'display.php の中の type()',
 				{
 					'templates/cell/BurgerEditor/display.php':
 						"<?php $this->BurgerEditor->type('x') ?>",
 				},
 				/display\.php: type\(\) is not supported/,
-			],
-			[
-				'init.php があって init.js が無い',
-				{ 'Addon/type/image/init.js': undefined },
-				/init\.js: not found/,
-			],
-			[
-				'init.js があって init.php が無い',
-				{ 'Addon/type/image/init.php': undefined },
-				/init\.php: not found/,
-			],
-			[
-				'init.php が <script> 1 つでない',
-				{ 'Addon/type/image/init.php': "<p>x</p>\n<?php require('init.js'); ?>" },
-				/not a single <script>/,
 			],
 			[
 				'category が連想配列でない',

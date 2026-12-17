@@ -34,6 +34,18 @@ export default [
 		},
 	},
 	{
+		files: ['packages/@burger-editor/{client,storybook}/src/**/*.ts'],
+		rules: {
+			'no-restricted-globals': ['error', '$', 'jQuery'],
+			'no-restricted-imports': [
+				'error',
+				{
+					patterns: ['jquery', 'jquery/*', 'jquery-ui', 'jquery-ui/*'],
+				},
+			],
+		},
+	},
+	{
 		files: ['*.mjs', '**/*.spec.{js,mjs,ts}', '**/*.config.ts'],
 		rules: {
 			'import-x/no-extraneous-dependencies': 0,

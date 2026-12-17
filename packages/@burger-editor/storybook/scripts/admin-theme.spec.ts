@@ -48,8 +48,8 @@ describe('themeFile', () => {
 		expect(themeFile('css/admin/style.css', '../webfonts/a.woff2')).toBe(
 			'css/webfonts/a.woff2',
 		);
-		expect(themeFile('css/vendor/jquery-ui/jquery-ui.min.css', 'images/a.png')).toBe(
-			'css/vendor/jquery-ui/images/a.png',
+		expect(themeFile('css/vendor/icons.css', 'images/a.png')).toBe(
+			'css/vendor/images/a.png',
 		);
 	});
 

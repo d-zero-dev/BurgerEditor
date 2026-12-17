@@ -27,6 +27,9 @@ export default class UploadFileSearchForm extends EditorComponent {
 	 *
 	 */
 	#search() {
-		BgE.componentObserver.notify('bge-file-listup', `${this.$el.val()}`);
+		BgE.componentObserver.notify(
+			'bge-file-listup',
+			(this.node as HTMLInputElement).value,
+		);
 	}
 }

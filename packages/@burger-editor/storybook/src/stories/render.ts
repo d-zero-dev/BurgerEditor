@@ -7,14 +7,13 @@ import { API_URLS } from '../support/fake-backend.js';
 
 /**
  * 管理画面ページの `<head>` に置く CSS。baserCMS の `layout/default.php` が `<head>` で読む順（リセットの
- * bootstrap、jQuery UI、テーマ本体）のあと、`BurgerEditorHelper::editor()` が読む順に並べる。
+ * bootstrap、テーマ本体）のあと、`BurgerEditorHelper::editor()` が読む順に並べる。
  * `ContentArea` が `bge_style_default.css`・`bge_style.css`・`burger_editor.css` を iframe へ移す。
  * @param base 相対 URL の基準
  */
 export function adminStylesheets(base: string = document.baseURI) {
 	return [
 		'admin-theme/css/vendor/bootstrap-4.1.3/bootstrap.css',
-		'admin-theme/css/vendor/jquery-ui/jquery-ui.min.css',
 		'admin-theme/css/admin/style.css',
 		'css/admin/burger_editor.css',
 		'css/admin/bc_burger_editor.css',

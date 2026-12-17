@@ -106,33 +106,6 @@ export function convertAddon(source, options = {}) {
 				},
 			}),
 		);
-
-		const initPhp = source.readText(`${dir}/init.php`);
-		const initJs = source.readText(`${dir}/init.js`);
-		if (initPhp === undefined && initJs !== undefined) {
-			// `init.js` は `init.php` が `<script>` に包んで初めてページに出る。`init.php` が無ければ動かない
-			throw new Error(`${dir}/init.php: not found (init.js exists)`);
-		}
-		if (initPhp !== undefined) {
-			if (initJs === undefined) {
-				throw new Error(`${dir}/init.js: not found`);
-			}
-			const expanded = expandPhp(initPhp, {
-				baseUrl,
-				defaultImagePopup,
-				file: `${dir}/init.php`,
-				initJs,
-				renderType() {
-					throw new Error(`${dir}/init.php: type() is not supported`);
-				},
-			});
-			// `InitArea` にそのまま出力される。<script> 1 つ以外が出るなら、このスクリプトが知らない形
-			const script = /^\s*<script>([\s\S]*)<\/script>\s*$/.exec(expanded);
-			if (script?.[1]?.trim() !== initJs.trim()) {
-				throw new Error(`${dir}/init.php: it is not a single <script> of init.js`);
-			}
-			out.set(`types/${name}/init.js`, initJs);
-		}
 	}
 	out.set('types.json', json(types));
 

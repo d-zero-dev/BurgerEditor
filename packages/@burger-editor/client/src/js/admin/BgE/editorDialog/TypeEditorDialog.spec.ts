@@ -1,10 +1,8 @@
-import { vi, test, expect } from 'vitest';
+import { test, expect } from 'vitest';
 
-import { createElement, enableJQuery } from '../../../../test-helper.js';
+import { createElement } from '../../../../test-helper.js';
 
 import { extractFormData, setForm } from './TypeEditorDialog.js';
-
-enableJQuery(vi);
 
 test('import', () => {
 	const form = createElement(`

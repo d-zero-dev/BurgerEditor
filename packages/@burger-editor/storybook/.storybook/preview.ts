@@ -1,3 +1,5 @@
+import { registerHooks } from '@bge/admin/BgE.js';
+
 import type { Preview } from '@storybook/html-vite';
 
 import { installBackend } from '../src/support/install-backend.js';
@@ -8,6 +10,7 @@ import { createSampleBackend } from '../src/support/sample-backend.js';
 // 画像・ファイルの一覧／アップロード／削除の API。story をまたいで 1 つ（アップロードした画像は残る）
 installGlobals();
 installBackend(createSampleBackend());
+registerHooks({ getCsrfToken: async () => 'fake-csrf-token' });
 
 const preview: Preview = {
 	parameters: {

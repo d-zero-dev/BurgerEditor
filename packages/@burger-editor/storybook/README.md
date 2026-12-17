@@ -16,8 +16,9 @@ yarn workspace @burger-editor/storybook build
 ## しくみ
 
 - `@burger-editor/client`のソースをそのまま読み込み、`BgE.init()`を呼びます（`src/mount-admin.ts`）。ソースの場所を指す alias `@bge/admin`は、`.storybook/main.ts`・ルートの`vitest.config.ts`（storybook プロジェクト）・この package の`tsconfig.json`の 3 か所にあります。client のパスが変わったら、3 か所を揃えます。`BgE.init()`が読む DOM は、baserCMS のプラグイン（PHP）が出力するので、`src/fixtures/`（baserCMS のリリースから写した素材。[README](./src/fixtures/README.md)）から同じ形に組み立てます
+- 管理画面の JS は`window.BgE`を公開します。ホストは管理画面の DOM が準備できてから`BgE.registerHooks()`と`BgE.init()`を呼びます。保存には`BgE.save()`、プレビューには`BgE.getCurrentContent()`を使います
 - 画像・ファイルの一覧、アップロード、削除は、メモリ上の偽のバックエンドが答えます（`src/support/fake-backend.ts`）。アップロードした画像は、そのページを開いている間だけ残ります
-- CKEditor 4 と Google Maps は、`init.js`が触る API の形だけを持つ代役です。CKEditor は textarea で HTML を直接編集し、地図は描きません
+- 編集タイプの処理は`src/support/type-addons.ts`で登録します。CKEditor 4 と Google Maps は API の形だけを持つ代役です。CKEditor は textarea で HTML を直接編集し、地図は描きません
 - Storybook はページを読み込み直さずに story を切り替えます。`mountAdmin`が前の story の DOM・ダイアログ・保存途中の内容を片付けてから、`BgE.init()`を呼び直します
 - `bge_style*.css`・`burger_editor.css`とそのフォントは、client と css のビルド成果物を`.storybook/static-files.ts`（Vite のプラグイン）が配ります。`ContentArea`がファイル名で`<link>`を探すので、ハッシュ付きのファイル名にはできません
 
@@ -31,7 +32,7 @@ baserCMS の編集画面（`BurgerEditorHelper::editor()`）のうち、次は�
 - 下書きのボタンを隠すモード（`editorUseDraft`が空のとき）
 - iframe の`document.open()`の実ブラウザでの動き（テストは jsdom の代用で、ブラウザでの確認は手作業です）
 - 管理画面のヘッダーとサイドバー（編集領域を包む`#Page`・`#Wrap`・`main.bca-main`などの構造は再現しています）
-- `layout/default.php`が読む CSS のうち、`jquery.timepicker.css`・`jquery.contextMenu.min.css`（`.ui-timepicker-*`・`.context-menu-*`だけ）と、`admin/ckeditor/editor.css`（`.cke_*`だけ）
+- `layout/default.php`が読む CSS のうち、日付・時刻選択やコンテキストメニューの旧ベンダー CSS と、`admin/ckeditor/editor.css`
 - baserCMS の管理画面の JS（`common.bundle`など）が付ける class や style
 
 ## 素材の更新
@@ -58,4 +59,3 @@ baserCMS の版が上がったときや、BurgerEditor のプラグインに変�
 - この Storybook は公開していません。どこかに配る場合は、ドメインの直下（`/`）にします。偽のバックエンドの URL やサンプル画像の URL が`/`からの絶対パスなので、サブパスに置くと画像が読めません
 - story は、下書きありを既定にしています（baserCMS 標準の固定ページ・ブログ記事の編集画面が下書きを持つため）。下書きのない編集画面は`下書きなし`の story で確かめます
 - lerna の`version`は、この package の`version`と、`@burger-editor/client`・`@burger-editor/css`への依存の版も書き換えます（リリースのときに、この package の差分が出ます）
-- jQuery UI は、脆弱性のある 1.13.0 を避けて npm の 1.14.x を使います（baserCMS が持つ 1.13.0 は CSS のテーマだけを写しています）

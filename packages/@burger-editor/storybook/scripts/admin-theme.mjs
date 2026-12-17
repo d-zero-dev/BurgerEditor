@@ -1,7 +1,7 @@
 /**
  * baserCMS の管理画面テーマ（bc-admin-third）の CSS を、そのまま写すための補助。
  *
- * 管理画面のページは、リセット（bootstrap）・jQuery UI・テーマの CSS 全体を読み込み、編集領域は
+ * 管理画面のページは、リセット（bootstrap）・テーマの CSS 全体を読み込み、編集領域は
  * `.bca-main`（`font-size: 1.4rem`）などの祖先の規則も受ける。使う規則だけに絞ると、祖先や継承の規則を
  * 取りこぼして見た目がずれるので、規則は削らない（インラインのソースマップだけ捨てる）。
  * @module
@@ -26,7 +26,7 @@ export function stripSourceMap(css) {
 export function collectCssUrls(css) {
 	/** @type {Set<string>} */
 	const urls = new Set();
-	// コメント（jQuery UI のテーマの URL を含む）と、data: URI の中に `url()` を含む SVG がある（jQuery UI のテーマ）ので、先に data: URI ごと除く
+	// コメントと、data: URI の中に `url()` を含む SVG があるので、先に data: URI ごと除く
 	const withoutDataUri = css
 		.replaceAll(/\/\*[\s\S]*?\*\//g, '')
 		.replaceAll(/url\(\s*(["'])data:[\s\S]*?\1\s*\)/g, '')

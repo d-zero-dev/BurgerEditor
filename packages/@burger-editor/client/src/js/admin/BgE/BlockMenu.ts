@@ -45,18 +45,23 @@ export default class BlockMenu extends BurgerEditorElement {
 
 		this.hide();
 
-		const $el = $(this.node);
-		$el.on(
-			'click',
-			'.bgb-menu-insert-before, .bgb-menu-insert-after',
-			this.#insert.bind(this),
-		);
-		$el.on('click', '.bgb-menu-block-config', this.#openConfig.bind(this));
-		$el.on('click', '.bgb-menu-block-copy', this.#copy.bind(this));
-		$el.on('click', '.bgb-menu-delete', this.#delete.bind(this));
-		$el.on('click', '.bgb-menu-move-up, .bgb-menu-move-down', this.#move.bind(this));
-		$el.on('mouseenter', () => (this.#isHover = true));
-		$el.on('mouseleave', () => (this.#isHover = false));
+		for (const button of this.node.querySelectorAll<HTMLButtonElement>('button')) {
+			button.addEventListener('click', () => {
+				if (button.matches('.bgb-menu-insert-before, .bgb-menu-insert-after')) {
+					this.#insert(button.classList.contains('bgb-menu-insert-after'));
+				} else if (button.matches('.bgb-menu-move-up, .bgb-menu-move-down')) {
+					void this.#move(button.classList.contains('bgb-menu-move-up'));
+				} else if (button.matches('.bgb-menu-block-config')) {
+					this.#openConfig();
+				} else if (button.matches('.bgb-menu-block-copy')) {
+					this.#copy();
+				} else if (button.matches('.bgb-menu-delete')) {
+					void this.#delete();
+				}
+			});
+		}
+		this.node.addEventListener('mouseenter', () => (this.#isHover = true));
+		this.node.addEventListener('mouseleave', () => (this.#isHover = false));
 	}
 
 	/**
@@ -87,31 +92,14 @@ export default class BlockMenu extends BurgerEditorElement {
 		const html = currentBlock.getHTMLStringify();
 		this.show();
 		BgE.copyBlock(html);
-		$(`
-			<div id="bge-dialog" title="ブロックをコピーしました">
-				<p>ブロックの追加ボタンからペースト（貼り付ける）ことができます。</p>
-			</div>
-		`).dialog({
-			show: {
-				effect: 'fade',
-				duration: 300,
-			},
-			hide: {
-				effect: 'fade',
-				duration: 300,
-			},
-			width: 260,
-			height: 130,
-			resizable: false,
-			open: (e: Event) => {
-				setTimeout(() => {
-					if (!e.target) {
-						return;
-					}
-					$(e.target).dialog('close');
-				}, 3000);
-			},
-		});
+		const notice = document.createElement('div');
+		notice.className = 'bge-copy-notice';
+		notice.setAttribute('role', 'status');
+		notice.innerHTML =
+			'<strong>ブロックをコピーしました</strong><p>ブロックの追加ボタンからペースト（貼り付ける）ことができます。</p>';
+		document.querySelector('.bge-copy-notice')?.remove();
+		document.body.append(notice);
+		window.setTimeout(() => notice.remove(), 3000);
 	}
 
 	/**
@@ -130,105 +118,75 @@ export default class BlockMenu extends BurgerEditorElement {
 		) {
 			BgE.editorStatus.isProcessed = true;
 			BgE.currentContentArea.blockMenu.hide();
-			await currentBlock.animate({ height: 0, opacity: 0 }, 500);
-			BgE.editor.clearCurrentBlock();
-			currentBlock.remove();
-			BgE.save();
-			BgE.editorStatus.isProcessed = false;
+			try {
+				const node = currentBlock.node;
+				const height = node.getBoundingClientRect().height;
+				await node
+					.animate?.(
+						[
+							{ height: `${height}px`, opacity: 1 },
+							{ height: '0px', opacity: 0 },
+						],
+						500,
+					)
+					.finished.catch(() => {});
+				BgE.editor.clearCurrentBlock();
+				currentBlock.remove();
+				BgE.save();
+			} finally {
+				BgE.editorStatus.isProcessed = false;
+			}
 		}
 	}
 
 	/**
 	 * ブロック挿入
-	 * @param e
+	 * @param isAfter
 	 */
-	#insert(e: JQueryEventObject) {
+	#insert(isAfter: boolean) {
 		const currentBlock = BgE.editor.getCurrentBlock();
 		if (currentBlock) {
-			const $this = $(e.target);
-			const isAfter = $this.hasClass('bgb-menu-insert-after');
 			BgE.insertionPoint.set(currentBlock, isAfter);
 			BgE.blockListDialog.open();
 		}
 	}
 
-	/**
-	 * 移動
-	 * @param e
-	 */
-	#move(e: JQueryEventObject) {
-		const currentBlock = BgE.editor.getCurrentBlock();
-		if (BgE.editorStatus.isProcessed || !currentBlock) {
+	async #move(isUp: boolean) {
+		const from = BgE.editor.getCurrentBlock()?.node;
+		const to = isUp ? from?.previousElementSibling : from?.nextElementSibling;
+		if (BgE.editorStatus.isProcessed || !from || !to) {
 			return;
 		}
-		const $this = $(e.target);
-		const $from = $(currentBlock.node);
-		const isUp = $this.hasClass('bgb-menu-move-up');
-		let $to: JQuery;
-		if (isUp) {
-			$to = $from.prev();
-		} else {
-			$to = $from.next();
-		}
-		const DURATION = 600;
-		const areaStyle = {
-			visibility: 'hidden',
-			pointerEvents: 'none',
-		};
+		const before = [from, to].map((element) => element.getBoundingClientRect());
 		BgE.editorStatus.isProcessed = true;
 		this.hide();
-		$from.add($to).addClass('-bge-animation-replacement');
-		$('.bge-view-value').css('position', 'relative');
-		const fromRectBefore = $from.position();
-		const toRectBefore = $to.position();
-		if (isUp) {
-			$from.insertBefore($to);
-		} else {
-			$from.insertAfter($to);
+		try {
+			if (isUp) {
+				to.before(from);
+			} else {
+				to.after(from);
+			}
+			await Promise.all(
+				[from, to].map(async (element, index) => {
+					const after = element.getBoundingClientRect();
+					const start = before[index]!;
+					await element
+						.animate?.(
+							[
+								{
+									transform: `translate(${start.left - after.left}px, ${start.top - after.top}px)`,
+								},
+								{ transform: 'none' },
+							],
+							{ duration: 600, easing: 'ease-in-out' },
+						)
+						.finished.catch(() => {});
+				}),
+			);
+			BgE.save();
+		} finally {
+			BgE.editorStatus.isProcessed = false;
 		}
-		const fromRectAfter = $to.position();
-		const toRectAfter = $from.position();
-		const $fromArea = $('<div />');
-		const $toArea = $('<div />');
-		$fromArea.append($from.clone()).css(areaStyle);
-		$toArea.append($to.clone()).css(areaStyle);
-		$fromArea.insertAfter($from);
-		$toArea.insertAfter($to);
-		$from.css({
-			position: 'absolute',
-			top: fromRectBefore.top,
-			left: fromRectBefore.left,
-			zIndex: 1,
-		});
-		$to.css({
-			position: 'absolute',
-			top: toRectBefore.top,
-			left: toRectBefore.left,
-			zIndex: 0,
-		});
-		$from.animate(
-			{
-				top: toRectAfter.top,
-				left: toRectAfter.left,
-			},
-			DURATION,
-		);
-		$to.animate(
-			{
-				top: fromRectAfter.top,
-				left: fromRectAfter.left,
-			},
-			DURATION,
-			() => {
-				$fromArea.remove();
-				$toArea.remove();
-				$from.removeAttr('style');
-				$to.removeAttr('style');
-				$from.add($to).removeClass('-bge-animation-replacement');
-				BgE.editorStatus.isProcessed = false;
-				BgE.save();
-			},
-		);
 	}
 
 	/**
@@ -246,22 +204,21 @@ export default class BlockMenu extends BurgerEditorElement {
 	 */
 	override hide() {
 		super.hide();
-		const $this = $(this.getNode());
-		$this.find('.bgb-menu-move-up, .bgb-menu-move-down').prop('disabled', false);
+		for (const button of this.node.querySelectorAll<HTMLButtonElement>(
+			'.bgb-menu-move-up, .bgb-menu-move-down',
+		)) {
+			button.disabled = false;
+		}
 	}
 
-	/**
-	 * メニューアイコンの表示
-	 */
 	override show() {
 		super.show();
-		const $this = $(this.getNode());
-		const currentBlock = BgE.editor.getCurrentBlock();
-		if (currentBlock && !currentBlock.existPrev()) {
-			$this.find('.bgb-menu-move-up').prop('disabled', true);
-		}
-		if (currentBlock && !currentBlock.existNext()) {
-			$this.find('.bgb-menu-move-down').prop('disabled', true);
+		const block = BgE.editor.getCurrentBlock();
+		if (block) {
+			this.node.querySelector<HTMLButtonElement>('.bgb-menu-move-up')!.disabled =
+				!block.existPrev();
+			this.node.querySelector<HTMLButtonElement>('.bgb-menu-move-down')!.disabled =
+				!block.existNext();
 		}
 	}
 }

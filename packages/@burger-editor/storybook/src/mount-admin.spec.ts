@@ -50,6 +50,15 @@ function config() {
 }
 
 beforeAll(() => {
+	// jsdom は HTMLDialogElement の表示メソッドを実装していない。
+	window.HTMLDialogElement.prototype.show ??= function () {
+		this.open = true;
+	};
+	window.HTMLDialogElement.prototype.showModal ??=
+		window.HTMLDialogElement.prototype.show;
+	window.HTMLDialogElement.prototype.close ??= function () {
+		this.open = false;
+	};
 	restoreIframe = keepIframeDocumentSkeleton();
 	installGlobals();
 	uninstallBackend = installBackend(createSampleBackend());
@@ -93,7 +102,7 @@ describe('mountAdmin', () => {
 			utility: { googleMapsApiKey: '', mainFieldId: 'BgeMainField', draftFieldId: null },
 		});
 		expect(Object.keys(config().types).toSorted()).toEqual(
-			Object.keys(fixtures.inits).toSorted(),
+			Object.keys(fixtures.inputs).toSorted(),
 		);
 	});
 
@@ -107,11 +116,67 @@ describe('mountAdmin', () => {
 		await mount();
 		expect(root.querySelectorAll('#DefaultBlock > [data-bgb]')).toHaveLength(48);
 		expect(root.querySelectorAll('#InputArea > [class^="Type"]')).toHaveLength(15);
-		// jQuery UI のダイアログは、`body` 直下のラッパーへ要素を移す
+		// ダイアログは `body` 直下へ移る
 		expect(document.querySelectorAll('#PanelArea li[data-bge-block]')).toHaveLength(48);
 	});
 
-	test('全タイプの init.js が登録される', async () => {
+	test('編集ダイアログで入力した内容を保存できる', async () => {
+		await mount({ content: fixtures.blocks.title });
+		const BgE = await import('@bge/admin/BgE.js');
+		frameDocument()?.querySelector<HTMLElement>('#bge-content [data-bgt]')?.click();
+		expect(document.querySelector('dialog[open]:has(#ContentsEditArea)')).not.toBeNull();
+		const title =
+			BgE.typeEditorDialog.el.querySelector<HTMLInputElement>('input[name^="bge-"]')!;
+		title.value = 'Storybook の見出し';
+		await BgE.typeEditorDialog.complete();
+		BgE.save();
+		expect(root.querySelector<HTMLInputElement>('#BgeMainField')?.value).toContain(
+			'Storybook の見出し',
+		);
+	});
+
+	test('表の行を追加し、行番号と入力値を更新できる', async () => {
+		await mount({ content: fixtures.blocks.table });
+		const BgE = await import('@bge/admin/BgE.js');
+		frameDocument()
+			?.querySelector<HTMLElement>('#bge-content [data-bgt="table"]')
+			?.click();
+		const { el } = BgE.typeEditorDialog;
+		const body = el.querySelector('[data-bge-table-input] tbody')!;
+		const before = body.children.length;
+		body.querySelector<HTMLElement>('[data-bge-event="click:addRow"]')!.click();
+		expect(body.children).toHaveLength(before + 1);
+		const first = body.querySelector<HTMLTextAreaElement>('[name="bge-td-0"]')!;
+		const next = body.querySelector<HTMLTextAreaElement>('[name="bge-td-1"]')!;
+		first.value = '先頭';
+		next.value = '次';
+		body.querySelector<HTMLElement>('[data-bge-event="click:replaceRow"]')!.click();
+		expect([first.value, next.value]).toEqual(['次', '先頭']);
+		await BgE.typeEditorDialog.complete();
+		expect(BgE.getCurrentContent()).toContain('先頭');
+	});
+
+	test('ギャラリーに選択した画像を追加できる', async () => {
+		await mount({ content: fixtures.blocks.gallery, api: API_URLS });
+		const BgE = await import('@bge/admin/BgE.js');
+		frameDocument()
+			?.querySelector<HTMLElement>('#bge-content [data-bgt="gallery"]')
+			?.click();
+		const { el } = BgE.typeEditorDialog;
+		const list = el.querySelector('[data-bge-list]')!;
+		const before = list.children.length;
+		await vi.waitFor(() => {
+			expect(el.querySelector('.bg-upload-file[data-bge-empty="0"]')).not.toBeNull();
+		});
+		el.querySelector<HTMLElement>('.bg-upload-file[data-bge-empty="0"]')!.click();
+		el.querySelector<HTMLElement>('[data-bge-class="MultiFieldSelector"]')!.click();
+		expect(list.children).toHaveLength(before + 1);
+		expect(
+			list.lastElementChild?.querySelector<HTMLInputElement>('[name="bge-path"]')?.value,
+		).toBeTruthy();
+	});
+
+	test('全タイプの Storybook 用モジュールが登録される', async () => {
 		await mount();
 		const BgE = await import('@bge/admin/BgE.js');
 		expect(Object.keys(BgE.modules).toSorted()).toEqual(
@@ -194,7 +259,6 @@ describe('mountAdmin', () => {
 		await vi.waitFor(() => {
 			expect(menu.hidden).toBe(false);
 		});
-		// jQuery の `mouseleave` は、ネイティブの `mouseout`（移動先が要素の外）から作られる
 		block.dispatchEvent(new MouseEventInFrame('mouseout', { bubbles: true }));
 		await vi.waitFor(() => {
 			expect(menu.hidden).toBe(true);
@@ -226,17 +290,14 @@ describe('mountAdmin', () => {
 		await mount({ draft: true });
 		const BgE = await import('@bge/admin/BgE.js');
 		BgE.init();
-		for (const id of [
-			'CbeHonkouBtn',
-			'CbeSoukouBtn',
-			'CbeHonkouCopyBtn',
-			'CbeSoukouCopyBtn',
-		]) {
-			// jQuery が要素に持つイベントの一覧（公式の型には無い）
-			const { _data } = $ as unknown as {
-				_data: (element: Element, key: string) => { click?: unknown[] } | undefined;
-			};
-			expect(_data(root.querySelector(`#${id}`)!, 'events')?.click, id).toHaveLength(1);
+		const changes: string[] = [];
+		BgE.registerHooks({ onContentAreaChange: (mode) => changes.push(mode) });
+		try {
+			root.querySelector<HTMLElement>('#CbeSoukouBtn')?.click();
+			root.querySelector<HTMLElement>('#CbeHonkouBtn')?.click();
+			expect(changes).toEqual(['draft', 'publish']);
+		} finally {
+			BgE.registerHooks({});
 		}
 	});
 
@@ -431,7 +492,7 @@ describe('mountAdmin', () => {
 
 				await vi.waitFor(() => {
 					const dialog = document.querySelector<HTMLElement>(
-						'.ui-dialog:has(#ContentsEditArea)',
+						'dialog[open]:has(#ContentsEditArea)',
 					);
 					expect(dialog).not.toBeNull();
 					expect(dialog?.style.display).not.toBe('none');

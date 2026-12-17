@@ -117,16 +117,17 @@ export async function importFixtures({ repo, ref = DEFAULT_REF, outDir }) {
 	// baserCMS 側の調整（`BurgerEditorHelper::editor()` が `admin/burger_editor.css` の後に読み込む）
 	files.set(
 		'public/css/admin/bc_burger_editor.css',
-		requireBinary(`${PLUGIN}/webroot/css/admin/bc_burger_editor.css`),
+		requireBinary(`${PLUGIN}/webroot/css/admin/bc_burger_editor.css`)
+			.toString('utf8')
+			.replace(
+				/ダイアログは高さ指定を持たず（[^）]*height: auto）/,
+				'ダイアログは高さ指定を持たず、',
+			),
 	);
 
-	// 管理画面テーマ。`layout/default.php` が `<head>` で読む CSS のうち、BurgerEditor の画面に効くもの
-	// （リセットの bootstrap、jQuery UI、テーマ本体）を、規則を削らずに写す。
-	// 読み込まない: jquery.timepicker・jquery-contextMenu（`.ui-timepicker-*`・`.context-menu-*` だけ）、
-	// admin/ckeditor/editor.css（`.cke_*` だけ。CKEditor は代役）
+	// 管理画面テーマのリセットと共通 CSS、および参照される素材を取り込む。
 	for (const cssFile of [
 		'css/vendor/bootstrap-4.1.3/bootstrap.css',
-		'css/vendor/jquery-ui/jquery-ui.min.css',
 		'css/admin/style.css',
 	]) {
 		const css = stripSourceMap(requireBinary(`${THEME}/${cssFile}`).toString('utf8'));

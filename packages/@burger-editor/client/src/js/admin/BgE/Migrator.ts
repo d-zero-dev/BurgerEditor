@@ -21,7 +21,7 @@ export default class Migrator {
 	 * @param value 移行元の入力要素の`.val()`の戻り値
 	 * @returns 置き換えたパス
 	 */
-	static convertCbePath(value: string | number | string[] | undefined) {
+	static convertCbePath(value?: string | number | string[]) {
 		const path = Array.isArray(value) ? (value[0] ?? '') : `${value ?? ''}`;
 		return path
 			.replace('cbeditor', 'bgeditor') // cspell:disable-line
@@ -37,10 +37,13 @@ export default class Migrator {
 	 * @returns google-maps タイプに渡すデータ
 	 */
 	static extractLegacyGoogleMapsData(el: HTMLElement): BgE.IBurgerTypeContentData {
-		const $el = $(el);
-		const lat = Number.parseFloat($el.find('.bge-lat, .cbe-lat').val() as string);
-		const lng = Number.parseFloat($el.find('.bge-lng, .cbe-lng').val() as string);
-		const zoom = $el.find('.bge-zoom, .cbe-zoom').val();
+		const lat = Number.parseFloat(
+			readLegacyValue(el.querySelector('.bge-lat, .cbe-lat')) as string,
+		);
+		const lng = Number.parseFloat(
+			readLegacyValue(el.querySelector('.bge-lng, .cbe-lng')) as string,
+		);
+		const zoom = readLegacyValue(el.querySelector('.bge-zoom, .cbe-zoom'));
 		if (Number.isNaN(lat) || Number.isNaN(lng)) {
 			return { zoom };
 		}
@@ -57,59 +60,50 @@ export default class Migrator {
 	 *
 	 * 強制的に書き換えてしまっても問題ないもの
 	 * - data-bge属性のプロパティ名の互換対応
-	 * @param $contentArea 対象のコンテンツ領域
 	 * @param containerElement
 	 */
 	static autoMigration(containerElement: HTMLElement) {
-		const $contentArea = $(containerElement);
-
-		// download-fileタイプ v2.0.0-rc.4 までの互換
-		// data-bge="url:href" を data-bge="path:href" に変換
-		$contentArea
-			.find('[data-bgt="download-file"] [data-bge="url:href"]')
-			.each((_, el) => {
-				$(el).attr('data-bge', 'path:href');
-			});
-
-		// v2.5.0 image系タイプ v2.4.x までの互換
-		// hidden要素を排除してdata-bge-popup属性に移行
-		// data-bge-empty属性の追加
+		for (const link of containerElement.querySelectorAll<HTMLElement>(
+			'[data-bgt="download-file"] [data-bge="url:href"]',
+		)) {
+			link.dataset.bge = 'path:href';
+		}
 		const selectors = [
 			'[data-bgt="image"]',
 			'[data-bgt="image-link"]',
 			'[data-bgt="trimmed-image"]',
 			'[data-bgt="trimmed-image-link"]',
 		];
-		$contentArea.find(selectors.join(',')).each((_, el) => {
-			const $this = $(el);
-			const $hidden = $this.find('[data-bge="popup"]');
-			if ($hidden.length > 0) {
-				const data = BurgerType.contentExport(el);
-				const path = data['path'] as string;
-				// hidden input の値は frozen-patty が型変換するため、"1"/"true" は 1/true になる
-				const popup = [true, 1, '1', 'true'].includes(
-					data['popup'] as boolean | number | string,
-				);
-				const $container = $this.find('>div');
-				$container.attr('data-bge-popup', popup ? '1' : '0');
-				$container.attr('data-bge-empty', /bg-noimage\.gif$/.test(path) ? '1' : '0');
-				$container.attr('data-bge', 'popup:data-bge-popup, empty:data-bge-empty');
-				$hidden.remove();
-				$this.attr('data-bgt-ver', 'v2.5.0');
+		for (const element of containerElement.querySelectorAll<HTMLElement>(
+			selectors.join(','),
+		)) {
+			const hidden = element.querySelectorAll('[data-bge="popup"]');
+			if (hidden.length === 0) {
+				continue;
 			}
-		});
-
-		// buttonタイプ v2.23.0 まで
-		// a要素のrole属性の削除
-		$contentArea.find('[data-bgt="button"] a[role]').each((_, el) => {
-			$(el).removeAttr('role');
-		});
-
-		// tableタイプ v2.23.0 まで
-		// table要素のsummary属性の削除
-		$contentArea.find('[data-bgt="table"] table[summary]').each((_, el) => {
-			$(el).removeAttr('summary');
-		});
+			const data = BurgerType.contentExport(element);
+			const path = data.path as string;
+			const popup = [true, 1, '1', 'true'].includes(
+				data.popup as boolean | number | string,
+			);
+			for (const child of element.querySelectorAll<HTMLElement>(':scope > div')) {
+				child.dataset.bgePopup = popup ? '1' : '0';
+				child.dataset.bgeEmpty = /bg-noimage\.gif$/.test(path) ? '1' : '0';
+				child.dataset.bge = 'popup:data-bge-popup, empty:data-bge-empty';
+			}
+			for (const input of hidden) {
+				input.remove();
+			}
+			element.dataset.bgtVer = 'v2.5.0';
+		}
+		for (const link of containerElement.querySelectorAll('[data-bgt="button"] a[role]')) {
+			link.removeAttribute('role');
+		}
+		for (const table of containerElement.querySelectorAll(
+			'[data-bgt="table"] table[summary]',
+		)) {
+			table.removeAttribute('summary');
+		}
 	}
 
 	/**
@@ -120,14 +114,12 @@ export default class Migrator {
 	 * @param containerElement
 	 */
 	static check(containerElement: HTMLElement) {
-		const $contentArea = $(containerElement);
-
 		// 強制マイグレーション処理
 		Migrator.autoMigration(containerElement);
 
 		// タイプごとのバージョンチェック
 		let oldVersionCount = 0;
-		for (const el of $contentArea.find('[data-bgt]').toArray()) {
+		for (const el of containerElement.querySelectorAll<HTMLElement>('[data-bgt]')) {
 			const type = BurgerType.getInstance(el);
 			if (!type) {
 				continue;
@@ -141,30 +133,33 @@ export default class Migrator {
 		const hasOldVersion = !!oldVersionCount;
 
 		// 2.0.0以前のブロック・BurgerEditorで作成されていないコンテンツ
-		const unknownBlockCount = $contentArea.find(
-			'> :not([data-bgb]), > *[data-bgb="unknown"]',
+		const unknownBlockCount = containerElement.querySelectorAll(
+			':scope > :not([data-bgb]), :scope > [data-bgb="unknown"]',
 		).length;
 		const hasOldBlocks = !!unknownBlockCount;
 
 		// eslint-disable-next-line no-console
 		console.info(`Old Blocks: ${oldVersionCount}, Unknown Blocks: ${unknownBlockCount}`);
 
-		const $ValueMigrationMessage = $('#ValueMigrationMessage').hide();
-		$ValueMigrationMessage.empty();
-		if (hasOldBlocks || hasOldVersion) {
-			$ValueMigrationMessage.show();
-			$ValueMigrationMessage.append(
-				'<p>BurgerEditorで作成されていないコンテンツが含まれているか、<br>古いバージョンのブロックが使われています</p>',
-			);
-			$ValueMigrationMessage.append('<p>ブロックをアップデートしますか？</p>');
-			const $updateButton = $('<button type="button">アップデートする</button>');
-			$updateButton.appendTo($ValueMigrationMessage);
-			$updateButton.on('click', async () => {
-				$updateButton.html('アップデート中...<span></span>');
-				$updateButton.prop('disabled', true);
+		const message = document.getElementById('ValueMigrationMessage');
+		if (!message) {
+			return;
+		}
+		const available = hasOldBlocks || hasOldVersion;
+		message.hidden = !available;
+		message.replaceChildren();
+		if (available) {
+			message.innerHTML =
+				'<p>BurgerEditorで作成されていないコンテンツが含まれているか、<br>古いバージョンのブロックが使われています</p><p>ブロックをアップデートしますか？</p>';
+			const button = document.createElement('button');
+			button.type = 'button';
+			button.textContent = 'アップデートする';
+			message.append(button);
+			button.addEventListener('click', async () => {
+				button.innerHTML = 'アップデート中...<span></span>';
+				button.disabled = true;
 				await Migrator.migration(containerElement);
 				BgE.save();
-				return false;
 			});
 		}
 	}
@@ -178,8 +173,6 @@ export default class Migrator {
 	 * @param containerElement
 	 */
 	static async migration(containerElement: HTMLElement) {
-		const $contentArea = $(containerElement);
-
 		// タイプごとのアップデート処理
 		for (const typeEl of containerElement.querySelectorAll<HTMLElement>('[data-bgt]')) {
 			const type = BurgerType.getInstance(typeEl);
@@ -195,689 +188,765 @@ export default class Migrator {
 		 * unknownブロックのための処理
 		 */
 		// tslint:disable-next-line:only-arrow-functions
-		$contentArea.find('[data-bgb="unknown"]').each(function (this: HTMLElement) {
+		for (const source of containerElement.querySelectorAll<HTMLElement>(
+			'[data-bgb="unknown"]',
+		)) {
 			// tslint:disable-next-line:no-invalid-this
-			const $this = $(this);
-			const $targetContent = $this.find(
-				'.bgb-container, .bg-editor-block-container, .cb-editor-block-container',
-			);
+
+			const legacy = [
+				...source.querySelectorAll<HTMLElement>(
+					'.bgb-container, .bg-editor-block-container, .cb-editor-block-container',
+				),
+			];
 
 			// download-file
-			if ($targetContent.hasClass('DownloadFile')) {
+			if (legacy.some((element) => element.classList.contains('DownloadFile'))) {
 				const block = new BurgerBlock('download-file');
 				let data: BgE.IBurgerTypeContentData;
-				const version = $this.find('[data-type-version]').attr('data-type-version') || '';
+				const version =
+					source.querySelector<HTMLElement>('[data-type-version]')?.dataset.typeVersion ||
+					'';
 				if (
-					$this.find('[data-bge]').length > 0 &&
+					source.querySelector('[data-bge]') !== null &&
 					BgE.versionCheck.gte(version, '2.0.0')
 				) {
-					data = BurgerType.contentExport($this.get(0)!);
+					data = BurgerType.contentExport(source);
 				} else {
-					const val = $this.find('.bge-download-file-url').val() || '';
+					const val =
+						readLegacyValue(source.querySelector('.bge-download-file-url')) || '';
 					data = {
-						name: $this.find('.bge-download-file-name, .cbe-download-file-name').html(),
+						name: source.querySelector('.bge-download-file-name, .cbe-download-file-name')
+							?.innerHTML,
 						path: Array.isArray(val) ? val[0] : val,
 						size: 0,
 						'formated-size': '0kB',
 					};
 				}
 				void block.types[0]?.import(data);
-				block.importOptions(BurgerBlock.extractOptions($targetContent.get(0)!));
-				block.importCustomClassList(
-					BurgerBlock.extractCustomClass($targetContent.get(0)!),
-				);
-				block.importGridInfo(BurgerBlock.extractGridRatio($targetContent.get(0)!));
-				$this.after(block.node);
-				$this.remove();
+				block.importOptions(BurgerBlock.extractOptions(legacy[0]!));
+				block.importCustomClassList(BurgerBlock.extractCustomClass(legacy[0]!));
+				block.importGridInfo(BurgerBlock.extractGridRatio(legacy[0]!));
+				source.after(block.node);
+				source.remove();
 			}
 			// google-maps
-			if ($targetContent.hasClass('GoogleMaps') || $targetContent.hasClass('GoogleMap')) {
+			if (
+				legacy.some((element) => element.classList.contains('GoogleMaps')) ||
+				legacy.some((element) => element.classList.contains('GoogleMap'))
+			) {
 				const block = new BurgerBlock('google-maps');
 				let data: BgE.IBurgerTypeContentData;
-				const version = $this.find('[data-type-version]').attr('data-type-version') || '';
+				const version =
+					source.querySelector<HTMLElement>('[data-type-version]')?.dataset.typeVersion ||
+					'';
 				if (
-					$this.find('[data-bge]').length > 0 &&
+					source.querySelector('[data-bge]') !== null &&
 					BgE.versionCheck.gte(version, '2.10.0')
 				) {
-					data = BurgerType.contentExport($this.get(0)!);
+					data = BurgerType.contentExport(source);
 				} else {
-					data = Migrator.extractLegacyGoogleMapsData(this);
+					data = Migrator.extractLegacyGoogleMapsData(source);
 				}
 				void block.types[0]?.import(data);
-				block.importOptions(BurgerBlock.extractOptions($targetContent.get(0)!));
-				block.importCustomClassList(
-					BurgerBlock.extractCustomClass($targetContent.get(0)!),
-				);
-				block.importGridInfo(BurgerBlock.extractGridRatio($targetContent.get(0)!));
-				$this.after(block.node);
-				$this.remove();
+				block.importOptions(BurgerBlock.extractOptions(legacy[0]!));
+				block.importCustomClassList(BurgerBlock.extractCustomClass(legacy[0]!));
+				block.importGridInfo(BurgerBlock.extractGridRatio(legacy[0]!));
+				source.after(block.node);
+				source.remove();
 			}
 			// image-link
 			const convertImageLink = (_: number, el: HTMLElement) => {
-				const $imgLink = $(el);
+				const imgLink = el;
 				let data: BgE.IBurgerTypeContentData;
 				const version =
-					$imgLink.find('[data-type-version]').attr('data-type-version') || '';
+					imgLink.querySelector<HTMLElement>('[data-type-version]')?.dataset
+						.typeVersion || '';
 				if (
-					$imgLink.find('[data-bge]').length > 0 &&
+					imgLink.querySelector('[data-bge]') !== null &&
 					BgE.versionCheck.gte(version, '2.0.0')
 				) {
-					data = BurgerType.contentExport($imgLink.get(0)!);
-				} else if ($targetContent.hasClass('cb-editor-type')) {
+					data = BurgerType.contentExport(imgLink);
+				} else if (
+					legacy.some((element) => element.classList.contains('cb-editor-type'))
+				) {
 					data = {
-						path: Migrator.convertCbePath($imgLink.find('.cbe-image-link-url').val()),
-						link: $imgLink.find('.cbe-image-link-link').val(),
-						target: $imgLink.find('.cbe-image-link-target').val() === '1' ? '_blank' : '',
-						caption: $imgLink.find('.cbe-image-link-caption').html(),
-						alt: $imgLink.find('.cbe-image-link-caption').text(),
+						path: Migrator.convertCbePath(
+							readLegacyValue(imgLink.querySelector('.cbe-image-link-url')),
+						),
+						link: readLegacyValue(imgLink.querySelector('.cbe-image-link-link')),
+						target:
+							readLegacyValue(imgLink.querySelector('.cbe-image-link-target')) === '1'
+								? '_blank'
+								: '',
+						caption: imgLink.querySelector('.cbe-image-link-caption')?.innerHTML,
+						alt: Array.from(
+							imgLink.querySelectorAll('.cbe-image-link-caption'),
+							(element) => element.textContent ?? '',
+						).join(''),
 					};
 				} else {
 					data = {
-						path: $imgLink.find('.bge-image-link-url').val(),
-						link: $imgLink.find('.bge-image-link-link').val(),
-						target: $imgLink.find('.bge-image-link-target').val() === '1' ? '_blank' : '',
-						caption: $imgLink.find('.bge-image-link-caption').html(),
-						alt: $imgLink.find('.bge-image-link-caption').text(),
+						path: readLegacyValue(imgLink.querySelector('.bge-image-link-url')),
+						link: readLegacyValue(imgLink.querySelector('.bge-image-link-link')),
+						target:
+							readLegacyValue(imgLink.querySelector('.bge-image-link-target')) === '1'
+								? '_blank'
+								: '',
+						caption: imgLink.querySelector('.bge-image-link-caption')?.innerHTML,
+						alt: Array.from(
+							imgLink.querySelectorAll('.bge-image-link-caption'),
+							(element) => element.textContent ?? '',
+						).join(''),
 					};
 				}
 				return data;
 			};
 			// image-link1
-			if ($targetContent.hasClass('ImageLink1')) {
+			if (legacy.some((element) => element.classList.contains('ImageLink1'))) {
 				const block = new BurgerBlock('image-link1');
 				block.importTypes((i) =>
 					convertImageLink(
 						i,
-						$this.find('.bg-editor-type, .cb-editor-type, [data-bge-type]').get(i)!,
+						source.querySelectorAll<HTMLElement>(
+							'.bg-editor-type, .cb-editor-type, [data-bge-type]',
+						)[i]!,
 					),
 				);
-				block.importOptions(BurgerBlock.extractOptions($targetContent.get(0)!));
-				block.importCustomClassList(
-					BurgerBlock.extractCustomClass($targetContent.get(0)!),
-				);
-				block.importGridInfo(BurgerBlock.extractGridRatio($targetContent.get(0)!));
-				$this.after(block.node);
-				$this.remove();
+				block.importOptions(BurgerBlock.extractOptions(legacy[0]!));
+				block.importCustomClassList(BurgerBlock.extractCustomClass(legacy[0]!));
+				block.importGridInfo(BurgerBlock.extractGridRatio(legacy[0]!));
+				source.after(block.node);
+				source.remove();
 			}
 			// image-link2
-			if ($targetContent.hasClass('ImageLink2')) {
+			if (legacy.some((element) => element.classList.contains('ImageLink2'))) {
 				const block = new BurgerBlock('image-link2');
 				block.importTypes((i) =>
 					convertImageLink(
 						i,
-						$this.find('.bg-editor-type, .cb-editor-type, [data-bge-type]').get(i)!,
+						source.querySelectorAll<HTMLElement>(
+							'.bg-editor-type, .cb-editor-type, [data-bge-type]',
+						)[i]!,
 					),
 				);
-				block.importOptions(BurgerBlock.extractOptions($targetContent.get(0)!));
-				block.importCustomClassList(
-					BurgerBlock.extractCustomClass($targetContent.get(0)!),
-				);
-				block.importGridInfo(BurgerBlock.extractGridRatio($targetContent.get(0)!));
-				$this.after(block.node);
-				$this.remove();
+				block.importOptions(BurgerBlock.extractOptions(legacy[0]!));
+				block.importCustomClassList(BurgerBlock.extractCustomClass(legacy[0]!));
+				block.importGridInfo(BurgerBlock.extractGridRatio(legacy[0]!));
+				source.after(block.node);
+				source.remove();
 			}
 			// image-link3
-			if ($targetContent.hasClass('ImageLink3')) {
+			if (legacy.some((element) => element.classList.contains('ImageLink3'))) {
 				const block = new BurgerBlock('image-link3');
 				block.importTypes((i) =>
 					convertImageLink(
 						i,
-						$this.find('.bg-editor-type, .cb-editor-type, [data-bge-type]').get(i)!,
+						source.querySelectorAll<HTMLElement>(
+							'.bg-editor-type, .cb-editor-type, [data-bge-type]',
+						)[i]!,
 					),
 				);
-				block.importOptions(BurgerBlock.extractOptions($targetContent.get(0)!));
-				block.importCustomClassList(
-					BurgerBlock.extractCustomClass($targetContent.get(0)!),
-				);
-				block.importGridInfo(BurgerBlock.extractGridRatio($targetContent.get(0)!));
-				$this.after(block.node);
-				$this.remove();
+				block.importOptions(BurgerBlock.extractOptions(legacy[0]!));
+				block.importCustomClassList(BurgerBlock.extractCustomClass(legacy[0]!));
+				block.importGridInfo(BurgerBlock.extractGridRatio(legacy[0]!));
+				source.after(block.node);
+				source.remove();
 			}
 			// image-link
 			const convertTrimmedImageLink = (_: number, el: HTMLElement) => {
-				const $imgLink = $(el);
+				const imgLink = el;
 				let data: BgE.IBurgerTypeContentData;
-				if ($imgLink.find('[data-bge]').length > 0) {
-					data = BurgerType.contentExport($imgLink.get(0)!);
-				} else {
+				if (imgLink.querySelector('[data-bge]') === null) {
 					data = {
-						path: $imgLink.find('.bge-image-link-trimmed-url').val(),
-						link: $imgLink.find('.bge-image-link-trimmed-link').val(),
+						path: readLegacyValue(imgLink.querySelector('.bge-image-link-trimmed-url')),
+						link: readLegacyValue(imgLink.querySelector('.bge-image-link-trimmed-link')),
 						target:
-							$imgLink.find('.bge-image-link-trimmed-target').val() === '1'
+							readLegacyValue(imgLink.querySelector('.bge-image-link-trimmed-target')) ===
+							'1'
 								? '_blank'
 								: '',
-						caption: $imgLink.find('.bge-image-link-trimmed-caption').html(),
-						alt: $imgLink.find('.bge-image-link-trimmed-caption').text(),
+						caption: imgLink.querySelector('.bge-image-link-trimmed-caption')?.innerHTML,
+						alt: Array.from(
+							imgLink.querySelectorAll('.bge-image-link-trimmed-caption'),
+							(element) => element.textContent ?? '',
+						).join(''),
 					};
+				} else {
+					data = BurgerType.contentExport(imgLink);
 				}
 				return data;
 			};
 			// trimmed-image-link3
-			if ($targetContent.hasClass('SquareImageLink2')) {
-				$targetContent.removeClass('SquareImageLink2');
+			if (legacy.some((element) => element.classList.contains('SquareImageLink2'))) {
+				for (const element of legacy) element.classList.remove('SquareImageLink2');
 				const block = new BurgerBlock('trimmed-image-link2');
 				block.importTypes((i) =>
 					convertTrimmedImageLink(
 						i,
-						$this.find('.bg-editor-type, .cb-editor-type, [data-bge-type]').get(i)!,
+						source.querySelectorAll<HTMLElement>(
+							'.bg-editor-type, .cb-editor-type, [data-bge-type]',
+						)[i]!,
 					),
 				);
-				block.importOptions(BurgerBlock.extractOptions($targetContent.get(0)!));
-				block.importCustomClassList(
-					BurgerBlock.extractCustomClass($targetContent.get(0)!),
-				);
-				block.importGridInfo(BurgerBlock.extractGridRatio($targetContent.get(0)!));
-				$this.after(block.node);
-				$this.remove();
+				block.importOptions(BurgerBlock.extractOptions(legacy[0]!));
+				block.importCustomClassList(BurgerBlock.extractCustomClass(legacy[0]!));
+				block.importGridInfo(BurgerBlock.extractGridRatio(legacy[0]!));
+				source.after(block.node);
+				source.remove();
 			}
 			// trimmed-image-link3
-			if ($targetContent.hasClass('SquareImageLink3')) {
-				$targetContent.removeClass('SquareImageLink3');
+			if (legacy.some((element) => element.classList.contains('SquareImageLink3'))) {
+				for (const element of legacy) element.classList.remove('SquareImageLink3');
 				const block = new BurgerBlock('trimmed-image-link3');
 				block.importTypes((i) =>
 					convertTrimmedImageLink(
 						i,
-						$this.find('.bg-editor-type, .cb-editor-type, [data-bge-type]').get(i)!,
+						source.querySelectorAll<HTMLElement>(
+							'.bg-editor-type, .cb-editor-type, [data-bge-type]',
+						)[i]!,
 					),
 				);
-				block.importOptions(BurgerBlock.extractOptions($targetContent.get(0)!));
-				block.importCustomClassList(
-					BurgerBlock.extractCustomClass($targetContent.get(0)!),
-				);
-				block.importGridInfo(BurgerBlock.extractGridRatio($targetContent.get(0)!));
-				$this.after(block.node);
-				$this.remove();
+				block.importOptions(BurgerBlock.extractOptions(legacy[0]!));
+				block.importCustomClassList(BurgerBlock.extractCustomClass(legacy[0]!));
+				block.importGridInfo(BurgerBlock.extractGridRatio(legacy[0]!));
+				source.after(block.node);
+				source.remove();
 			}
 			// image
 			const convertImage = (_: number, el: HTMLElement) => {
-				const $img = $(el);
+				const img = el;
 				let data: BgE.IBurgerTypeContentData;
-				if ($img.find('[data-bge]').length > 0) {
-					data = BurgerType.contentExport($img.get(0)!);
-				} else if ($targetContent.hasClass('cb-editor-type')) {
+				if (img.querySelector('[data-bge]') !== null) {
+					data = BurgerType.contentExport(img);
+				} else if (
+					legacy.some((element) => element.classList.contains('cb-editor-type'))
+				) {
 					data = {
-						path: Migrator.convertCbePath($img.find('.cbe-image-url').val()),
-						popup: $img.find('.cbe-image-popup').val() === '1',
-						caption: $img.find('.cbe-image-caption').html(),
-						alt: $img.find('.cbe-image-caption').text(),
+						path: Migrator.convertCbePath(
+							readLegacyValue(img.querySelector('.cbe-image-url')),
+						),
+						popup: readLegacyValue(img.querySelector('.cbe-image-popup')) === '1',
+						caption: img.querySelector('.cbe-image-caption')?.innerHTML,
+						alt: Array.from(
+							img.querySelectorAll('.cbe-image-caption'),
+							(element) => element.textContent ?? '',
+						).join(''),
 					};
 				} else {
 					data = {
-						path: $img.find('.bge-image-url').val(),
-						popup: $img.find('.bge-image-popup').val() === '1',
-						caption: $img.find('.bge-image-caption').html(),
-						alt: $img.find('.bge-image-caption').text(),
+						path: readLegacyValue(img.querySelector('.bge-image-url')),
+						popup: readLegacyValue(img.querySelector('.bge-image-popup')) === '1',
+						caption: img.querySelector('.bge-image-caption')?.innerHTML,
+						alt: Array.from(
+							img.querySelectorAll('.bge-image-caption'),
+							(element) => element.textContent ?? '',
+						).join(''),
 					};
 				}
 				return data;
 			};
 			// image1
-			if ($targetContent.hasClass('Image1')) {
+			if (legacy.some((element) => element.classList.contains('Image1'))) {
 				const block = new BurgerBlock('image1');
 				block.importTypes((i) =>
 					convertImage(
 						i,
-						$this.find('.bg-editor-type, .cb-editor-type, [data-bge-type]').get(i)!,
+						source.querySelectorAll<HTMLElement>(
+							'.bg-editor-type, .cb-editor-type, [data-bge-type]',
+						)[i]!,
 					),
 				);
-				block.importOptions(BurgerBlock.extractOptions($targetContent.get(0)!));
-				block.importCustomClassList(
-					BurgerBlock.extractCustomClass($targetContent.get(0)!),
-				);
-				block.importGridInfo(BurgerBlock.extractGridRatio($targetContent.get(0)!));
-				$this.after(block.node);
-				$this.remove();
+				block.importOptions(BurgerBlock.extractOptions(legacy[0]!));
+				block.importCustomClassList(BurgerBlock.extractCustomClass(legacy[0]!));
+				block.importGridInfo(BurgerBlock.extractGridRatio(legacy[0]!));
+				source.after(block.node);
+				source.remove();
 			}
 			// image2
-			if ($targetContent.hasClass('Image2')) {
+			if (legacy.some((element) => element.classList.contains('Image2'))) {
 				const block = new BurgerBlock('image2');
 				block.importTypes((i) =>
 					convertImage(
 						i,
-						$this.find('.bg-editor-type, .cb-editor-type, [data-bge-type]').get(i)!,
+						source.querySelectorAll<HTMLElement>(
+							'.bg-editor-type, .cb-editor-type, [data-bge-type]',
+						)[i]!,
 					),
 				);
-				block.importOptions(BurgerBlock.extractOptions($targetContent.get(0)!));
-				block.importCustomClassList(
-					BurgerBlock.extractCustomClass($targetContent.get(0)!),
-				);
-				block.importGridInfo(BurgerBlock.extractGridRatio($targetContent.get(0)!));
-				$this.after(block.node);
-				$this.remove();
+				block.importOptions(BurgerBlock.extractOptions(legacy[0]!));
+				block.importCustomClassList(BurgerBlock.extractCustomClass(legacy[0]!));
+				block.importGridInfo(BurgerBlock.extractGridRatio(legacy[0]!));
+				source.after(block.node);
+				source.remove();
 			}
 			// image3
-			if ($targetContent.hasClass('Image3')) {
+			if (legacy.some((element) => element.classList.contains('Image3'))) {
 				const block = new BurgerBlock('image3');
 				block.importTypes((i) =>
 					convertImage(
 						i,
-						$this.find('.bg-editor-type, .cb-editor-type, [data-bge-type]').get(i)!,
+						source.querySelectorAll<HTMLElement>(
+							'.bg-editor-type, .cb-editor-type, [data-bge-type]',
+						)[i]!,
 					),
 				);
-				block.importOptions(BurgerBlock.extractOptions($targetContent.get(0)!));
-				block.importCustomClassList(
-					BurgerBlock.extractCustomClass($targetContent.get(0)!),
-				);
-				block.importGridInfo(BurgerBlock.extractGridRatio($targetContent.get(0)!));
-				$this.after(block.node);
-				$this.remove();
+				block.importOptions(BurgerBlock.extractOptions(legacy[0]!));
+				block.importCustomClassList(BurgerBlock.extractCustomClass(legacy[0]!));
+				block.importGridInfo(BurgerBlock.extractGridRatio(legacy[0]!));
+				source.after(block.node);
+				source.remove();
 			}
 			// image4
-			if ($targetContent.hasClass('Image4')) {
+			if (legacy.some((element) => element.classList.contains('Image4'))) {
 				const block = new BurgerBlock('image4');
 				block.importTypes((i) =>
 					convertImage(
 						i,
-						$this.find('.bg-editor-type, .cb-editor-type, [data-bge-type]').get(i)!,
+						source.querySelectorAll<HTMLElement>(
+							'.bg-editor-type, .cb-editor-type, [data-bge-type]',
+						)[i]!,
 					),
 				);
-				block.importOptions(BurgerBlock.extractOptions($targetContent.get(0)!));
-				block.importCustomClassList(
-					BurgerBlock.extractCustomClass($targetContent.get(0)!),
-				);
-				block.importGridInfo(BurgerBlock.extractGridRatio($targetContent.get(0)!));
-				$this.after(block.node);
-				$this.remove();
+				block.importOptions(BurgerBlock.extractOptions(legacy[0]!));
+				block.importCustomClassList(BurgerBlock.extractCustomClass(legacy[0]!));
+				block.importGridInfo(BurgerBlock.extractGridRatio(legacy[0]!));
+				source.after(block.node);
+				source.remove();
 			}
 			// image5
-			if ($targetContent.hasClass('Image5')) {
+			if (legacy.some((element) => element.classList.contains('Image5'))) {
 				const block = new BurgerBlock('image5');
 				block.importTypes((i) =>
 					convertImage(
 						i,
-						$this.find('.bg-editor-type, .cb-editor-type, [data-bge-type]').get(i)!,
+						source.querySelectorAll<HTMLElement>(
+							'.bg-editor-type, .cb-editor-type, [data-bge-type]',
+						)[i]!,
 					),
 				);
-				block.importOptions(BurgerBlock.extractOptions($targetContent.get(0)!));
-				block.importCustomClassList(
-					BurgerBlock.extractCustomClass($targetContent.get(0)!),
-				);
-				block.importGridInfo(BurgerBlock.extractGridRatio($targetContent.get(0)!));
-				$this.after(block.node);
-				$this.remove();
+				block.importOptions(BurgerBlock.extractOptions(legacy[0]!));
+				block.importCustomClassList(BurgerBlock.extractCustomClass(legacy[0]!));
+				block.importGridInfo(BurgerBlock.extractGridRatio(legacy[0]!));
+				source.after(block.node);
+				source.remove();
 			}
 			// image-link
 			const convertTrimmedImage = (_: number, el: HTMLElement) => {
-				const $imgLink = $(el);
+				const imgLink = el;
 				let data: BgE.IBurgerTypeContentData;
-				if ($imgLink.find('[data-bge]').length > 0) {
-					data = BurgerType.contentExport($imgLink.get(0)!);
-				} else {
+				if (imgLink.querySelector('[data-bge]') === null) {
 					data = {
-						path: $imgLink.find('.bge-image-trimmed-url').val(),
-						link: $imgLink.find('.bge-image-trimmed-link-link').val(),
+						path: readLegacyValue(imgLink.querySelector('.bge-image-trimmed-url')),
+						link: readLegacyValue(imgLink.querySelector('.bge-image-trimmed-link-link')),
 						target:
-							$imgLink.find('.bge-image-trimmed-link-target').val() === '1'
+							readLegacyValue(imgLink.querySelector('.bge-image-trimmed-link-target')) ===
+							'1'
 								? '_blank'
 								: '',
-						caption: $imgLink.find('.bge-image-trimmed-caption').html(),
-						alt: $imgLink.find('.bge-image-trimmed-caption').text(),
+						caption: imgLink.querySelector('.bge-image-trimmed-caption')?.innerHTML,
+						alt: Array.from(
+							imgLink.querySelectorAll('.bge-image-trimmed-caption'),
+							(element) => element.textContent ?? '',
+						).join(''),
 					};
+				} else {
+					data = BurgerType.contentExport(imgLink);
 				}
 				return data;
 			};
 			// trimmed-image2
-			if ($targetContent.hasClass('SquareImage2')) {
-				$targetContent.removeClass('SquareImage2');
+			if (legacy.some((element) => element.classList.contains('SquareImage2'))) {
+				for (const element of legacy) element.classList.remove('SquareImage2');
 				const block = new BurgerBlock('trimmed-image2');
 				block.importTypes((i) =>
 					convertTrimmedImage(
 						i,
-						$this.find('.bg-editor-type, .cb-editor-type, [data-bge-type]').get(i)!,
+						source.querySelectorAll<HTMLElement>(
+							'.bg-editor-type, .cb-editor-type, [data-bge-type]',
+						)[i]!,
 					),
 				);
-				block.importOptions(BurgerBlock.extractOptions($targetContent.get(0)!));
-				block.importCustomClassList(
-					BurgerBlock.extractCustomClass($targetContent.get(0)!),
-				);
-				block.importGridInfo(BurgerBlock.extractGridRatio($targetContent.get(0)!));
-				$this.after(block.node);
-				$this.remove();
+				block.importOptions(BurgerBlock.extractOptions(legacy[0]!));
+				block.importCustomClassList(BurgerBlock.extractCustomClass(legacy[0]!));
+				block.importGridInfo(BurgerBlock.extractGridRatio(legacy[0]!));
+				source.after(block.node);
+				source.remove();
 			}
 			// trimmed-image3
-			if ($targetContent.hasClass('SquareImage3')) {
-				$targetContent.removeClass('SquareImage3');
+			if (legacy.some((element) => element.classList.contains('SquareImage3'))) {
+				for (const element of legacy) element.classList.remove('SquareImage3');
 				const block = new BurgerBlock('trimmed-image3');
 				block.importTypes((i) =>
 					convertTrimmedImage(
 						i,
-						$this.find('.bg-editor-type, .cb-editor-type, [data-bge-type]').get(i)!,
+						source.querySelectorAll<HTMLElement>(
+							'.bg-editor-type, .cb-editor-type, [data-bge-type]',
+						)[i]!,
 					),
 				);
-				block.importOptions(BurgerBlock.extractOptions($targetContent.get(0)!));
-				block.importCustomClassList(
-					BurgerBlock.extractCustomClass($targetContent.get(0)!),
-				);
-				block.importGridInfo(BurgerBlock.extractGridRatio($targetContent.get(0)!));
-				$this.after(block.node);
-				$this.remove();
+				block.importOptions(BurgerBlock.extractOptions(legacy[0]!));
+				block.importCustomClassList(BurgerBlock.extractCustomClass(legacy[0]!));
+				block.importGridInfo(BurgerBlock.extractGridRatio(legacy[0]!));
+				source.after(block.node);
+				source.remove();
 			}
 			// table
-			if ($targetContent.hasClass('Table')) {
+			if (legacy.some((element) => element.classList.contains('Table'))) {
 				const block = new BurgerBlock('table');
 				let data: BgE.IBurgerTypeContentData;
-				if ($targetContent.find('[data-bge]').length > 0) {
-					data = BurgerType.contentExport($this.get(0)!);
+				if (legacy.some((element) => element.querySelector('[data-bge]') !== null)) {
+					data = BurgerType.contentExport(source);
 				} else {
 					data = {};
-					const table = $this.find('.bge-table-full, .cbe-table-full').val() as string;
-					const $table = $(table);
-					$table.find('tr').each((i, el) => {
-						const $tr = $(el);
-						data[`th-${i}`] = $tr.find('th').html();
-						data[`td-${i}`] = $tr.find('td').html();
-					});
+					const table = readLegacyValue(
+						source.querySelector('.bge-table-full, .cbe-table-full'),
+					) as string;
+					const template = document.createElement('template');
+					template.innerHTML = table || '';
+					for (const [i, row] of [...template.content.querySelectorAll('tr')].entries()) {
+						data[`th-${i}`] = row.querySelector('th')?.innerHTML;
+						data[`td-${i}`] = row.querySelector('td')?.innerHTML;
+					}
 				}
 				void block.types[0]?.import(data);
-				block.importOptions(BurgerBlock.extractOptions($targetContent.get(0)!));
-				block.importCustomClassList(
-					BurgerBlock.extractCustomClass($targetContent.get(0)!),
-				);
-				block.importGridInfo(BurgerBlock.extractGridRatio($targetContent.get(0)!));
-				$this.after(block.node);
-				$this.remove();
+				block.importOptions(BurgerBlock.extractOptions(legacy[0]!));
+				block.importCustomClassList(BurgerBlock.extractCustomClass(legacy[0]!));
+				block.importGridInfo(BurgerBlock.extractGridRatio(legacy[0]!));
+				source.after(block.node);
+				source.remove();
 			}
 			// text-float-image
 			const convertTextFloatImage = (el: HTMLElement) => {
-				const $txtImg = $(el);
+				const txtImg = el;
 				let data: BgE.IBurgerTypeContentData;
 				const version =
-					$txtImg.find('[data-type-version]').attr('data-type-version') || '';
+					txtImg.querySelector<HTMLElement>('[data-type-version]')?.dataset.typeVersion ||
+					'';
 				if (
-					$txtImg.find('[data-bge]').length > 0 &&
+					txtImg.querySelector('[data-bge]') !== null &&
 					BgE.versionCheck.gte(version, '2.0.0')
 				) {
-					data = BurgerType.contentExport($txtImg.get(0)!);
-				} else if ($targetContent.hasClass('cb-editor-block-container')) {
+					data = BurgerType.contentExport(txtImg);
+				} else if (
+					legacy.some((element) =>
+						element.classList.contains('cb-editor-block-container'),
+					)
+				) {
 					data = {
-						path: Migrator.convertCbePath($txtImg.find('.cbe-image-url').val()),
-						popup: $txtImg.find('.cbe-image-popup').val() === '1',
-						caption: $txtImg.find('.cbe-image-caption').html(),
-						alt: $txtImg.find('.cbe-image-caption').text(),
-						ckeditor: $txtImg.find('.TypeCKEditor .cbe-ckeditor').html(),
+						path: Migrator.convertCbePath(
+							readLegacyValue(txtImg.querySelector('.cbe-image-url')),
+						),
+						popup: readLegacyValue(txtImg.querySelector('.cbe-image-popup')) === '1',
+						caption: txtImg.querySelector('.cbe-image-caption')?.innerHTML,
+						alt: Array.from(
+							txtImg.querySelectorAll('.cbe-image-caption'),
+							(element) => element.textContent ?? '',
+						).join(''),
+						ckeditor: txtImg.querySelector('.TypeCKEditor .cbe-ckeditor')?.innerHTML,
 					};
 				} else {
 					data = {
-						path: $txtImg.find('.bge-image-url').val(),
-						popup: $txtImg.find('.bge-image-popup').val() === '1',
-						caption: $txtImg.find('.bge-image-caption').html(),
-						alt: $txtImg.find('.bge-image-caption').text(),
-						ckeditor: $txtImg.find('.TypeCKEditor .bge-ckeditor').html(),
+						path: readLegacyValue(txtImg.querySelector('.bge-image-url')),
+						popup: readLegacyValue(txtImg.querySelector('.bge-image-popup')) === '1',
+						caption: txtImg.querySelector('.bge-image-caption')?.innerHTML,
+						alt: Array.from(
+							txtImg.querySelectorAll('.bge-image-caption'),
+							(element) => element.textContent ?? '',
+						).join(''),
+						ckeditor: txtImg.querySelector('.TypeCKEditor .bge-ckeditor')?.innerHTML,
 					};
 				}
 				return data;
 			};
 			// text-float-image1
-			if ($targetContent.hasClass('TextFloatImage1')) {
+			if (legacy.some((element) => element.classList.contains('TextFloatImage1'))) {
 				const block = new BurgerBlock('text-float-image1');
-				const { path, popup, caption, alt, ckeditor } = convertTextFloatImage(
-					$this.get(0)!,
-				);
+				const { path, popup, caption, alt, ckeditor } = convertTextFloatImage(source);
 				void block.types[0]?.import({ path, popup, caption, alt });
 				void block.types[1]?.import({ ckeditor });
-				block.importOptions(BurgerBlock.extractOptions($targetContent.get(0)!));
-				block.importCustomClassList(
-					BurgerBlock.extractCustomClass($targetContent.get(0)!),
-				);
-				block.importGridInfo(BurgerBlock.extractGridRatio($targetContent.get(0)!));
-				$this.after(block.node);
-				$this.remove();
+				block.importOptions(BurgerBlock.extractOptions(legacy[0]!));
+				block.importCustomClassList(BurgerBlock.extractCustomClass(legacy[0]!));
+				block.importGridInfo(BurgerBlock.extractGridRatio(legacy[0]!));
+				source.after(block.node);
+				source.remove();
 			}
 			// text-float-image2
-			if ($targetContent.hasClass('TextFloatImage2')) {
+			if (legacy.some((element) => element.classList.contains('TextFloatImage2'))) {
 				const block = new BurgerBlock('text-float-image2');
-				const { path, popup, caption, alt, ckeditor } = convertTextFloatImage(
-					$this.get(0)!,
-				);
+				const { path, popup, caption, alt, ckeditor } = convertTextFloatImage(source);
 				void block.types[0]?.import({ path, popup, caption, alt });
 				void block.types[1]?.import({ ckeditor });
-				block.importOptions(BurgerBlock.extractOptions($targetContent.get(0)!));
-				block.importCustomClassList(
-					BurgerBlock.extractCustomClass($targetContent.get(0)!),
-				);
-				block.importGridInfo(BurgerBlock.extractGridRatio($targetContent.get(0)!));
-				$this.after(block.node);
-				$this.remove();
+				block.importOptions(BurgerBlock.extractOptions(legacy[0]!));
+				block.importCustomClassList(BurgerBlock.extractCustomClass(legacy[0]!));
+				block.importGridInfo(BurgerBlock.extractGridRatio(legacy[0]!));
+				source.after(block.node);
+				source.remove();
 			}
 			// text-image
 			const convertTextImage = (el: HTMLElement) => {
-				const $txtImg = $(el);
+				const txtImg = el;
 				let data: BgE.IBurgerTypeContentData;
 				const version =
-					$txtImg.find('[data-type-version]').attr('data-type-version') || '';
+					txtImg.querySelector<HTMLElement>('[data-type-version]')?.dataset.typeVersion ||
+					'';
 				if (
-					$txtImg.find('[data-bge]').length > 0 &&
+					txtImg.querySelector('[data-bge]') !== null &&
 					BgE.versionCheck.gte(version, '2.0.0')
 				) {
-					data = BurgerType.contentExport($txtImg.get(0)!);
-				} else if ($targetContent.hasClass('cb-editor-block-container')) {
+					data = BurgerType.contentExport(txtImg);
+				} else if (
+					legacy.some((element) =>
+						element.classList.contains('cb-editor-block-container'),
+					)
+				) {
 					data = {
-						path: Migrator.convertCbePath($txtImg.find('.cbe-image-url').val()),
-						popup: $txtImg.find('.cbe-image-popup').val() === '1',
-						caption: $txtImg.find('.cbe-image-caption').html(),
-						alt: $txtImg.find('.cbe-image-caption').text(),
-						ckeditor: $txtImg.find('.TypeCKEditor .cbe-ckeditor').html(),
+						path: Migrator.convertCbePath(
+							readLegacyValue(txtImg.querySelector('.cbe-image-url')),
+						),
+						popup: readLegacyValue(txtImg.querySelector('.cbe-image-popup')) === '1',
+						caption: txtImg.querySelector('.cbe-image-caption')?.innerHTML,
+						alt: Array.from(
+							txtImg.querySelectorAll('.cbe-image-caption'),
+							(element) => element.textContent ?? '',
+						).join(''),
+						ckeditor: txtImg.querySelector('.TypeCKEditor .cbe-ckeditor')?.innerHTML,
 					};
 				} else {
 					data = {
-						path: $txtImg.find('.bge-image-url').val(),
-						popup: $txtImg.find('.bge-image-popup').val() === '1',
-						caption: $txtImg.find('.bge-image-caption').html(),
-						alt: $txtImg.find('.bge-image-caption').text(),
-						ckeditor: $txtImg.find('.TypeCKEditor .bge-ckeditor').html(),
+						path: readLegacyValue(txtImg.querySelector('.bge-image-url')),
+						popup: readLegacyValue(txtImg.querySelector('.bge-image-popup')) === '1',
+						caption: txtImg.querySelector('.bge-image-caption')?.innerHTML,
+						alt: Array.from(
+							txtImg.querySelectorAll('.bge-image-caption'),
+							(element) => element.textContent ?? '',
+						).join(''),
+						ckeditor: txtImg.querySelector('.TypeCKEditor .bge-ckeditor')?.innerHTML,
 					};
 				}
 				return data;
 			};
 			// text-image1
-			if ($targetContent.hasClass('TextImage1')) {
+			if (legacy.some((element) => element.classList.contains('TextImage1'))) {
 				const block = new BurgerBlock('text-image1');
-				const { path, popup, caption, alt, ckeditor } = convertTextImage($this.get(0)!);
+				const { path, popup, caption, alt, ckeditor } = convertTextImage(source);
 				void block.types[0]?.import({ ckeditor });
 				void block.types[1]?.import({ path, popup, caption, alt });
-				block.importOptions(BurgerBlock.extractOptions($targetContent.get(0)!));
-				block.importCustomClassList(
-					BurgerBlock.extractCustomClass($targetContent.get(0)!),
-				);
-				block.importGridInfo(BurgerBlock.extractGridRatio($targetContent.get(0)!));
-				$this.after(block.node);
-				$this.remove();
+				block.importOptions(BurgerBlock.extractOptions(legacy[0]!));
+				block.importCustomClassList(BurgerBlock.extractCustomClass(legacy[0]!));
+				block.importGridInfo(BurgerBlock.extractGridRatio(legacy[0]!));
+				source.after(block.node);
+				source.remove();
 			}
 			// text-image2
-			if ($targetContent.hasClass('TextImage2')) {
+			if (legacy.some((element) => element.classList.contains('TextImage2'))) {
 				const block = new BurgerBlock('text-image2');
-				const { path, popup, caption, alt, ckeditor } = convertTextImage($this.get(0)!);
+				const { path, popup, caption, alt, ckeditor } = convertTextImage(source);
 				void block.types[0]?.import({ path, popup, caption, alt });
 				void block.types[1]?.import({ ckeditor });
-				block.importOptions(BurgerBlock.extractOptions($targetContent.get(0)!));
-				block.importCustomClassList(
-					BurgerBlock.extractCustomClass($targetContent.get(0)!),
-				);
-				block.importGridInfo(BurgerBlock.extractGridRatio($targetContent.get(0)!));
-				$this.after(block.node);
-				$this.remove();
+				block.importOptions(BurgerBlock.extractOptions(legacy[0]!));
+				block.importCustomClassList(BurgerBlock.extractCustomClass(legacy[0]!));
+				block.importGridInfo(BurgerBlock.extractGridRatio(legacy[0]!));
+				source.after(block.node);
+				source.remove();
 			}
 			// text-image2
-			if ($targetContent.hasClass('TextImage2')) {
+			if (legacy.some((element) => element.classList.contains('TextImage2'))) {
 				const block = new BurgerBlock('text-image2');
-				const { path, popup, caption, alt, ckeditor } = convertTextImage($this.get(0)!);
+				const { path, popup, caption, alt, ckeditor } = convertTextImage(source);
 				void block.types[0]?.import({ path, popup, caption, alt });
 				void block.types[1]?.import({ ckeditor });
-				block.importOptions(BurgerBlock.extractOptions($targetContent.get(0)!));
-				block.importCustomClassList(
-					BurgerBlock.extractCustomClass($targetContent.get(0)!),
-				);
-				block.importGridInfo(BurgerBlock.extractGridRatio($targetContent.get(0)!));
-				$this.after(block.node);
-				$this.remove();
+				block.importOptions(BurgerBlock.extractOptions(legacy[0]!));
+				block.importCustomClassList(BurgerBlock.extractCustomClass(legacy[0]!));
+				block.importGridInfo(BurgerBlock.extractGridRatio(legacy[0]!));
+				source.after(block.node);
+				source.remove();
 			}
 			// image-text2
-			if ($targetContent.hasClass('Image2Text2')) {
+			if (legacy.some((element) => element.classList.contains('Image2Text2'))) {
 				const block = new BurgerBlock('image-text2');
 				block.importTypes((i) =>
 					convertTextImage(
-						$this.find('.bg-editor-type, .cb-editor-type, [data-bge-type]').get(i)!,
+						source.querySelectorAll<HTMLElement>(
+							'.bg-editor-type, .cb-editor-type, [data-bge-type]',
+						)[i]!,
 					),
 				);
-				block.importOptions(BurgerBlock.extractOptions($targetContent.get(0)!));
-				block.importCustomClassList(
-					BurgerBlock.extractCustomClass($targetContent.get(0)!),
-				);
-				block.importGridInfo(BurgerBlock.extractGridRatio($targetContent.get(0)!));
-				$this.after(block.node);
-				$this.remove();
+				block.importOptions(BurgerBlock.extractOptions(legacy[0]!));
+				block.importCustomClassList(BurgerBlock.extractCustomClass(legacy[0]!));
+				block.importGridInfo(BurgerBlock.extractGridRatio(legacy[0]!));
+				source.after(block.node);
+				source.remove();
 			}
 			// image-text3
-			if ($targetContent.hasClass('Image3Text3')) {
+			if (legacy.some((element) => element.classList.contains('Image3Text3'))) {
 				const block = new BurgerBlock('image-text3');
 				block.importTypes((i) =>
 					convertTextImage(
-						$this.find('.bg-editor-type, .cb-editor-type, [data-bge-type]').get(i)!,
+						source.querySelectorAll<HTMLElement>(
+							'.bg-editor-type, .cb-editor-type, [data-bge-type]',
+						)[i]!,
 					),
 				);
-				block.importOptions(BurgerBlock.extractOptions($targetContent.get(0)!));
-				block.importCustomClassList(
-					BurgerBlock.extractCustomClass($targetContent.get(0)!),
-				);
-				block.importGridInfo(BurgerBlock.extractGridRatio($targetContent.get(0)!));
-				$this.after(block.node);
-				$this.remove();
+				block.importOptions(BurgerBlock.extractOptions(legacy[0]!));
+				block.importCustomClassList(BurgerBlock.extractCustomClass(legacy[0]!));
+				block.importGridInfo(BurgerBlock.extractGridRatio(legacy[0]!));
+				source.after(block.node);
+				source.remove();
 			}
 			// text-image
 			const convertTextImageLink = (el: HTMLElement) => {
-				const $txtImg = $(el);
+				const txtImg = el;
 				let data: BgE.IBurgerTypeContentData;
 				const version =
-					$txtImg.find('[data-type-version]').attr('data-type-version') || '';
+					txtImg.querySelector<HTMLElement>('[data-type-version]')?.dataset.typeVersion ||
+					'';
 				if (
-					$txtImg.find('[data-bge]').length > 0 &&
+					txtImg.querySelector('[data-bge]') !== null &&
 					BgE.versionCheck.gte(version, '2.0.0')
 				) {
-					data = BurgerType.contentExport($txtImg.get(0)!);
+					data = BurgerType.contentExport(txtImg);
 				} else {
 					data = {
-						path: $txtImg.find('.bge-image-link-url').val(),
-						link: $txtImg.find('.bge-image-link-link').val(),
-						caption: $txtImg.find('.bge-image-link-caption').html(),
-						alt: $txtImg.find('.bge-image-link-caption').text(),
-						ckeditor: $txtImg.find('.TypeCKEditor .bge-ckeditor').html(),
+						path: readLegacyValue(txtImg.querySelector('.bge-image-link-url')),
+						link: readLegacyValue(txtImg.querySelector('.bge-image-link-link')),
+						caption: txtImg.querySelector('.bge-image-link-caption')?.innerHTML,
+						alt: Array.from(
+							txtImg.querySelectorAll('.bge-image-link-caption'),
+							(element) => element.textContent ?? '',
+						).join(''),
+						ckeditor: txtImg.querySelector('.TypeCKEditor .bge-ckeditor')?.innerHTML,
 					};
 				}
 				return data;
 			};
 			// image-text2
-			if ($targetContent.hasClass('ImageLink2Text2')) {
+			if (legacy.some((element) => element.classList.contains('ImageLink2Text2'))) {
 				const block = new BurgerBlock('image-link-text2');
 				block.importTypes((i) =>
 					convertTextImageLink(
-						$this.find('.bg-editor-type, .cb-editor-type, [data-bge-type]').get(i)!,
+						source.querySelectorAll<HTMLElement>(
+							'.bg-editor-type, .cb-editor-type, [data-bge-type]',
+						)[i]!,
 					),
 				);
-				block.importOptions(BurgerBlock.extractOptions($targetContent.get(0)!));
-				block.importCustomClassList(
-					BurgerBlock.extractCustomClass($targetContent.get(0)!),
-				);
-				block.importGridInfo(BurgerBlock.extractGridRatio($targetContent.get(0)!));
-				$this.after(block.node);
-				$this.remove();
+				block.importOptions(BurgerBlock.extractOptions(legacy[0]!));
+				block.importCustomClassList(BurgerBlock.extractCustomClass(legacy[0]!));
+				block.importGridInfo(BurgerBlock.extractGridRatio(legacy[0]!));
+				source.after(block.node);
+				source.remove();
 			}
 			// image-text3
-			if ($targetContent.hasClass('ImageLink3Text3')) {
+			if (legacy.some((element) => element.classList.contains('ImageLink3Text3'))) {
 				const block = new BurgerBlock('image-link-text3');
 				block.importTypes((i) =>
 					convertTextImageLink(
-						$this.find('.bg-editor-type, .cb-editor-type, [data-bge-type]').get(i)!,
+						source.querySelectorAll<HTMLElement>(
+							'.bg-editor-type, .cb-editor-type, [data-bge-type]',
+						)[i]!,
 					),
 				);
-				block.importOptions(BurgerBlock.extractOptions($targetContent.get(0)!));
-				block.importCustomClassList(
-					BurgerBlock.extractCustomClass($targetContent.get(0)!),
-				);
-				block.importGridInfo(BurgerBlock.extractGridRatio($targetContent.get(0)!));
-				$this.after(block.node);
-				$this.remove();
+				block.importOptions(BurgerBlock.extractOptions(legacy[0]!));
+				block.importCustomClassList(BurgerBlock.extractCustomClass(legacy[0]!));
+				block.importGridInfo(BurgerBlock.extractGridRatio(legacy[0]!));
+				source.after(block.node);
+				source.remove();
 			}
 			// title
-			if ($targetContent.hasClass('Title')) {
+			if (legacy.some((element) => element.classList.contains('Title'))) {
 				// BgE/CbE共通
 				const block = new BurgerBlock('title');
-				void block.types[0]?.import({ 'title-h2': $this.find('h2').html() });
-				block.importOptions(BurgerBlock.extractOptions($targetContent.get(0)!));
-				block.importCustomClassList(
-					BurgerBlock.extractCustomClass($targetContent.get(0)!),
-				);
-				block.importGridInfo(BurgerBlock.extractGridRatio($targetContent.get(0)!));
-				$this.after(block.node);
-				$this.remove();
+				void block.types[0]?.import({
+					'title-h2': source.querySelector('h2')?.innerHTML,
+				});
+				block.importOptions(BurgerBlock.extractOptions(legacy[0]!));
+				block.importCustomClassList(BurgerBlock.extractCustomClass(legacy[0]!));
+				block.importGridInfo(BurgerBlock.extractGridRatio(legacy[0]!));
+				source.after(block.node);
+				source.remove();
 			}
 			// title2
-			if ($targetContent.hasClass('Title2')) {
+			if (legacy.some((element) => element.classList.contains('Title2'))) {
 				// CbEにはない
 				const block = new BurgerBlock('title2');
-				void block.types[0]?.import({ 'title-h3': $this.find('h3').html() });
-				block.importOptions(BurgerBlock.extractOptions($targetContent.get(0)!));
-				block.importCustomClassList(
-					BurgerBlock.extractCustomClass($targetContent.get(0)!),
-				);
-				block.importGridInfo(BurgerBlock.extractGridRatio($targetContent.get(0)!));
-				$this.after(block.node);
-				$this.remove();
+				void block.types[0]?.import({
+					'title-h3': source.querySelector('h3')?.innerHTML,
+				});
+				block.importOptions(BurgerBlock.extractOptions(legacy[0]!));
+				block.importCustomClassList(BurgerBlock.extractCustomClass(legacy[0]!));
+				block.importGridInfo(BurgerBlock.extractGridRatio(legacy[0]!));
+				source.after(block.node);
+				source.remove();
 			}
 			// wysiwyg
-			if ($targetContent.hasClass('Wysiwyg')) {
-				let ckeditor: string;
-				if ($targetContent.hasClass('cb-editor-block-container')) {
-					ckeditor = $this.find('.TypeCKEditor .cbe-ckeditor').html();
+			if (legacy.some((element) => element.classList.contains('Wysiwyg'))) {
+				let ckeditor: string | undefined;
+				if (
+					legacy.some((element) =>
+						element.classList.contains('cb-editor-block-container'),
+					)
+				) {
+					ckeditor = source.querySelector('.TypeCKEditor .cbe-ckeditor')?.innerHTML;
 				} else {
-					ckeditor = $this.find('.TypeCKEditor .bge-ckeditor').html();
+					ckeditor = source.querySelector('.TypeCKEditor .bge-ckeditor')?.innerHTML;
 				}
 				const block = new BurgerBlock('wysiwyg');
 				void block.types[0]?.import({ ckeditor });
-				block.importOptions(BurgerBlock.extractOptions($targetContent.get(0)!));
-				block.importCustomClassList(
-					BurgerBlock.extractCustomClass($targetContent.get(0)!),
-				);
-				block.importGridInfo(BurgerBlock.extractGridRatio($targetContent.get(0)!));
-				$this.after(block.node);
-				$this.remove();
+				block.importOptions(BurgerBlock.extractOptions(legacy[0]!));
+				block.importCustomClassList(BurgerBlock.extractCustomClass(legacy[0]!));
+				block.importGridInfo(BurgerBlock.extractGridRatio(legacy[0]!));
+				source.after(block.node);
+				source.remove();
 			}
 			// wysiwyg2
-			if ($targetContent.hasClass('Wysiwyg2')) {
-				let wysiwygL: string;
-				let wysiwygR: string;
-				if ($targetContent.hasClass('cb-editor-block-container')) {
-					wysiwygL = $this.find('.TypeCKEditor .cbe-ckeditor').eq(0).html();
-					wysiwygR = $this.find('.TypeCKEditor .cbe-ckeditor').eq(1).html();
+			if (legacy.some((element) => element.classList.contains('Wysiwyg2'))) {
+				let wysiwygL: string | undefined;
+				let wysiwygR: string | undefined;
+				if (
+					legacy.some((element) =>
+						element.classList.contains('cb-editor-block-container'),
+					)
+				) {
+					wysiwygL = source.querySelectorAll<HTMLElement>(
+						'.TypeCKEditor .cbe-ckeditor',
+					)[0]?.innerHTML;
+					wysiwygR = source.querySelectorAll<HTMLElement>(
+						'.TypeCKEditor .cbe-ckeditor',
+					)[1]?.innerHTML;
 				} else {
-					wysiwygL = $this.find('.TypeCKEditor .bge-ckeditor').eq(0).html();
-					wysiwygR = $this.find('.TypeCKEditor .bge-ckeditor').eq(1).html();
+					wysiwygL = source.querySelectorAll<HTMLElement>(
+						'.TypeCKEditor .bge-ckeditor',
+					)[0]?.innerHTML;
+					wysiwygR = source.querySelectorAll<HTMLElement>(
+						'.TypeCKEditor .bge-ckeditor',
+					)[1]?.innerHTML;
 				}
 				const block = new BurgerBlock('wysiwyg2');
 				void block.types[0]?.import({ ckeditor: wysiwygL });
 				void block.types[1]?.import({ ckeditor: wysiwygR });
-				block.importOptions(BurgerBlock.extractOptions($targetContent.get(0)!));
-				block.importCustomClassList(
-					BurgerBlock.extractCustomClass($targetContent.get(0)!),
-				);
-				block.importGridInfo(BurgerBlock.extractGridRatio($targetContent.get(0)!));
-				$this.after(block.node);
-				$this.remove();
+				block.importOptions(BurgerBlock.extractOptions(legacy[0]!));
+				block.importCustomClassList(BurgerBlock.extractCustomClass(legacy[0]!));
+				block.importGridInfo(BurgerBlock.extractGridRatio(legacy[0]!));
+				source.after(block.node);
+				source.remove();
 			}
 			// youtube
-			if ($targetContent.hasClass('Youtube')) {
+			if (legacy.some((element) => element.classList.contains('Youtube'))) {
 				const block = new BurgerBlock('youtube');
 				let data: BgE.IBurgerTypeContentData;
-				const version = $this.find('[data-type-version]').attr('data-type-version') || '';
+				const version =
+					source.querySelector<HTMLElement>('[data-type-version]')?.dataset.typeVersion ||
+					'';
 				if (
-					$this.find('[data-bge]').length > 0 &&
+					source.querySelector('[data-bge]') !== null &&
 					BgE.versionCheck.gte(version, '2.0.0')
 				) {
-					data = BurgerType.contentExport($this.get(0)!);
+					data = BurgerType.contentExport(source);
 				} else {
 					const THUMB_URL = '//img.youtube.com/vi/';
 					const THUMB_FILE_NAME = '/mqdefault.jpg'; // /0.jpgでも可能
-					const url = $this.find('.bge-youtube-url, .cbe-youtube-url').val() as string;
+					const url = readLegacyValue(
+						source.querySelector('.bge-youtube-url, .cbe-youtube-url'),
+					) as string;
 					const id = Util.parseYTId(url);
 					const thumb = THUMB_URL + id + THUMB_FILE_NAME;
 					data = {
@@ -886,45 +955,56 @@ export default class Migrator {
 					};
 				}
 				void block.types[0]?.import(data);
-				block.importOptions(BurgerBlock.extractOptions($targetContent.get(0)!));
-				block.importCustomClassList(
-					BurgerBlock.extractCustomClass($targetContent.get(0)!),
-				);
-				block.importGridInfo(BurgerBlock.extractGridRatio($targetContent.get(0)!));
-				$this.after(block.node);
-				$this.remove();
+				block.importOptions(BurgerBlock.extractOptions(legacy[0]!));
+				block.importCustomClassList(BurgerBlock.extractCustomClass(legacy[0]!));
+				block.importGridInfo(BurgerBlock.extractGridRatio(legacy[0]!));
+				source.after(block.node);
+				source.remove();
 			}
 			// button
-			if ($targetContent.hasClass('Button')) {
+			if (legacy.some((element) => element.classList.contains('Button'))) {
 				const block = new BurgerBlock('button');
-				void block.types[0]?.import(BurgerType.contentExport($this.get(0)!));
-				block.importOptions(BurgerBlock.extractOptions($targetContent.get(0)!));
-				block.importCustomClassList(
-					BurgerBlock.extractCustomClass($targetContent.get(0)!),
-				);
-				block.importGridInfo(BurgerBlock.extractGridRatio($targetContent.get(0)!));
-				$this.after(block.node);
-				$this.remove();
+				void block.types[0]?.import(BurgerType.contentExport(source));
+				block.importOptions(BurgerBlock.extractOptions(legacy[0]!));
+				block.importCustomClassList(BurgerBlock.extractCustomClass(legacy[0]!));
+				block.importGridInfo(BurgerBlock.extractGridRatio(legacy[0]!));
+				source.after(block.node);
+				source.remove();
 			}
-		});
+		}
 
-		$contentArea.find('[data-bgb="unknown"]').each((_, el) => {
-			const $targetContent = $(el);
-			const ckeditor = $targetContent.find('.bge-ckeditor').html();
+		for (const unknown of containerElement.querySelectorAll<HTMLElement>(
+			'[data-bgb="unknown"]',
+		)) {
+			const ckeditor = unknown.querySelector('.bge-ckeditor')?.innerHTML;
 			const block = new BurgerBlock('wysiwyg');
 			void block.types[0]?.import({ ckeditor });
-			block.importOptions(BurgerBlock.extractOptions($targetContent.get(0)!));
-			block.importCustomClassList(BurgerBlock.extractCustomClass($targetContent.get(0)!));
-			block.importId(BurgerBlock.extractId($targetContent.get(0)!));
-			block.importGridInfo(BurgerBlock.extractGridRatio($targetContent.get(0)!));
-			$targetContent.after(block.node);
-			$targetContent.remove();
-		});
+			block.importOptions(BurgerBlock.extractOptions(unknown));
+			block.importCustomClassList(BurgerBlock.extractCustomClass(unknown));
+			block.importId(BurgerBlock.extractId(unknown));
+			block.importGridInfo(BurgerBlock.extractGridRatio(unknown));
+			unknown.after(block.node);
+			unknown.remove();
+		}
 
-		$('#ValueMigrationMessage')
-			.html(
-				'<p>アップデートに成功しました。</p><p>この変更を公開側に反映するには「保存」する必要があります。</p>',
-			)
-			.addClass('bge-vmm--success');
+		const message = document.getElementById('ValueMigrationMessage');
+		if (message) {
+			message.innerHTML =
+				'<p>アップデートに成功しました。</p><p>この変更を公開側に反映するには「保存」する必要があります。</p>';
+			message.classList.add('bge-vmm--success');
+		}
 	}
+}
+
+/**
+ * 値を持たない要素や古い複数選択の値も扱う。
+ * @param element
+ */
+function readLegacyValue(element: Element | null): string | string[] | undefined {
+	if (element?.tagName === 'SELECT' && (element as HTMLSelectElement).multiple) {
+		return [...(element as HTMLSelectElement).selectedOptions].map(
+			(option) => option.value,
+		);
+	}
+	return (element as HTMLInputElement | null)?.value;
 }

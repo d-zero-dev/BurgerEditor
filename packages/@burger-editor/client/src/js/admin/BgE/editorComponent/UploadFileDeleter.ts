@@ -1,7 +1,5 @@
 import type TypeEditorDialog from '../editorDialog/TypeEditorDialog.js';
 
-import semver from 'semver';
-
 import * as BgE from '../../BgE.js';
 
 import EditorComponent from './EditorComponent.js';
@@ -28,7 +26,10 @@ export default class UploadFileDeleter extends EditorComponent {
 	 */
 	constructor(el: HTMLElement, editorDialog: TypeEditorDialog) {
 		super(el, editorDialog);
-		this.$el.on('click', this.#deletes.bind(this));
+		this.node.addEventListener('click', (event) => {
+			event.preventDefault();
+			void this.#deletes();
+		});
 		this.deleteURL = BgE.config.api ? BgE.config.api.fileDelete : null;
 		BgE.componentObserver.on('bge-file-select', this.#onSelect, this);
 	}
@@ -41,7 +42,7 @@ export default class UploadFileDeleter extends EditorComponent {
 	 */
 	async #deletes() {
 		if (this.deleteURL) {
-			const $editorArea = this.$el.parents('#ContentsEditArea');
+			const editorArea = this.editorDialog.el;
 			const deleteFileUrl = this.#deletePath;
 
 			if (!deleteFileUrl) {
@@ -56,40 +57,36 @@ export default class UploadFileDeleter extends EditorComponent {
 				return;
 			}
 
-			let csrfToken: string | undefined;
-			if (semver.gte(BgE.config.cmsVersion!, '5.0.0')) {
-				await new Promise<void>((res) => {
-					$.bcToken?.check(() => {
-						res();
-					});
-				});
-				csrfToken = $.bcToken?.key ?? undefined;
-			}
-
-			await $.ajax(this.deleteURL, {
-				cache: false,
-				type: 'POST',
-				data: {
+			try {
+				const token = await BgE.getCsrfToken('delete');
+				if (!this.node.isConnected) {
+					return;
+				}
+				const body = new URLSearchParams({
 					file: deleteFileUrl,
-					_csrfToken: csrfToken,
-				},
-				success: (res: string) => {
-					switch (res) {
-						// 成功
-						case '1': {
-							$editorArea.find('div.selected').remove();
-							$editorArea.find(`[name=bge-path][value="${deleteFileUrl}"]`).val('');
-							// 通知
-							BgE.componentObserver.notify('bge-file-delete-success', null);
-							break;
-						}
-						default: {
-							// 通知
-							BgE.componentObserver.notify('bge-file-delete-error', '');
+					_csrfToken: token ?? '',
+				});
+				const response = await window.fetch(this.deleteURL, { method: 'POST', body });
+				if (!response.ok || (await response.text()) !== '1') {
+					throw new Error('File deletion failed');
+				}
+				if (this.node.isConnected) {
+					for (const selected of editorArea.querySelectorAll('div.selected'))
+						selected.remove();
+					for (const input of editorArea.querySelectorAll<HTMLInputElement>(
+						'[name=bge-path]',
+					)) {
+						if (input.getAttribute('value') === deleteFileUrl) {
+							input.value = '';
 						}
 					}
-				},
-			});
+					BgE.componentObserver.notify('bge-file-delete-success', null);
+				}
+			} catch {
+				if (this.node.isConnected) {
+					BgE.componentObserver.notify('bge-file-delete-error', '');
+				}
+			}
 		} else {
 			// eslint-disable-next-line no-console
 			console.warn('削除APIのパスが不明です。');

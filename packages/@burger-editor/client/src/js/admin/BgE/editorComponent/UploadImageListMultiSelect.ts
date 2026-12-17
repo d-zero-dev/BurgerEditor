@@ -21,29 +21,25 @@ export default class UploadImageListMultiSelect extends UploadImageList {
 	/**
 	 * ファイルクリック時の選択処理（単一選択のみ、パス設定を省略）
 	 * @param e
+	 * @param file
 	 */
-	protected override _fileClick(e: JQuery.MouseEventBase) {
-		const $this = $(e.currentTarget);
-		// selectedクラス切り替え
-		const src = $this.attr('data-org-src') || '';
-		const isEmpty = $this.attr('data-bge-empty') === '1';
-		this.editorDialog.$el.find('.bg-upload-file').removeClass('selected');
-		$this.addClass('selected');
-		BgE.componentObserver.notify('bge-file-select', { path: src, isEmpty });
-		return false;
+	protected override _fileClick(file: HTMLElement) {
+		for (const item of this.node.querySelectorAll('.bg-upload-file.selected')) {
+			item.classList.remove('selected');
+		}
+		file.classList.add('selected');
+		BgE.componentObserver.notify('bge-file-select', {
+			path: file.dataset.orgSrc ?? '',
+			isEmpty: file.dataset.bgeEmpty === '1',
+		});
 	}
 
-	/**
-	 * ファイルダブルクリック時にマルチフィールドへ追加する
-	 * @param e
-	 */
-	protected override _fileDbClick(e: JQuery.MouseEventBase) {
-		this._fileClick(e);
-		const $this = $(e.currentTarget);
-		const src = $this.attr('data-org-src') || '';
-		const isEmpty = $this.attr('data-bge-empty') === '1';
-		BgE.componentObserver.notify('bge-multi-field-add', { path: src, isEmpty });
-		return false;
+	protected override _fileDbClick(file: HTMLElement) {
+		this._fileClick(file);
+		BgE.componentObserver.notify('bge-multi-field-add', {
+			path: file.dataset.orgSrc ?? '',
+			isEmpty: file.dataset.bgeEmpty === '1',
+		});
 	}
 
 	/**
@@ -53,8 +49,11 @@ export default class UploadImageListMultiSelect extends UploadImageList {
 	 * @param isEmpty
 	 */
 	protected override _select(_: string, __: number, isEmpty: boolean) {
-		const $editorDialog = this.editorDialog.$el;
-		$editorDialog.find('[name="bge-empty"]').val(isEmpty ? '1' : '0');
+		for (const input of this.editorDialog.el.querySelectorAll<HTMLInputElement>(
+			'[name="bge-empty"]',
+		)) {
+			input.value = isEmpty ? '1' : '0';
+		}
 	}
 
 	/**
@@ -64,6 +63,7 @@ export default class UploadImageListMultiSelect extends UploadImageList {
 		await super.afterInit();
 		// 選択されている画像のあるページを最初に移動
 		this._changePageTab(1);
-		this.editorDialog.$el.find('.bg-upload-file').removeClass('selected');
+		for (const item of this.node.querySelectorAll('.bg-upload-file.selected'))
+			item.classList.remove('selected');
 	}
 }

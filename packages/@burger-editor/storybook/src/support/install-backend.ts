@@ -6,30 +6,18 @@ import type { FakeBackend } from './fake-backend.js';
  */
 
 /**
- * `FakeBackend` を、client が使う 2 つの通信手段（jQuery の `$.ajax` と `XMLHttpRequest`）に差し込む。
+ * `FakeBackend` を、client が使う 2 つの通信手段（`fetch` と `XMLHttpRequest`）に差し込む。
  * バックエンドが答えない URL は、本物の通信にそのまま流す。
  * @param backend
  * @returns 差し込みを外す関数
  */
 export function installBackend(backend: FakeBackend) {
-	const uninstallAjax = installAjax(backend);
+	const uninstallFetch = installFetch(backend);
 	const uninstallXhr = installXhr(backend);
 	return () => {
-		uninstallAjax();
+		uninstallFetch();
 		uninstallXhr();
 	};
-}
-
-/**
- * `$.ajax` の本文（フォーム形式に直された文字列）から、削除で使う `file` を取り出す
- * @param data
- */
-function parseForm(data: unknown): { file?: string } {
-	if (typeof data !== 'string') {
-		return {};
-	}
-	const file = new URLSearchParams(data).get('file');
-	return file === null ? {} : { file };
 }
 
 /** 偽の応答で呼ぶ `on*` ハンドラのプロパティ */
@@ -39,47 +27,42 @@ const FAKE_HANDLERS: ReadonlySet<string> = new Set([
 	'onloadend',
 ]);
 
-/** 今答えるバックエンド。`$.ajaxTransport` は外せないので、1 度だけ登録して、中身を差し替える */
-let ajaxBackend: FakeBackend | undefined;
-let ajaxTransportRegistered = false;
-
 /**
- * 一覧と削除（`$.ajax`）
+ * 一覧と削除の通信を Storybook 内で処理する。
  * @param backend
  */
-function installAjax(backend: FakeBackend) {
-	ajaxBackend = backend;
-	if (!ajaxTransportRegistered) {
-		ajaxTransportRegistered = true;
-		$.ajaxTransport('+*', (options) => {
-			if (!ajaxBackend || typeof options.url !== 'string') {
-				return;
-			}
-			const response = ajaxBackend.handle({
-				method: (options.type ?? 'GET').toUpperCase(),
-				url: options.url,
-				data: parseForm(options.data),
-			});
-			if (!response) {
-				return;
-			}
-			return {
-				send(_headers, complete) {
-					// 本物の通信と同じく、呼び出しの後に非同期で完了する
-					setTimeout(() => {
-						const ok = response.status >= 200 && response.status < 300;
-						complete(response.status, ok ? 'success' : 'error', { text: response.body });
-					}, 0);
-				},
-				abort() {
-					// 即時に答えるので、中断するものが無い
-				},
-			};
+function installFetch(backend: FakeBackend) {
+	const native = window.fetch;
+	const installed: typeof fetch = async (resource, init) => {
+		const request = new Request(
+			typeof resource === 'string' ? new URL(resource, document.baseURI).href : resource,
+			init,
+		);
+		const url = new URL(request.url);
+		const path = url.pathname + url.search;
+		if (url.origin !== location.origin || !backend.handles(path)) {
+			return native.call(window, resource, init);
+		}
+		request.signal.throwIfAborted();
+		const file =
+			request.method === 'POST'
+				? new URLSearchParams(await request.text()).get('file')
+				: null;
+		const result = backend.handle({
+			method: request.method,
+			url: path,
+			data: file === null ? {} : { file },
 		});
-	}
+		request.signal.throwIfAborted();
+		if (!result) {
+			return native.call(window, resource, init);
+		}
+		return new Response(result.body, { status: result.status });
+	};
+	window.fetch = installed;
 	return () => {
-		if (ajaxBackend === backend) {
-			ajaxBackend = undefined;
+		if (window.fetch === installed) {
+			window.fetch = native;
 		}
 	};
 }

@@ -215,21 +215,25 @@ abstract class ContentArea extends BurgerEditorElement {
 		 *
 		 * タイプにマウスオンすると表示されるマウスに追随するアイコン
 		 */
-		const $editorIcon = $('.edit-inner');
-		$(this.containerElement)
-			.on('mousemove', '[data-bgt]', (e) => {
+		const icon = document.querySelector<HTMLElement>('.edit-inner');
+		const getType = (target: EventTarget | null) =>
+			(target as Element | null)?.closest?.('[data-bgt]');
+		this.containerElement.addEventListener('mousemove', (event) => {
+			if (icon && getType(event.target)) {
 				requestAnimationFrame(() => {
-					const r = this.getNode().getBoundingClientRect();
-					$editorIcon.show();
-					$editorIcon.css({
-						left: e.pageX + r.left + window.pageXOffset,
-						top: e.pageY + r.top + window.pageYOffset,
-					});
+					const rect = this.node.getBoundingClientRect();
+					icon.style.display = 'block';
+					icon.style.left = `${event.pageX + rect.left + window.scrollX}px`;
+					icon.style.top = `${event.pageY + rect.top + window.scrollY}px`;
 				});
-			})
-			.on('mouseleave', '[data-bgt]', () => {
-				$editorIcon.hide();
-			});
+			}
+		});
+		this.containerElement.addEventListener('mouseout', (event) => {
+			const type = getType(event.target);
+			if (icon && type && type !== getType(event.relatedTarget)) {
+				icon.style.display = 'none';
+			}
+		});
 	}
 
 	/**
@@ -281,8 +285,6 @@ abstract class ContentArea extends BurgerEditorElement {
 		if (content) {
 			this.#storageElement.value = content;
 		} else {
-			const $container = $(this.#containerElement);
-
 			// 不要な属性の削除
 			// 削除しないリスト
 			const removeAttrNameIgnoreList = new Set([
@@ -293,7 +295,7 @@ abstract class ContentArea extends BurgerEditorElement {
 				'data-bgb-unpublish-datetime',
 				'data-bgb-publish-datetime-range',
 			]);
-			$container.find('[data-bgb]').each((_, el) => {
+			for (const el of this.#containerElement.querySelectorAll('[data-bgb]')) {
 				const attrList: NamedNodeMap = el.attributes;
 				for (let j = 0, l = attrList.length; j < l; j++) {
 					const attr: Attr | null = attrList.item(j);
@@ -301,7 +303,7 @@ abstract class ContentArea extends BurgerEditorElement {
 						el.removeAttribute(attr.name);
 					}
 				}
-			});
+			}
 
 			// 挿入点の解除
 			BgE.insertionPoint.unset();
@@ -352,23 +354,23 @@ abstract class ContentArea extends BurgerEditorElement {
 
 	#initBlocksAndTypes() {
 		// BurgerEditor関連のコンテンツがまったく入っていない場合
-		const $contents = $(this.containerElement);
+		const contents = this.containerElement;
 		if (
 			!this.isEmpty() &&
-			$contents.find(
+			contents.querySelector(
 				'[data-bgb], .bgb-container, .bg-editor-block-container, .cb-editor-block-container',
-			).length === 0
+			) === null
 		) {
 			const block = BurgerBlock.createUnknownBlock(this.getContentsAsString());
 			this.setContentsAsDOM(block.node);
 		} else {
-			$contents.find('>:not([data-bgb])').each((_, el: HTMLElement) => {
+			for (const el of contents.querySelectorAll(':scope > :not([data-bgb])')) {
 				BurgerBlock.createUnknownBlock(el.outerHTML);
 				el.remove();
-			});
-			$contents.find('[data-bgb]').each((_, el: HTMLElement) => {
+			}
+			for (const el of contents.querySelectorAll<HTMLElement>('[data-bgb]')) {
 				new BurgerBlock(el);
-			});
+			}
 		}
 		this.check();
 		this.save();

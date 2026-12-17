@@ -26,9 +26,6 @@ function assets(): Record<string, string> {
 		[`${THEME}/css/webfonts/f.woff2`]: 'font',
 		[`${THEME}/css/vendor/bootstrap-4.1.3/bootstrap.css`]:
 			'/*! bootstrap */\nhtml { font-family: sans-serif; }',
-		[`${THEME}/css/vendor/jquery-ui/jquery-ui.min.css`]:
-			'.ui-icon { background: url(images/ui-icons.png); }',
-		[`${THEME}/css/vendor/jquery-ui/images/ui-icons.png`]: 'icons',
 	};
 }
 
@@ -123,12 +120,6 @@ describe('importFixtures', { timeout: 60_000 }, () => {
 				'utf8',
 			),
 		).toBe('font');
-		expect(
-			await fs.readFile(
-				path.join(outDir, 'public/admin-theme/css/vendor/jquery-ui/images/ui-icons.png'),
-				'utf8',
-			),
-		).toBe('icons');
 		// テーマの CSS は、規則を削らずに写す（使われていない `.bca-unused` も残る）。ソースマップだけ捨てる
 		const theme = await fs.readFile(
 			path.join(outDir, 'public/admin-theme/css/admin/style.css'),

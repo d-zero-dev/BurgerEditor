@@ -1,10 +1,6 @@
-import { describe, test, expect, vi } from 'vitest';
-
-import { enableJQuery } from '../../../test-helper.js';
+import { describe, test, expect } from 'vitest';
 
 import Migrator from './Migrator.js';
-
-enableJQuery(vi);
 
 describe('Migrator.autoMigration', () => {
 	const migratePopup = (popupValue: string) => {
@@ -79,7 +75,7 @@ describe('Migrator.convertCbePath', () => {
 	});
 
 	test('returns an empty string when the source input is missing', () => {
-		expect(Migrator.convertCbePath($('.not-exist').val())).toBe('');
+		expect(Migrator.convertCbePath()).toBe('');
 	});
 
 	test('uses the first value of a multiple select', () => {

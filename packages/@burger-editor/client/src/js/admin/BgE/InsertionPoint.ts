@@ -27,25 +27,27 @@ export default class InsertionPoint extends BurgerEditorElement {
 	 * @param insertionBlock 挿入するブロック
 	 * @returns アニメーション完了時に解決するPromise
 	 */
-	insert(insertionBlock: BurgerBlock) {
-		return new Promise<BurgerBlock>((resolve) => {
-			BgE.editorStatus.isProcessed = true;
-			this.node.append(insertionBlock.node);
-			BgE.currentContentArea.update();
-			this.node.style.height = 'auto';
-			this.node.style.height = `${this.node.getBoundingClientRect().height}px`;
-			const $addPoint = $(this.node);
-			void $addPoint
-				.hide()
-				.slideDown()
-				.promise()
-				.done(() => {
-					$(insertionBlock.node).unwrap(); // unwrapメソッドでthis.nodeはnullにならない
-					BgE.editorStatus.isProcessed = false;
-					BgE.save();
-					resolve(insertionBlock);
-				});
-		});
+	async insert(insertionBlock: BurgerBlock) {
+		BgE.editorStatus.isProcessed = true;
+		this.node.append(insertionBlock.node);
+		BgE.currentContentArea.update();
+		const height = this.node.getBoundingClientRect().height;
+		try {
+			await this.node
+				.animate?.(
+					[
+						{ height: '0px', overflow: 'hidden' },
+						{ height: `${height}px`, overflow: 'hidden' },
+					],
+					400,
+				)
+				.finished.catch(() => {});
+		} finally {
+			this.node.replaceWith(insertionBlock.node);
+			BgE.editorStatus.isProcessed = false;
+			BgE.save();
+		}
+		return insertionBlock;
 	}
 
 	/**
