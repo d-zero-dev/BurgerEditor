@@ -1,9 +1,9 @@
+import type TypeEditorDialog from '../editorDialog/TypeEditorDialog.js';
 import type {
 	IFileUploaderResponse,
 	IUploadFileInfo,
 	IPaginationInfo,
 } from './FileUploader.js';
-import type TypeEditorDialog from '../editorDialog/TypeEditorDialog.js';
 
 import * as BgE from '../../BgE.js';
 import Util from '../Util.js';

@@ -1,5 +1,5 @@
-import type BurgerType from './BurgerType.js';
 import type * as BgE from '../BgE.js';
+import type BurgerType from './BurgerType.js';
 import type TypeEditorDialog from './editorDialog/TypeEditorDialog.js';
 
 /**
