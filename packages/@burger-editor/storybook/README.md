@@ -16,9 +16,9 @@ yarn workspace @burger-editor/storybook build
 ## しくみ
 
 - `@burger-editor/client`のソースをそのまま読み込み、`BgE.init()`を呼びます（`src/mount-admin.ts`）。ソースの場所を指す alias `@bge/admin`は、`.storybook/main.ts`・ルートの`vitest.config.ts`（storybook プロジェクト）・この package の`tsconfig.json`の 3 か所にあります。client のパスが変わったら、3 か所を揃えます。`BgE.init()`が読む DOM は、baserCMS のプラグイン（PHP）が出力するので、`src/fixtures/`（baserCMS のリリースから写した素材。[README](./src/fixtures/README.md)）から同じ形に組み立てます
-- 管理画面の JS は `window.BgE` を公開します。ホストは管理画面の DOM が準備できてから `BgE.registerHooks()` と `BgE.init()` を呼びます。保存には `BgE.save()`、プレビューには `BgE.getCurrentContent()` を使います。
+- 管理画面の JS は`window.BgE`を公開します。ホストは管理画面の DOM が準備できてから`BgE.registerHooks()`と`BgE.init()`を呼びます。保存には`BgE.save()`、プレビューには`BgE.getCurrentContent()`を使います
 - 画像・ファイルの一覧、アップロード、削除は、メモリ上の偽のバックエンドが答えます（`src/support/fake-backend.ts`）。アップロードした画像は、そのページを開いている間だけ残ります
-- 編集タイプの処理は `src/support/type-addons.ts` で登録します。CKEditor 4 と Google Maps は API の形だけを持つ代役です。CKEditor は textarea で HTML を直接編集し、地図は描きません
+- 編集タイプの処理は`src/support/type-addons.ts`で登録します。CKEditor 4 と Google Maps は API の形だけを持つ代役です。CKEditor は textarea で HTML を直接編集し、地図は描きません
 - Storybook はページを読み込み直さずに story を切り替えます。`mountAdmin`が前の story の DOM・ダイアログ・保存途中の内容を片付けてから、`BgE.init()`を呼び直します
 - `bge_style*.css`・`burger_editor.css`とそのフォントは、client と css のビルド成果物を`.storybook/static-files.ts`（Vite のプラグイン）が配ります。`ContentArea`がファイル名で`<link>`を探すので、ハッシュ付きのファイル名にはできません
 
