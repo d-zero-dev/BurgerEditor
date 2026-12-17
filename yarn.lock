@@ -108,13 +108,13 @@ __metadata:
   linkType: hard
 
 "@bramus/specificity@npm:^2.4.2":
-  version: 2.4.5
-  resolution: "@bramus/specificity@npm:2.4.5"
+  version: 2.4.6
+  resolution: "@bramus/specificity@npm:2.4.6"
   dependencies:
     css-tree: "npm:^3.2.1"
   bin:
     specificity: bin/cli.js
-  checksum: 10c0/5c1444d51ff605f65a4a404f2cf8fc83cc9f15716834d63b1f6b67e2426095959ee6de137254e4212184c58433087134c84d339b27b42ed7e647f8b10376f2f2
+  checksum: 10c0/bad993b755b0f655d3cbbeb7548a1eb2f98c04da98ffab8fa33cd0b412848aaf8aa9572cfdf4f45a9c0dfd86d31ed6bcecb2d9cf936c21a608b2fa431e30946e
   languageName: node
   linkType: hard
 
