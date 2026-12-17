@@ -1,0 +1,12 @@
+{
+	"extends": "../../../tsconfig.json",
+	"compilerOptions": {
+		"noEmit": true,
+		"allowJs": true,
+		"checkJs": true,
+		"types": ["node", "jqueryui", "vite/client"],
+		"paths": { "@bge/admin/*": ["../client/src/js/admin/*"] }
+	},
+	"include": [".storybook", "scripts", "src", "../client/src/js/admin/*.d.ts"],
+	"exclude": ["src/fixtures/public", "src/fixtures/types"]
+}
