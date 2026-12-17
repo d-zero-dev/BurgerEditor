@@ -40,6 +40,17 @@ export default class BurgerType {
 	#version: string;
 
 	/**
+	 * イベントの定義
+	 *
+	 * 新規もしくはinnerHTMLが刷新されたとき呼ばれる
+	 * @param event
+	 */
+	#openOnClick = (event: MouseEvent) => {
+		event.preventDefault();
+		event.stopPropagation();
+		this.#openEditor();
+	};
+	/**
 	 * このタイプに対応する DOM 要素
 	 */
 	get el() {
@@ -70,7 +81,7 @@ export default class BurgerType {
 	constructor(html: HTMLElement | string, data?: BgE.IBurgerTypeContentData) {
 		let el: HTMLElement;
 		if (typeof html === 'string') {
-			el = $(html).get(0)!;
+			el = parseTypeTemplate(html);
 		} else {
 			el = html;
 		}
@@ -98,7 +109,7 @@ export default class BurgerType {
 		this.#isOld = BgE.versionCheck.lt(this.#version, originVersion);
 
 		// set module
-		this.module = BgE.modules[$.camelCase(`-${this.name}`)];
+		this.module = BgE.modules[typeModuleName(this.name)];
 
 		// set data
 		if (data) {
@@ -180,9 +191,9 @@ export default class BurgerType {
 		if (!newTmpl) {
 			return;
 		}
-		const newEl = $(newTmpl).get(0)!;
+		const newEl = parseTypeTemplate(newTmpl);
 		const v = newEl.dataset.bgtVer!;
-		const typeNameCameled = $.camelCase(`-${this.name}`);
+		const typeNameCameled = typeModuleName(this.name);
 		const typeModule = BgE.modules[typeNameCameled];
 		const currentData = typeModule ? typeModule.migrate(this) : this.export();
 		const newTmplData = BurgerType.contentExport(newEl);
@@ -206,7 +217,7 @@ export default class BurgerType {
 		for (const name of Object.keys(values)) {
 			const value = values[name];
 			// yuga.jsと衝突するため、HTMLのクラス名に"btn" "allbtn"を入力させない
-			if ($(`<div>${value}</div>`).find('.btn, .allbtn').length > 0) {
+			if (parseTypeTemplate(`<div>${value}</div>`).querySelector('.btn, .allbtn')) {
 				errors.push(
 					'値の中にクラス名"btn"もしくは"allbtn"を含むHTMLがあります。\nクラス名"btn"・"allbtn"は使用できません。',
 				);
@@ -216,20 +227,8 @@ export default class BurgerType {
 	}
 	/* cSpell:enable */
 
-	/**
-	 * イベントの定義
-	 *
-	 * 新規もしくはinnerHTMLが刷新されたとき呼ばれる
-	 */
 	#bind() {
-		const $this = $(this.el);
-
-		// タイプをクリックして編集
-		$this.off('click');
-		$this.on('click', () => {
-			this.#openEditor();
-			return false;
-		});
+		this.el.addEventListener('click', this.#openOnClick);
 	}
 
 	/**
@@ -318,4 +317,22 @@ export default class BurgerType {
 			return value;
 		});
 	}
+}
+
+/**
+ *
+ * @param name
+ */
+function typeModuleName(name: string): string {
+	return `-${name}`.replaceAll(/-([a-z])/g, (_, letter: string) => letter.toUpperCase());
+}
+
+/**
+ *
+ * @param html
+ */
+function parseTypeTemplate(html: string): HTMLElement {
+	const template = document.createElement('template');
+	template.innerHTML = html;
+	return template.content.firstElementChild as HTMLElement;
 }

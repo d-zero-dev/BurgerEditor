@@ -16,7 +16,10 @@ export default class UploadFileSearchButton extends EditorComponent {
 	 */
 	constructor(el: HTMLElement, editorDialog: TypeEditorDialog) {
 		super(el, editorDialog);
-		this.$el.on('click', this.#search.bind(this));
+		this.node.addEventListener('click', (event) => {
+			event.preventDefault();
+			this.#search();
+		});
 	}
 
 	/**

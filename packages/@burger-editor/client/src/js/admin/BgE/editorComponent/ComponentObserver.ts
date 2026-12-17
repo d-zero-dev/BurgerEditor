@@ -13,59 +13,29 @@ export interface Actions {
 	'bge-file-search': null;
 }
 
-/**
- * EditorComponent 間のイベントバス。
- * ファイルアップロード完了→リスト更新→フォーム値反映のような連鎖を疎結合に実現する。
- * jQuery の on/off/trigger を内部で利用。ダイアログを閉じる時に off() で全解除する。
- */
+/** ダイアログ内のコンポーネントだけに同期的に通知する。 */
 export default class ComponentObserver {
-	/**
-	 * オブザーブ・通知処理を行うオブジェクト
-	 *
-	 * jQueryのon/off/triggerで代用できるのでそれを使う
-	 *
-	 */
-	#obj: JQuery;
+	#events = new EventTarget();
+	#listeners = new AbortController();
 
-	/**
-	 * コンストラクタ
-	 */
-	constructor() {
-		this.#obj = $('body');
+	notify<Name extends keyof Actions>(name: Name, payload: Actions[Name]) {
+		this.#events.dispatchEvent(new CustomEvent(name, { detail: payload }));
 	}
 
-	/**
-	 * 通知
-	 * @param name イベント名
-	 * @param data イベントリスナに渡すデータ
-	 * @param payload
-	 */
-	notify<A extends keyof Actions>(name: A, payload: Actions[A]) {
-		// console.log('notify', name, { payload });
-		this.#obj.trigger(name, [payload]);
-	}
-
-	/**
-	 * 削除
-	 */
 	off() {
-		this.#obj.off();
+		this.#listeners.abort();
+		this.#listeners = new AbortController();
 	}
 
-	/**
-	 * 登録
-	 * @param name イベント名
-	 * @param listener 通知時に発火するイベントリスナ
-	 * @param context "this"コンテキスト
-	 */
-	on<A extends keyof Actions>(
-		name: A,
-		listener: (payload: Actions[A]) => void,
+	on<Name extends keyof Actions>(
+		name: Name,
+		listener: (payload: Actions[Name]) => void,
 		context: EditorComponent,
 	) {
-		this.#obj.on(name, (_, payload: Actions[A]): void => {
-			// console.log('on', name, { payload });
-			listener.call(context, payload);
-		});
+		this.#events.addEventListener(
+			name,
+			(event) => listener.call(context, (event as CustomEvent<Actions[Name]>).detail),
+			{ signal: this.#listeners.signal },
+		);
 	}
 }

@@ -129,13 +129,10 @@ __metadata:
   resolution: "@burger-editor/client@workspace:packages/@burger-editor/client"
   dependencies:
     "@burger-editor/frozen-patty": "npm:3.5.0"
-    "@types/jquery": "npm:3.5.34"
-    "@types/jqueryui": "npm:1.12.24"
     "@types/semver": "npm:7.7.1"
     baserjs: "npm:1.0.0-beta.0"
     core-js: "npm:3.49.0"
     jaco: "npm:5.0.0"
-    jquery: "npm:3.7.1"
     sass: "npm:1.99.0"
     semver: "npm:7.8.6"
     typescript: "npm:6.0.3"
@@ -184,10 +181,6 @@ __metadata:
     "@burger-editor/client": "npm:3.5.0"
     "@burger-editor/css": "npm:3.5.0"
     "@storybook/html-vite": "npm:11.0.5"
-    "@types/jquery": "npm:3.5.34"
-    "@types/jqueryui": "npm:1.12.24"
-    jquery: "npm:3.7.1"
-    jquery-ui: "npm:1.14.2"
     storybook: "npm:11.0.5"
     typescript: "npm:6.0.3"
     vite: "npm:8.3.7"
@@ -3784,31 +3777,6 @@ __metadata:
   dependencies:
     "@types/unist": "npm:^2"
   checksum: 10c0/16daac35d032e656defe1f103f9c09c341a6dc553c7ec17b388274076fa26e904a71ea5ea41fd368a6d5f1e9e53be275c80af7942b9c466d8511d261c9529c7e
-  languageName: node
-  linkType: hard
-
-"@types/jquery@npm:*":
-  version: 4.0.1
-  resolution: "@types/jquery@npm:4.0.1"
-  checksum: 10c0/8cacbee3ec548cca54079212ef0722882df53fa5e47ee7b082ed541d288487fd830faf6fb535b996d4c3e9b99e7ffa6bbc463da1b7f9e22a9b95005c55aba862
-  languageName: node
-  linkType: hard
-
-"@types/jquery@npm:3.5.34":
-  version: 3.5.34
-  resolution: "@types/jquery@npm:3.5.34"
-  dependencies:
-    "@types/sizzle": "npm:*"
-  checksum: 10c0/c85eec82531912cc497c34daad3509cf54875a0457c64d82b4fe17a4a27a313150c0882b7dd345b7e98c9116e0bae64c3942b7a76f6edcd664efa701cd1f2d81
-  languageName: node
-  linkType: hard
-
-"@types/jqueryui@npm:1.12.24":
-  version: 1.12.24
-  resolution: "@types/jqueryui@npm:1.12.24"
-  dependencies:
-    "@types/jquery": "npm:*"
-  checksum: 10c0/95afc94bfa4cf31de6b34b7770de849ccb2b5c2c9d8e092e6b9d3a1e0b4ee913659ede75eeebcbf8cb00a59d73da0da648da2be15fea2b94dd8ddeb237027bcf
   languageName: node
   linkType: hard
 
@@ -7915,29 +7883,6 @@ __metadata:
   bin:
     jiti: lib/jiti-cli.mjs
   checksum: 10c0/1b1e2310a490dce1aeea3da5f5dfe18273516c20ce48be2e98eb8ea452d5f3dcc8fd0cfd6d28b4052a24c5dbab6e3089b2d7e79f0bce7915b10d750929563c42
-  languageName: node
-  linkType: hard
-
-"jquery-ui@npm:1.14.2":
-  version: 1.14.2
-  resolution: "jquery-ui@npm:1.14.2"
-  dependencies:
-    jquery: "npm:>=1.12.0 <5.0.0"
-  checksum: 10c0/83b65744c4f4f2e9fa12833feb76c964f9565ef8301ef4e224e93e6c867e10a45d7da3e93bc7bcaec5227a61e09a2a6d1ce0198d9c38de08e4ada3d53a628615
-  languageName: node
-  linkType: hard
-
-"jquery@npm:3.7.1":
-  version: 3.7.1
-  resolution: "jquery@npm:3.7.1"
-  checksum: 10c0/808cfbfb758438560224bf26e17fcd5afc7419170230c810dd11f5c1792e2263e2970cca8d659eb84fcd9acc301edb6d310096e450277d54be4f57071b0c82d9
-  languageName: node
-  linkType: hard
-
-"jquery@npm:>=1.12.0 <5.0.0":
-  version: 4.1.0
-  resolution: "jquery@npm:4.1.0"
-  checksum: 10c0/e4fff455c4f604b64594e14b75ceeb89647bdcc79def4cbaa1d6089d9ae81bdcef6f4dab5a795a196939926e2b81e3fb0a7cd762c736ab4aaddaa308ed6a99d6
   languageName: node
   linkType: hard
 

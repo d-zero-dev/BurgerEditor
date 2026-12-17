@@ -1,7 +1,5 @@
 import type { IGridInfo, IScheduledPublishing } from '../BurgerBlock.js';
 
-import semver from 'semver';
-
 import * as BgE from '../../BgE.js';
 import BlockOption from '../BlockOption.js';
 import Util from '../Util.js';
@@ -24,10 +22,6 @@ export default class BlockConfigDialog extends EditorDialog {
 	 */
 	constructor(el: HTMLElement | null) {
 		super(el, {
-			bgiframe: true, // cspell:disable-line
-			autoOpen: false,
-			position: semver.gte('1.11.0', jQuery.ui.version, true) ? 'center' : undefined,
-			modal: true,
 			buttons: {
 				// 「キャンセル」ボタンを押すと closeメソッドが発火
 				close: 'キャンセル',
@@ -51,56 +45,31 @@ export default class BlockConfigDialog extends EditorDialog {
 			return;
 		}
 
-		// 公開期間設定
-		$(el)
-			.find('[data-bge-block-option-scheduled-publishing]')
-			.each((_, _el) => {
-				const $input = $(_el);
-				const type = $input.attr('data-bge-block-option-scheduled-publishing');
-				switch (type) {
-					case 'publish-date':
-					case 'unpublish-date': {
-						$input.datepicker();
-						break;
-					}
-					case 'publish-time':
-					case 'unpublish-time': {
-						$input.timepicker({ timeFormat: 'H:i' });
-						break;
-					}
-				}
-			});
+		for (const input of el.querySelectorAll<HTMLInputElement>(
+			'[data-bge-block-option-scheduled-publishing]',
+		)) {
+			input.type = input.dataset.bgeBlockOptionScheduledPublishing?.endsWith('-time')
+				? 'time'
+				: 'date';
+		}
 
 		// 項目の表示非表示
 		if (BgE.config.setting && BgE.config.setting.publishTimer) {
-			$('[data-bge-block-option-scheduled-publishing-area]').prop('hidden', false);
+			for (const area of this.el.querySelectorAll<HTMLElement>(
+				'[data-bge-block-option-scheduled-publishing-area]',
+			))
+				area.hidden = false;
 		}
-	}
-
-	/**
-	 * 編集完了時に実行する
-	 */
-	complete() {
-		const currentBlock = BgE.editor.getCurrentBlock();
-		if (currentBlock) {
-			currentBlock.importOptions(this.#exportOption());
-			currentBlock.importCustomClassList(this.#exportCustomClassList());
-			currentBlock.importId(this.#exportId());
-			currentBlock.importGridInfo(this.#exportGridInfo());
-			currentBlock.importScheduledPublishing(this.#exportScheduledPublishing());
-		}
-
-		this.close();
 	}
 
 	/**
 	 * ダイアログに入力された独自クラスを取得
 	 */
 	#exportCustomClassList(): string[] {
-		const $input = this.$el.find(
+		const input = this.el.querySelector<HTMLInputElement>(
 			'[data-bge-block-option-custom-class] [data-bge-block-option-input]',
 		);
-		const classListString: string = ($input.val() as string) || '';
+		const classListString: string = input?.value ?? '';
 		const classList = classListString.split(/\s+/);
 		const optimizedClassList: string[] = [];
 		const invalidClassList: string[] = [];
@@ -120,18 +89,21 @@ export default class BlockConfigDialog extends EditorDialog {
 		}
 		return optimizedClassList;
 	}
-
 	/**
 	 * ダイアログのグリッド情報を取得
 	 *
 	 */
 	#exportGridInfo() {
-		const $gridRatio = this.$el.find('[name=bge-grid-ratio]'); // ブロック編集ダイアロググリッド比
-		const $gridRatioSP = this.$el.find('[name=bge-sp-grid-ratio]'); // ブロック編集ダイアロググリッド比
-		const $gridSPEnabled = this.$el.find('[name=bge-sp-grid-ratio-enabled]');
-		const normalRatio = +($gridRatio.val() as string);
-		const spRatio = +($gridRatioSP.val() as string);
-		const spEnabled = $gridSPEnabled.prop('checked');
+		const gridRatio = this.el.querySelector<HTMLInputElement>('[name=bge-grid-ratio]'); // ブロック編集ダイアロググリッド比
+		const gridRatioSP = this.el.querySelector<HTMLInputElement>(
+			'[name=bge-sp-grid-ratio]',
+		); // ブロック編集ダイアロググリッド比
+		const gridSPEnabled = this.el.querySelector<HTMLInputElement>(
+			'[name=bge-sp-grid-ratio-enabled]',
+		);
+		const normalRatio = Number(gridRatio?.value);
+		const spRatio = Number(gridRatioSP?.value);
+		const spEnabled = gridSPEnabled?.checked ?? false;
 		const gridInfo: IGridInfo = {
 			normalRatio,
 			spRatio,
@@ -139,19 +111,18 @@ export default class BlockConfigDialog extends EditorDialog {
 		};
 		return gridInfo;
 	}
-
 	/**
 	 * ダイアログに入力されたIDを取得
 	 */
 	#exportId() {
-		const $input = this.$el.find(
+		const input = this.el.querySelector<HTMLInputElement>(
 			'[data-bge-block-option-id] [data-bge-block-option-input]',
 		);
-		const input = (($input.val() as string) || '').trim();
-		if (!input) {
+		const idValue = (input?.value ?? '').trim();
+		if (!idValue) {
 			return '';
 		}
-		const id = BgE.BLOCK_ID_PREFIX + input;
+		const id = BgE.BLOCK_ID_PREFIX + idValue;
 		// 使用可能文字チェック
 		if (!/^[\w.:-]+$/.test(id)) {
 			alert(`"${id}" はid属性として使用できない文字が含まれています。`);
@@ -164,31 +135,19 @@ export default class BlockConfigDialog extends EditorDialog {
 		}
 		return `${id}`;
 	}
-
 	/**
 	 * ダイアログで選択されたオプションを取得
 	 */
 	#exportOption(): BlockOption[] {
 		const blockOptions: BlockOption[] = [];
-		this.$el.find('[data-bge-block-option]').each((_, el) => {
-			const $optionSet = $(el);
-			const $selectBox = $optionSet.find('[data-bge-block-option-select-box]');
-			if ($selectBox.length === 0) {
-				return;
-			}
-			const $selectedOption = $selectBox.find('option:selected');
-			if ($selectedOption.length === 0) {
-				return;
-			}
-			const className = ($selectedOption.val() as string) || '';
-			const option = BlockOption.getOption(className);
-			if (option) {
-				blockOptions.push(option);
-			}
-		});
+		for (const select of this.el.querySelectorAll<HTMLSelectElement>(
+			'[data-bge-block-option-select-box]',
+		)) {
+			const option = BlockOption.getOption(select.value);
+			if (option) blockOptions.push(option);
+		}
 		return blockOptions;
 	}
-
 	/**
 	 * ダイアログの公開期間設定を取得
 	 *
@@ -196,16 +155,15 @@ export default class BlockConfigDialog extends EditorDialog {
 	#exportScheduledPublishing() {
 		const _publishDatetime: [string | null, string | null] = [null, null];
 		const _unpublishDatetime: [string | null, string | null] = [null, null];
-		this.$el.find('[data-bge-block-option-scheduled-publishing]').each((_, _el) => {
-			const $input = $(_el);
-			const type = $input.attr('data-bge-block-option-scheduled-publishing');
-			const value = $input.val();
-			if (!value || typeof value !== 'string') {
-				return;
-			}
+		for (const input of this.el.querySelectorAll<HTMLInputElement>(
+			'[data-bge-block-option-scheduled-publishing]',
+		)) {
+			const type = input.dataset.bgeBlockOptionScheduledPublishing;
+			const value = input.value;
+			if (!value) continue;
 			switch (type) {
 				case 'publish-date': {
-					_publishDatetime[0] = value;
+					_publishDatetime[0] = value.replaceAll('-', '/');
 					break;
 				}
 				case 'publish-time': {
@@ -213,7 +171,7 @@ export default class BlockConfigDialog extends EditorDialog {
 					break;
 				}
 				case 'unpublish-date': {
-					_unpublishDatetime[0] = value;
+					_unpublishDatetime[0] = value.replaceAll('-', '/');
 					break;
 				}
 				case 'unpublish-time': {
@@ -221,7 +179,7 @@ export default class BlockConfigDialog extends EditorDialog {
 					break;
 				}
 			}
-		});
+		}
 		const publishDatetime =
 			_publishDatetime[0] && _publishDatetime[1]
 				? _publishDatetime.join(' ')
@@ -236,18 +194,16 @@ export default class BlockConfigDialog extends EditorDialog {
 		};
 		return scheduledPublishing;
 	}
-
 	/**
 	 * 独自クラスをダイアログに反映させる
 	 * @param classList
 	 */
 	#importCustomClassList(classList: string[]) {
-		const $input = this.$el.find(
+		const input = this.el.querySelector<HTMLInputElement>(
 			'[data-bge-block-option-custom-class] [data-bge-block-option-input]',
 		);
-		$input.val(classList.join(' '));
+		if (input) input.value = classList.join(' ');
 	}
-
 	/**
 	 * グリッド情報をダイアログに反映
 	 * @param gridInfo
@@ -260,39 +216,28 @@ export default class BlockConfigDialog extends EditorDialog {
 			return;
 		}
 
-		const $gridChanger = this.$el.find('[data-bge-grid-changer]');
-		const $changeables = $(
-			currentBlock.node.querySelectorAll('[data-bge-grid-changeable]'),
+		const gridChanger = this.el.querySelector<HTMLElement>('[data-bge-grid-changer]');
+		if (gridChanger)
+			gridChanger.hidden = !currentBlock.node.querySelector('[data-bge-grid-changeable]');
+		if (!gridChanger || gridChanger.hidden) return;
+
+		const gridRatio = this.el.querySelector<HTMLInputElement>('[name=bge-grid-ratio]');
+		const gridRatioSP = this.el.querySelector<HTMLInputElement>(
+			'[name=bge-sp-grid-ratio]',
 		);
-
-		// 基本的には項目を隠す
-		$gridChanger.hide();
-
-		// [data-bge-grid-changeable] 要素の有無の確認
-		if ($changeables.length === 0) {
-			return;
+		const gridSPEnabled = this.el.querySelector<HTMLInputElement>(
+			'[name=bge-sp-grid-ratio-enabled]',
+		);
+		if (gridRatio) gridRatio.value = String(gridInfo.normalRatio);
+		if (gridRatioSP && gridSPEnabled) {
+			if (gridInfo.spEnabled) gridRatioSP.value = String(gridInfo.spRatio);
+			gridSPEnabled.checked = gridInfo.spEnabled;
+			gridRatioSP.disabled = !gridInfo.spEnabled;
+			gridSPEnabled.addEventListener('change', () => {
+				gridRatioSP.disabled = !gridSPEnabled.checked;
+			});
 		}
-
-		// [data-bge-grid-changeable] 要素がある場合のみ表示
-		$gridChanger.show();
-
-		// グリッド変更設定
-		const $gridRatio = this.$el.find('[name=bge-grid-ratio]'); // ブロック編集ダイアロググリッド比
-		const $gridRatioSP = this.$el.find('[name=bge-sp-grid-ratio]'); // ブロック編集ダイアロググリッド比
-		const $gridSPEnabled = this.$el.find('[name=bge-sp-grid-ratio-enabled]');
-
-		$gridRatio.val(`${gridInfo.normalRatio}`);
-		if (gridInfo.spEnabled) {
-			$gridRatioSP.val(`${gridInfo.spRatio}`);
-		}
-
-		$gridSPEnabled.prop('checked', gridInfo.spEnabled);
-		$gridRatioSP.prop('disabled', !gridInfo.spEnabled);
-		$gridSPEnabled.off().on('change', () => {
-			$gridRatioSP.prop('disabled', !$gridSPEnabled.prop('checked'));
-		});
 	}
-
 	/**
 	 * 独自クラスをダイアログに反映させる
 	 * @param id
@@ -302,76 +247,72 @@ export default class BlockConfigDialog extends EditorDialog {
 			return;
 		}
 		id = id.replace(new RegExp(`^${BgE.BLOCK_ID_PREFIX}`), '');
-		const $input = this.$el.find(
+		const input = this.el.querySelector<HTMLInputElement>(
 			'[data-bge-block-option-id] [data-bge-block-option-input]',
 		);
-		$input.val(id);
+		if (input) input.value = id;
 	}
-
 	/**
 	 * オプションをダイアログに反映させる
 	 * @param blockOptions
 	 */
 	#importOption(blockOptions: BlockOption[]) {
-		this.$el.find('[data-bge-block-option]').each((_, el) => {
-			const $optionSet = $(el);
-			const optionName = $optionSet.attr('data-bge-block-option') || '';
-			const option = this.#options[optionName];
-			if (!option) {
-				return;
-			}
-			const $selectBox = $optionSet.find('[data-bge-block-option-select-box]');
-			if ($selectBox.length === 0) {
-				return;
-			}
-			let hasSelectedOption = false;
-			for (const classInfo of option.classList) {
-				const $optionEl = $(
-					`<option value="${classInfo.className}">${classInfo.label}</option>`,
-				);
-				$optionEl.appendTo($selectBox);
-				for (const blockOption of blockOptions) {
-					if (
-						blockOption.currentClass &&
-						blockOption.currentClass.className === classInfo.className
-					) {
-						$optionEl.prop('selected', true);
-						hasSelectedOption = true;
-					}
-				}
-			}
-			$selectBox.prepend(
-				$(`<option${hasSelectedOption ? '' : ' selected'}>指定なし</option>`),
+		for (const set of this.el.querySelectorAll<HTMLElement>('[data-bge-block-option]')) {
+			const option = this.#options[set.dataset.bgeBlockOption ?? ''];
+			const select = set.querySelector<HTMLSelectElement>(
+				'[data-bge-block-option-select-box]',
 			);
-		});
-	}
-
-	/**
-	 * 公開期間設定をダイアログに反映
-	 * @param scheduledPublishing
-	 */
-	#importScheduledPublishing(scheduledPublishing: IScheduledPublishing) {
-		if (scheduledPublishing.publishDatetime) {
-			const [date, time] = scheduledPublishing.publishDatetime.split(' ');
-			if (date) {
-				this.$el
-					.find('[data-bge-block-option-scheduled-publishing="publish-date"]')
-					.val(date);
-				this.$el
-					.find('[data-bge-block-option-scheduled-publishing="publish-time"]')
-					.val(time ?? '00:00');
+			if (!option || !select) continue;
+			select.add(new Option('指定なし', ''));
+			for (const info of option.classList) {
+				const selected = blockOptions.some(
+					(block) => block.currentClass?.className === info.className,
+				);
+				select.add(new Option(info.label, info.className, false, selected));
 			}
 		}
-		if (scheduledPublishing.unpublishDatetime) {
-			const [date, time] = scheduledPublishing.unpublishDatetime.split(' ');
-			if (date) {
-				this.$el
-					.find('[data-bge-block-option-scheduled-publishing="unpublish-date"]')
-					.val(date);
-				this.$el
-					.find('[data-bge-block-option-scheduled-publishing="unpublish-time"]')
-					.val(time ?? '00:00');
+	}
+	/**
+	 * 編集完了時に実行する
+	 */
+	override complete() {
+		const currentBlock = BgE.editor.getCurrentBlock();
+		if (currentBlock) {
+			currentBlock.importOptions(this.#exportOption());
+			currentBlock.importCustomClassList(this.#exportCustomClassList());
+			currentBlock.importId(this.#exportId());
+			currentBlock.importGridInfo(this.#exportGridInfo());
+			currentBlock.importScheduledPublishing(this.#exportScheduledPublishing());
+		}
+
+		this.close();
+	}
+
+	#importScheduledPublishing(scheduledPublishing: IScheduledPublishing) {
+		for (const [mode, datetime] of [
+			['publish', scheduledPublishing.publishDatetime],
+			['unpublish', scheduledPublishing.unpublishDatetime],
+		]) {
+			if (!datetime) continue;
+			const [date, time = '00:00'] = datetime.split(/[ T]/);
+			const dateInput = this.el.querySelector<HTMLInputElement>(
+				`[data-bge-block-option-scheduled-publishing="${mode}-date"]`,
+			);
+			const timeInput = this.el.querySelector<HTMLInputElement>(
+				`[data-bge-block-option-scheduled-publishing="${mode}-time"]`,
+			);
+			if (dateInput && date) {
+				const parts = date.split('/');
+				const normalized =
+					parts.length === 3 && parts[2]?.length === 4
+						? [parts[2], parts[0], parts[1]]
+						: parts;
+				dateInput.value =
+					normalized.length === 3
+						? normalized.map((part) => part?.padStart(2, '0')).join('-')
+						: date;
 			}
+			if (timeInput) timeInput.value = time.padStart(5, '0');
 		}
 	}
 
@@ -382,7 +323,8 @@ export default class BlockConfigDialog extends EditorDialog {
 	 *
 	 */
 	protected override _close() {
-		$('[data-bge-grid-changer]').hide();
+		const gridChanger = this.el.querySelector<HTMLElement>('[data-bge-grid-changer]');
+		if (gridChanger) gridChanger.hidden = true;
 		BgE.save();
 	}
 
@@ -408,6 +350,7 @@ export default class BlockConfigDialog extends EditorDialog {
 	 */
 	override reset() {
 		super.reset();
-		this.$el.find('[data-bge-block-option-select-box]').empty();
+		for (const select of this.el.querySelectorAll('[data-bge-block-option-select-box]'))
+			select.replaceChildren();
 	}
 }

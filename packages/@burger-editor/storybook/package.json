@@ -20,10 +20,6 @@
 		"@burger-editor/client": "3.5.0",
 		"@burger-editor/css": "3.5.0",
 		"@storybook/html-vite": "11.0.5",
-		"@types/jquery": "3.5.34",
-		"@types/jqueryui": "1.12.24",
-		"jquery": "3.7.1",
-		"jquery-ui": "1.14.2",
 		"storybook": "11.0.5",
 		"typescript": "6.0.3",
 		"vite": "8.3.7"

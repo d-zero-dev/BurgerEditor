@@ -1,7 +1,5 @@
 import type TypeEditorDialog from '../editorDialog/TypeEditorDialog.js';
 
-import semver from 'semver';
-
 import * as BgE from '../../BgE.js';
 
 import EditorComponent from './EditorComponent.js';
@@ -94,41 +92,37 @@ class UploaderCore {
 	}
 
 	/**
-	 * ファイルをサーバへ送信する
-	 * @param file
-	 * @param bcToken
+	 * ファイルをサーバへ送信する。
+	 * @param file ファイル
+	 * @param token CSRF トークン
+	 * @param signal 編集ダイアログの終了通知
 	 */
-	send(file: File, bcToken?: string) {
-		const fd = new FormData();
-		fd.append(this.#name, file, file.name);
-		if (bcToken) {
-			fd.append('_csrfToken', bcToken);
+	send(file: File, token: string | undefined, signal: AbortSignal) {
+		const body = new FormData();
+		body.append(this.#name, file, file.name);
+		if (token) {
+			body.append('_csrfToken', token);
 		}
 		const xhr = new XMLHttpRequest();
-		xhr.addEventListener('load', this.#fileUploaded.bind(this), false);
-		xhr.addEventListener('error', this.#fileUploadError.bind(this), false);
+		xhr.addEventListener('load', () => {
+			if (signal.aborted) return;
+			let result: IFileUploaderResponse;
+			try {
+				if (xhr.status < 200 || xhr.status >= 300) throw new Error('HTTP error');
+				result = JSON.parse(xhr.responseText) as IFileUploaderResponse;
+				if (!result || result.error) throw new Error('Upload error');
+			} catch {
+				BgE.componentObserver.notify('bge-file-upload-error', 'Server Error');
+				return;
+			}
+			BgE.componentObserver.notify('bge-file-upload-complete', result);
+		});
+		xhr.addEventListener('error', () => {
+			if (!signal.aborted)
+				BgE.componentObserver.notify('bge-file-upload-error', 'XHR Error');
+		});
 		xhr.open('POST', this.#url, true);
-		xhr.send(fd);
-	}
-
-	#fileUploaded(e: ProgressEvent) {
-		if (!e.target) {
-			return;
-		}
-		const resultData: IFileUploaderResponse = JSON.parse(
-			(e.target as XMLHttpRequest).responseText,
-		);
-		if (resultData.error) {
-			// アップロード失敗
-			BgE.componentObserver.notify('bge-file-upload-error', 'Server Error');
-		} else {
-			// アップロード成功
-			BgE.componentObserver.notify('bge-file-upload-complete', resultData);
-		}
-	}
-
-	#fileUploadError() {
-		BgE.componentObserver.notify('bge-file-upload-error', 'XHR Error');
+		xhr.send(body);
 	}
 }
 
@@ -136,16 +130,6 @@ class UploaderCore {
  * ファイルアップロード要素
  */
 export default class FileUploader extends EditorComponent {
-	/**
-	 * コンテナ
-	 */
-	$container: JQuery;
-
-	/**
-	 * ドロップエリア
-	 */
-	$drop: JQuery;
-
 	/**
 	 * アップロードをリクエストするAPIのURL
 	 */
@@ -160,65 +144,62 @@ export default class FileUploader extends EditorComponent {
 	constructor(el: HTMLElement, editorDialog: TypeEditorDialog) {
 		super(el, editorDialog);
 
-		this.$container = $('<div class="bge-file-uploader-container" />');
-		this.$drop = $('<div class="bge-file-uploader-drop-area" />');
+		const container = document.createElement('div');
+		container.className = 'bge-file-uploader-container';
+		const drop = document.createElement('div');
+		drop.className = 'bge-file-uploader-drop-area';
+		el.before(container);
+		container.append(drop);
+		drop.append(el);
 
-		this.$el.wrap(this.$drop);
-		this.$drop.wrap(this.$container);
-
-		this.$el.on('change', this.#change.bind(this));
-		this.$drop.on('drop', this.#drop.bind(this));
-		this.uploadURL = BgE.config.api ? BgE.config.api.fileUpload : null;
-
-		this.editorDialog.$el
-			.on('dragenter', (e) => {
-				this.editorDialog.$el.addClass('bge-state-drag');
-				e.preventDefault();
-			})
-			.on('dragover', (e) => {
-				e.preventDefault();
-			})
-			.on('drop', this.#drop.bind(this))
-			.on('dragend mouseleave mouseenter', (e) => {
-				this.editorDialog.$el.removeClass('bge-state-drag');
-				e.stopPropagation();
-			});
-	}
-
-	#change(e: JQueryEventObject) {
-		const input = e.originalEvent.target as HTMLInputElement;
-		const files = input.files;
-		if (files) {
-			this.#upload(files);
-		}
-	}
-
-	#drop(e: JQueryEventObject) {
-		const event = e.originalEvent as DragEvent;
-		if (event.dataTransfer) {
-			const files = event.dataTransfer.files;
-			this.#upload(files);
-		}
-		this.editorDialog.$el.removeClass('bge-state-drag');
-		e.preventDefault();
-	}
-
-	#sendFile(uploader: UploaderCore, file: File) {
-		if (semver.lt(BgE.config.cmsVersion!, '5.0.0')) {
-			uploader.send(file);
-			return;
-		}
-
-		// 5系以降の場合、CSRFトークンを取得してからアップロードする
-		const xhr = new XMLHttpRequest();
-		const baseUrl = $.bcUtil?.baseUrl || '';
-		xhr.open('GET', `${baseUrl}/baser-core/bc_form/get_token?requestview=false`);
-		xhr.addEventListener('load', () => {
-			if (xhr.readyState === 4 && xhr.status === 200) {
-				uploader.send(file, xhr.responseText);
+		el.addEventListener('change', () => {
+			const files = (el as HTMLInputElement).files;
+			if (files) {
+				this.#upload(files);
 			}
 		});
-		xhr.send();
+		this.uploadURL = BgE.config.api?.fileUpload ?? null;
+		const dialog = editorDialog.el;
+		const { signal } = editorDialog;
+		dialog.addEventListener(
+			'dragenter',
+			(event) => {
+				dialog.classList.add('bge-state-drag');
+				event.preventDefault();
+			},
+			{ signal },
+		);
+		dialog.addEventListener('dragover', (event) => event.preventDefault(), { signal });
+		dialog.addEventListener(
+			'drop',
+			(event) => {
+				event.preventDefault();
+				dialog.classList.remove('bge-state-drag');
+				if (event.dataTransfer) {
+					this.#upload(event.dataTransfer.files);
+				}
+			},
+			{ signal },
+		);
+		for (const type of ['dragend', 'mouseleave', 'mouseenter']) {
+			dialog.addEventListener(type, () => dialog.classList.remove('bge-state-drag'), {
+				signal,
+			});
+		}
+	}
+
+	async #sendFile(uploader: UploaderCore, file: File) {
+		const { signal } = this.editorDialog;
+		try {
+			const token = await BgE.getCsrfToken('upload');
+			if (!signal.aborted && this.node.isConnected) {
+				uploader.send(file, token, signal);
+			}
+		} catch {
+			if (!signal.aborted && this.node.isConnected) {
+				BgE.componentObserver.notify('bge-file-upload-error', 'CSRF token error');
+			}
+		}
 	}
 
 	/**
@@ -231,12 +212,12 @@ export default class FileUploader extends EditorComponent {
 	 */
 	#upload(files: FileList) {
 		if (this.uploadURL) {
-			const name = this.$el.attr('name') || `${this.$el.data('post-name')}`;
+			const name = this.node.getAttribute('name') || this.node.dataset.postName || '';
 			const uploader = new UploaderCore(name, this.uploadURL);
 
 			for (const file of files) {
 				if (this._fileValidation(file)) {
-					this.#sendFile(uploader, file);
+					void this.#sendFile(uploader, file);
 				}
 			}
 		} else {

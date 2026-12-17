@@ -8,6 +8,7 @@ import EditorComponent from './EditorComponent.js';
  * ファイルアップロードメッセンジャークラス
  */
 export default class FileUploadMessenger extends EditorComponent {
+	#hideTimer?: number;
 	/**
 	 * コンストラクタ
 	 * @param el コンポーネントの要素
@@ -22,75 +23,32 @@ export default class FileUploadMessenger extends EditorComponent {
 		BgE.componentObserver.on('bge-file-delete-error', this.#deleteError, this);
 	}
 
-	/**
-	 * ファイル削除エラーのメッセージを表示する
-	 *
-	 * オブザーバから通知を受けて発火
-	 * @param err エラーメッセージ
-	 */
-	#deleteError(err: string) {
-		const $err: JQuery = this.$el;
-		$err
-			.html(`<p style="color:red;">ファイルの削除に失敗しました（${err}）</p>`)
-			.delay(500)
-			.slideDown(() => {
-				$err.delay(2000).slideUp(() => {
-					$err.empty();
-				});
-			});
+	#deleteError(error: string) {
+		this.#show(`ファイルの削除に失敗しました（${error}）`, 'red');
 	}
 
-	/**
-	 * ファイル削除完了のメッセージを表示する
-	 *
-	 * オブザーバから通知を受けて発火
-	 *
-	 */
 	#deleteSuccess() {
-		const $err = this.$el;
-		$err
-			.html('<p style="color:green;">ファイルの削除が完了しました</p>')
-			.delay(500)
-			.slideDown(() => {
-				$err.delay(2000).slideUp(() => {
-					$err.empty();
-				});
-			});
+		this.#show('ファイルの削除が完了しました', 'green');
 	}
 
-	/**
-	 * アップロード完了のメッセージを表示する
-	 *
-	 * オブザーバから通知を受けて発火
-	 *
-	 */
+	#show(message: string, color: 'red' | 'green') {
+		const label = document.createElement('p');
+		label.style.color = color;
+		label.textContent = message;
+		this.node.replaceChildren(label);
+		this.node.style.display = 'block';
+		this.node.animate?.([{ opacity: 0 }, { opacity: 1 }], 400);
+		window.clearTimeout(this.#hideTimer);
+		this.#hideTimer = window.setTimeout(() => {
+			this.node.replaceChildren();
+			this.node.style.display = 'none';
+		}, 2900);
+	}
 	#uploadComplete() {
-		const $err = this.$el;
-		$err
-			.html('<p style="color:green;">アップロードが完了しました</p>')
-			.delay(500)
-			.slideDown(() => {
-				$err.delay(2000).slideUp(() => {
-					$err.empty();
-				});
-			});
+		this.#show('アップロードが完了しました', 'green');
 	}
 
-	/**
-	 * アップロードエラーのメッセージを表示する
-	 *
-	 * オブザーバから通知を受けて発火
-	 * @param err エラーメッセージ
-	 */
-	#uploadError(err: string) {
-		const $err: JQuery = this.$el;
-		$err
-			.html(`<p style="color:red;">アップロードに失敗しました（${err}）</p>`)
-			.delay(500)
-			.slideDown(() => {
-				$err.delay(2000).slideUp(() => {
-					$err.empty();
-				});
-			});
+	#uploadError(error: string) {
+		this.#show(`アップロードに失敗しました（${error}）`, 'red');
 	}
 }

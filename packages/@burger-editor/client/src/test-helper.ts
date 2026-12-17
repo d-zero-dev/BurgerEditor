@@ -1,17 +1,4 @@
-import type { VitestUtils } from 'vitest';
-
 import fs from 'node:fs/promises';
-
-import JQuery from 'jquery';
-
-/**
- *
- * @param vi
- */
-export function enableJQuery(vi: VitestUtils) {
-	vi.stubGlobal('$', JQuery);
-	vi.stubGlobal('jQuery', JQuery);
-}
 
 export const createElement = (html: string) => {
 	const container = document.createElement('div');

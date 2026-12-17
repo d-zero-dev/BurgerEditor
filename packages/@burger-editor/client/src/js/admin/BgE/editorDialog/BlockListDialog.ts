@@ -1,5 +1,3 @@
-import semver from 'semver';
-
 import * as BgE from '../../BgE.js';
 import BurgerBlock from '../BurgerBlock.js';
 
@@ -16,45 +14,38 @@ export default class BlockListDialog extends EditorDialog {
 	 */
 	constructor(el: HTMLElement | null) {
 		super(el, {
-			bgiframe: true, // cspell:disable-line
-			autoOpen: false,
-			position: semver.gte('1.11.0', jQuery.ui.version, true) ? 'center' : undefined,
-			modal: true,
 			buttons: {
 				// 「キャンセル」ボタンを押すと closeメソッドが発火
 				close: 'キャンセル',
 			},
 		});
 		// ブロック追加
-		this.$el.on('click', 'li', (e) => {
-			const $target: JQuery = $(e.currentTarget);
-			const specificBlock = `${$target.data('bge-specific-block')}`;
-			switch (specificBlock) {
-				case 'copy': {
-					const copiedHTML: string | null = BgE.getCopiedBlock();
-					if (copiedHTML) {
-						const $parsedBlock: JQuery = $(copiedHTML);
-						const parsedHTML: HTMLElement = $parsedBlock.get(0)!;
-						const originalBlock: BurgerBlock = new BurgerBlock(parsedHTML);
-						void this.addBlock(originalBlock);
-					}
-					break;
+		this.el.addEventListener('click', (event) => {
+			const item = (event.target as Element | null)?.closest<HTMLElement>(
+				'li[data-bge-block], li[data-bge-specific-block]',
+			);
+			if (!item || !this.el.contains(item)) {
+				return;
+			}
+			event.preventDefault();
+			event.stopPropagation();
+			if (item.dataset.bgeSpecificBlock === 'copy') {
+				const template = document.createElement('template');
+				template.innerHTML = BgE.getCopiedBlock() ?? '';
+				const element = template.content.firstElementChild;
+				if (element instanceof HTMLElement) {
+					this.addBlock(new BurgerBlock(element));
 				}
-				default: {
-					// data-bge-block属性の値からブロック名を取得
-					const blockName = `${$target.data('bge-block')}`;
-					const block: BurgerBlock = new BurgerBlock(blockName);
-					const message = block.isDisable();
-					if (message) {
-						alert(message);
-						return false;
-					} else {
-						void this.addBlock(block);
-					}
+			} else if (item.dataset.bgeBlock) {
+				const block = new BurgerBlock(item.dataset.bgeBlock);
+				const message = block.isDisable();
+				if (message) {
+					alert(message);
+					return;
 				}
+				this.addBlock(block);
 			}
 			this.close();
-			return false;
 		});
 	}
 
@@ -72,7 +63,7 @@ export default class BlockListDialog extends EditorDialog {
 	 * @override
 	 */
 	protected override _close() {
-		this.$el.find('.bge-copied-block').remove(); // これなに
+		this.el.querySelector('.bge-copied-block')?.remove();
 		if (!BgE.editorStatus.isProcessed) {
 			BgE.save();
 		}
@@ -86,7 +77,9 @@ export default class BlockListDialog extends EditorDialog {
 		if (!BgE.getCopiedBlock()) {
 			return true;
 		}
-		this.$el.find('.bg-blocks').prepend(`
+		this.el.querySelector('.bg-blocks')?.insertAdjacentHTML(
+			'afterbegin',
+			`
 			<dl class="bge-copied-block">
 				<dt>クリップボード</dt>
 				<dd>
@@ -94,13 +87,14 @@ export default class BlockListDialog extends EditorDialog {
 						<li data-bge-specific-block="copy">
 							<figure>
 								<div class="bge-block-icon"></div>
-								<figcaption>ペースト<figcaption/>
+								<figcaption>ペースト</figcaption>
 							</figure>
 						</li>
 					</ul>
 				</dd>
 			</dl>
-		`);
+		`,
+		);
 		return false;
 	}
 }

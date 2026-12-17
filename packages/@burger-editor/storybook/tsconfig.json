@@ -4,7 +4,7 @@
 		"noEmit": true,
 		"allowJs": true,
 		"checkJs": true,
-		"types": ["node", "jqueryui", "vite/client"],
+		"types": ["node", "vite/client"],
 		"paths": { "@bge/admin/*": ["../client/src/js/admin/*"] }
 	},
 	"include": [".storybook", "scripts", "src", "../client/src/js/admin/*.d.ts"],

@@ -19,7 +19,7 @@ export const API_URLS = {
 	fileDelete: '/__bge-fake/file_delete',
 } as const;
 
-/** CSRF トークンの取得先（`FileUploader` が `$.bcUtil.baseUrl` に続けて呼ぶ） */
+/** baserCMS 互換のトークン取得 URL。 */
 export const TOKEN_URL = '/baser-core/bc_form/get_token';
 
 /** 画像一覧と他のファイル一覧の 1 ページの件数 */

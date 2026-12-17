@@ -44,10 +44,12 @@ function sendXhr(method: string, url: string, body?: FormData) {
 	});
 }
 
-describe('$.ajax', () => {
+describe('fetch', () => {
 	test('バックエンドの URL には、バックエンドの応答が返る', async () => {
 		uninstall = installBackend(backend());
-		const result = await $.ajax({ url: API_URLS.imgList, dataType: 'json' });
+		const result = await window
+			.fetch(API_URLS.imgList)
+			.then((response) => response.json());
 		expect((result as ListResponse).data.map((file) => file.name)).toEqual([
 			'画像無し',
 			'b.png',
@@ -59,28 +61,26 @@ describe('$.ajax', () => {
 		const fake = backend();
 		uninstall = installBackend(fake);
 		await expect(
-			$.ajax({ url: API_URLS.imgDelete, type: 'POST', data: { file: '/a.png' } }),
+			window
+				.fetch(API_URLS.imgDelete, {
+					method: 'POST',
+					body: new URLSearchParams({ file: '/a.png' }),
+				})
+				.then((response) => response.text()),
 		).resolves.toBe('1');
-		const result = await $.ajax({ url: API_URLS.imgList, dataType: 'json' });
+		const result = await window
+			.fetch(API_URLS.imgList)
+			.then((response) => response.json());
 		expect((result as ListResponse).data.map((file) => file.fileId)).toEqual(['', '2']);
 	});
 
 	test('片付けたあとは、バックエンドが答えない', async () => {
 		const uninstallNow = installBackend(backend());
 		await expect(
-			$.ajax({ url: API_URLS.imgList, dataType: 'json' }),
+			window.fetch(API_URLS.imgList).then((response) => response.json()),
 		).resolves.toBeDefined();
 		uninstallNow();
-		const error = await $.ajax({ url: API_URLS.imgList, timeout: 200 }).then(
-			() => {},
-			// jqXHR は thenable なので、そのまま返すと再び待たれる。必要な値だけを取り出す
-			(error_: JQuery.jqXHR) => ({
-				status: error_.status,
-				responseText: error_.responseText,
-			}),
-		);
-		// 本物の通信に流れる（このテストの環境にはサーバーが無いので、200 にならない）
-		expect(error?.status).not.toBe(200);
+		await expect(window.fetch(API_URLS.imgList)).rejects.toThrow();
 	});
 
 	test('何度差し込んでも、最後のバックエンドだけが答える', async () => {
@@ -91,34 +91,31 @@ describe('$.ajax', () => {
 				files: [],
 			}),
 		);
-		const result = await $.ajax({ url: API_URLS.imgList, dataType: 'json' });
+		const result = await window
+			.fetch(API_URLS.imgList)
+			.then((response) => response.json());
 		expect((result as ListResponse).data.map((file) => file.name)).toEqual([
 			'画像無し',
 			'only.png',
 		]);
 	});
 
-	test('バックエンドが失敗の応答を返せば、$.ajax も失敗する', async () => {
+	test('バックエンドが失敗の応答を返せば、fetch でエラー応答を受け取る', async () => {
 		uninstall = installBackend({
 			handles: () => true,
 			handle: () => ({ status: 500, body: 'broken' }),
 		});
-		const error = await $.ajax({ url: '/anything' }).then(
-			() => {},
-			// jqXHR は thenable なので、そのまま返すと再び待たれる。必要な値だけを取り出す
-			(error_: JQuery.jqXHR) => ({
-				status: error_.status,
-				responseText: error_.responseText,
-			}),
-		);
-		expect(error?.status).toBe(500);
-		expect(error?.responseText).toBe('broken');
+		const response = await window.fetch('/anything');
+		expect(response.status).toBe(500);
+		expect(await response.text()).toBe('broken');
 	});
 
 	test('file の無い削除は、何も消さずに 0 を返す', async () => {
 		uninstall = installBackend(backend());
 		await expect(
-			$.ajax({ url: API_URLS.imgDelete, type: 'POST', data: {} }),
+			window
+				.fetch(API_URLS.imgDelete, { method: 'POST' })
+				.then((response) => response.text()),
 		).resolves.toBe('0');
 	});
 });
@@ -137,7 +134,7 @@ describe('XMLHttpRequest', () => {
 		const uploaded = await sendXhr('POST', API_URLS.imgUpload, form);
 		expect(uploaded.status).toBe(200);
 
-		const list = await $.ajax({ url: API_URLS.imgList, dataType: 'json' });
+		const list = await window.fetch(API_URLS.imgList).then((response) => response.json());
 		expect((list as ListResponse).data[1]?.name).toBe('new.png');
 	});
 

@@ -20,10 +20,6 @@ abstract class EditorComponent {
 		return this.#node;
 	}
 
-	get $el() {
-		return $(this.#node);
-	}
-
 	/**
 	 * コンストラクタ
 	 * @param node コンポーネントの要素

@@ -1,7 +1,7 @@
 /**
  * CKEditor 4 の代役。
  *
- * `ckeditor` タイプの `init.js` は、ダイアログを開くたびに `CKEDITOR.dtd` / `config` / `stylesSet` を
+ * `ckeditor` タイプの編集モジュール は、ダイアログを開くたびに `CKEDITOR.dtd` / `config` / `stylesSet` を
  * 設定して `CKEDITOR.replace()` で `<textarea>` をエディタにする。CKEditor 4 の無償版は更新が止まっていて、
  * 既知の脆弱性を持つ版を依存に入れられないので、その API の形だけを持つ代役にする。
  * `<textarea>` はそのまま残り、書き込んだ HTML が保存される（リッチテキストのツールバーは出ない）。
@@ -13,7 +13,7 @@ interface StubEditor {
 	getData(): string;
 }
 
-/** `window.CKEDITOR` の形のうち、`init.js` が触る部分 */
+/** `window.CKEDITOR` の形のうち、編集モジュールが触る部分 */
 export interface CkeditorStub {
 	dtd: { a: Record<string, number>; $removeEmpty: Record<string, boolean> };
 	config: Record<string, unknown>;

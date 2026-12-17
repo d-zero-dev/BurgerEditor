@@ -1,8 +1,8 @@
 /**
  * Google Maps JavaScript API の代役。
  *
- * `google-maps` タイプの `init.js` は、ダイアログを開くたびに `google.maps` で地図・マーカー・
- * ジオコーダーを作る。本物は API キーと外部への通信が要るので、`init.js` が触る API の形だけを持つ
+ * `google-maps` タイプの編集モジュール は、ダイアログを開くたびに `google.maps` で地図・マーカー・
+ * ジオコーダーを作る。本物は API キーと外部への通信が要るので、編集モジュールが触る API の形だけを持つ
  * 代役にする。地図は描かず、中心と拡大率だけを持つ。住所の検索は、いつも「見つからない」を返す。
  * @module
  */
@@ -63,7 +63,7 @@ class StubGeocoder {
 	}
 }
 
-/** `window.google` の形のうち、`init.js` が触る部分 */
+/** `window.google` の形のうち、編集モジュールが触る部分 */
 export interface GoogleMapsStub {
 	maps: {
 		LatLng: typeof StubLatLng;

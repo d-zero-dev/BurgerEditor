@@ -24,7 +24,11 @@ export interface IBurgerTypeModuleConstructorOption {
 	 * @param editorDialog 編集ダイアログ
 	 * @param type 対象のタイプ
 	 */
-	beforeOpen?(editorDialog: TypeEditorDialog, type: BurgerType): void;
+	beforeOpen?(
+		editorDialog: TypeEditorDialog,
+		type: BurgerType,
+		data?: BgE.IBurgerTypeContentData,
+	): void;
 
 	/**
 	 * 編集ダイアログを開いた際に呼び出される
@@ -87,7 +91,7 @@ export interface IBurgerTypeModuleConstructorOption {
  */
 export interface IBurgerTypeModuleConstructorOptionCustomFunctions {
 	[funcName: string]: (
-		e: JQuery.Event,
+		e: Event,
 		editorDialog: TypeEditorDialog,
 		type: BurgerType,
 		module: BurgerTypeModule,
@@ -278,7 +282,7 @@ export default class BurgerTypeModule {
 		module: BurgerTypeModule,
 		...args: unknown[]
 	) {
-		const e: JQuery.Event = new $.Event(customFunctionName);
+		const e = new Event(customFunctionName, { cancelable: true });
 		if (customFunctionName in this.customFunctions) {
 			return this.customFunctions[customFunctionName]?.call(
 				this,

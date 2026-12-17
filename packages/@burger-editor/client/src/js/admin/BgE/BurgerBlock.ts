@@ -82,6 +82,7 @@ export default class BurgerBlock {
 	 */
 	#customClassList: string[] = [];
 
+	#events: AbortController;
 	/**
 	 * グリッド情報
 	 */
@@ -130,15 +131,6 @@ export default class BurgerBlock {
 	#uid: number;
 
 	/**
-	 *
-	 * @readonly
-	 * @deprecated
-	 */
-	get #$el(): JQuery {
-		return $(this.node);
-	}
-
-	/**
 	 * ID
 	 */
 	get id() {
@@ -178,16 +170,18 @@ export default class BurgerBlock {
 		} else if (elementOrBlockName) {
 			const el = elementOrBlockName;
 			bbMap.set(this, el);
-			this.#name = `${this.#$el.data('bgb')}`;
+			this.#name = `${el.dataset.bgb}`;
 		} else {
 			throw new Error('Do not create BurgerBlock. A base element is empty.');
 		}
 
+		const ownerWindow = this.node.ownerDocument.defaultView;
+		this.#events = new (ownerWindow?.AbortController ?? window.AbortController)();
+
 		// 内包するタイプをインスタンス化する
-		this.#$el.find('[data-bgt]').each((_: number, el: HTMLElement): void => {
-			const type = new BurgerType(el);
-			this.types.push(type);
-		});
+		for (const el of this.node.querySelectorAll<HTMLElement>('[data-bgt]')) {
+			this.types.push(new BurgerType(el));
+		}
 		// データを抽出する
 		this.#extractOptions();
 		this.#extractGridRatio();
@@ -199,41 +193,39 @@ export default class BurgerBlock {
 		this.#setTimer();
 
 		// イベント
-		this.#$el.on('mousemove', () => {
-			const isChanged = BgE.editor.setCurrentBlock(this);
-			if (isChanged) {
-				cancelAnimationFrame(this.#raf);
-				this.#raf = requestAnimationFrame(() => {
-					if (!BgE.editor.isSetBlock()) {
-						return;
-					}
-					BgE.currentContentArea.blockMenu.show();
-					const rect = this.node.getBoundingClientRect();
-					BgE.currentContentArea.blockMenu.setPosition(rect);
-				});
-			}
-		});
-		this.#$el.on('mouseleave', () => {
-			requestAnimationFrame(() => {
-				if (!BgE.currentContentArea.blockMenu.isHover) {
-					BgE.currentContentArea.blockMenu.hide();
-					BgE.editor.clearCurrentBlock();
+		this.node.addEventListener(
+			'mousemove',
+			() => {
+				const isChanged = BgE.editor.setCurrentBlock(this);
+				if (isChanged) {
+					cancelAnimationFrame(this.#raf);
+					this.#raf = requestAnimationFrame(() => {
+						if (!BgE.editor.isSetBlock()) {
+							return;
+						}
+						BgE.currentContentArea.blockMenu.show();
+						const rect = this.node.getBoundingClientRect();
+						BgE.currentContentArea.blockMenu.setPosition(rect);
+					});
 				}
-			});
-		});
-	}
-
-	/**
-	 * jQuery animate のPromiseラッパー
-	 * @param properties アニメーション対象のCSSプロパティ
-	 * @param duration アニメーション時間（ms）
-	 * @returns アニメーション完了時に解決するPromise
-	 */
-	// eslint-disable-next-line @typescript-eslint/no-explicit-any
-	animate(properties: any, duration: number) {
-		return new Promise<void>((resolve) => {
-			this.#$el.animate(properties, duration, resolve);
-		});
+			},
+			{ signal: this.#events.signal },
+		);
+		this.node.addEventListener(
+			'mouseout',
+			(event) => {
+				if (this.node.contains(event.relatedTarget as Node | null)) {
+					return;
+				}
+				requestAnimationFrame(() => {
+					if (!BgE.currentContentArea.blockMenu.isHover) {
+						BgE.currentContentArea.blockMenu.hide();
+						BgE.editor.clearCurrentBlock();
+					}
+				});
+			},
+			{ signal: this.#events.signal },
+		);
 	}
 
 	/**
@@ -252,7 +244,7 @@ export default class BurgerBlock {
 	 * @returns 存在する場合 true
 	 */
 	existNext() {
-		return this.#$el.next().length > 0;
+		return this.node.nextElementSibling !== null;
 	}
 
 	/**
@@ -260,7 +252,7 @@ export default class BurgerBlock {
 	 * @returns 存在する場合 true
 	 */
 	existPrev() {
-		return this.#$el.prev().length > 0;
+		return this.node.previousElementSibling !== null;
 	}
 
 	/**
@@ -304,8 +296,8 @@ export default class BurgerBlock {
 	 * @returns 公開期間設定
 	 */
 	exportScheduledPublishing() {
-		const publishDatetime = this.#$el.attr('data-bgb-publish-datetime') || null;
-		const unpublishDatetime = this.#$el.attr('data-bgb-unpublish-datetime') || null;
+		const publishDatetime = this.node.dataset.bgbPublishDatetime || null;
+		const unpublishDatetime = this.node.dataset.bgbUnpublishDatetime || null;
 		this.#scheduledPublishing = {
 			publishDatetime,
 			unpublishDatetime,
@@ -378,17 +370,14 @@ export default class BurgerBlock {
 	importScheduledPublishing(scheduledPublishing: IScheduledPublishing) {
 		this.#scheduledPublishing = scheduledPublishing;
 		if (scheduledPublishing.publishDatetime) {
-			this.#$el.attr('data-bgb-publish-datetime', scheduledPublishing.publishDatetime);
+			this.node.dataset.bgbPublishDatetime = scheduledPublishing.publishDatetime;
 		} else {
-			this.#$el.removeAttr('data-bgb-publish-datetime');
+			delete this.node.dataset.bgbPublishDatetime;
 		}
 		if (scheduledPublishing.unpublishDatetime) {
-			this.#$el.attr(
-				'data-bgb-unpublish-datetime',
-				scheduledPublishing.unpublishDatetime,
-			);
+			this.node.dataset.bgbUnpublishDatetime = scheduledPublishing.unpublishDatetime;
 		} else {
-			this.#$el.removeAttr('data-bgb-unpublish-datetime');
+			delete this.node.dataset.bgbUnpublishDatetime;
 		}
 		this.#setTimer();
 	}
@@ -431,8 +420,8 @@ export default class BurgerBlock {
 	 * ブロックを削除する
 	 */
 	remove() {
-		this.#$el.off();
-		this.#$el.remove();
+		this.#events.abort();
+		this.node.remove();
 	}
 
 	/**
@@ -457,7 +446,9 @@ export default class BurgerBlock {
 				alert(`"${className}" というクラス名は使用できません。`);
 			}
 		}
-		this.#$el.addClass(useClassList.join(' '));
+		this.node.classList.add(
+			...useClassList.flatMap((value) => value.split(/\s+/)).filter(Boolean),
+		);
 	}
 
 	/**
@@ -471,7 +462,9 @@ export default class BurgerBlock {
 				useClassList.push(option.currentClass.className);
 			}
 		}
-		this.#$el.addClass(useClassList.join(' '));
+		this.node.classList.add(
+			...useClassList.flatMap((value) => value.split(/\s+/)).filter(Boolean),
+		);
 	}
 
 	/**
@@ -480,15 +473,20 @@ export default class BurgerBlock {
 	 */
 	#changeGridForElements(isSP: boolean) {
 		const prefix = isSP ? 'sp-' : '';
-		const $changeables = this.#$el.find('[data-bge-grid-changeable]');
-		const $L = $changeables.first();
-		const $R = $changeables.last();
+		const changeables = this.node.querySelectorAll<HTMLElement>(
+			'[data-bge-grid-changeable]',
+		);
+		const left = changeables[0];
+		const right = [...changeables].at(-1);
+		if (!left || !right) {
+			return;
+		}
 		const rxGridClass = new RegExp(`(bgt-${prefix}grid(?:1[0-2]*|[1-9]))`, 'g');
-		const gridClassesL = ($L.attr('class') || '').match(rxGridClass) || [];
-		const gridClassesR = ($R.attr('class') || '').match(rxGridClass) || [];
+		const gridClassesL = (left.className || '').match(rxGridClass) || [];
+		const gridClassesR = (right.className || '').match(rxGridClass) || [];
 		// グリッド比設定 - 一旦削除して設定
-		$L.removeClass(gridClassesL.join(' '));
-		$R.removeClass(gridClassesR.join(' '));
+		left.classList.remove(...gridClassesL);
+		right.classList.remove(...gridClassesR);
 
 		// SPが無効の場合終了
 		if (isSP && !this.#gridInfo.spEnabled) {
@@ -498,14 +496,16 @@ export default class BurgerBlock {
 		const ratioL = isSP ? this.#gridInfo.spRatio : this.#gridInfo.normalRatio;
 		if (ratioL) {
 			const ratioR = 12 - ratioL;
-			if ($changeables.length === 1) {
-				const ratio = ['left', 'inline-start', 'start'].includes($L.css('cssFloat'))
+			if (changeables.length === 1) {
+				const ratio = ['left', 'inline-start', 'start'].includes(
+					left.ownerDocument.defaultView?.getComputedStyle(left).cssFloat ?? '',
+				)
 					? ratioL
 					: ratioR;
-				$L.addClass(`bgt-${prefix}grid${ratio}`);
-			} else if ($changeables.length > 1) {
-				$L.addClass(`bgt-${prefix}grid${ratioL}`);
-				$R.addClass(`bgt-${prefix}grid${ratioR}`);
+				left.classList.add(`bgt-${prefix}grid${ratio}`);
+			} else if (changeables.length > 1) {
+				left.classList.add(`bgt-${prefix}grid${ratioL}`);
+				right.classList.add(`bgt-${prefix}grid${ratioR}`);
 			}
 		}
 	}
@@ -539,7 +539,7 @@ export default class BurgerBlock {
 		const start = this.#scheduledPublishing.publishDatetime;
 		const end = this.#scheduledPublishing.unpublishDatetime;
 		if (start == null && end == null) {
-			this.#$el.removeAttr(attrName);
+			this.node.removeAttribute(attrName);
 			return;
 		}
 		let isOutOfRange = false;
@@ -559,7 +559,7 @@ export default class BurgerBlock {
 			}
 		}
 
-		this.#$el.attr(attrName, `${!isOutOfRange}`);
+		this.node.setAttribute(attrName, `${!isOutOfRange}`);
 	}
 
 	/**
@@ -621,29 +621,29 @@ export default class BurgerBlock {
 	 * 独自クラスをコンテンツから削除する
 	 */
 	#removeCustomClassFromElements() {
-		const classAttr = this.#$el.attr('class') || '';
+		const classAttr = this.node.getAttribute('class') || '';
 		const classList = classAttr.split(/\s+/);
 		const useClassList = classList.filter((className) => className.indexOf('bgb-') === 0);
-		this.#$el.attr('class', useClassList.join(' '));
+		this.node.setAttribute('class', useClassList.join(' '));
 	}
 
 	/**
 	 * オプションをコンテンツから削除する
 	 */
 	#removeOptionClassFromElements() {
-		const classAttr = this.#$el.attr('class') || '';
+		const classAttr = this.node.getAttribute('class') || '';
 		const classList = classAttr.split(/\s+/);
 		const useClassList = classList.filter(
 			(className) => className.indexOf('bgb-opt--') !== 0,
 		);
-		this.#$el.attr('class', useClassList.join(' '));
+		this.node.setAttribute('class', useClassList.join(' '));
 	}
 
 	/**
 	 * IDをコンテンツに反映
 	 */
 	#setIdToElements() {
-		this.#$el.attr('id', this.#id);
+		this.node.setAttribute('id', this.#id);
 	}
 
 	/**
@@ -668,8 +668,7 @@ export default class BurgerBlock {
 	 * @param el
 	 */
 	static extractOptions(el: HTMLElement) {
-		const $el = $(el);
-		const classAttr = $el.attr('class') || '';
+		const classAttr = el.getAttribute('class') || '';
 		const classList = classAttr.split(/\s+/);
 		const options: BlockOption[] = [];
 		// 編集項目の初期値を設定
@@ -695,8 +694,7 @@ export default class BurgerBlock {
 	 * @param el
 	 */
 	static extractCustomClass(el: HTMLElement) {
-		const $el = $(el);
-		const classAttr = $el.attr('class') || '';
+		const classAttr = el.getAttribute('class') || '';
 		const classList = classAttr.split(/\s+/);
 		const customClassList: string[] = [];
 		// 編集項目の初期値を設定
@@ -725,8 +723,8 @@ export default class BurgerBlock {
 	 * @param el
 	 */
 	static extractGridRatio(el: HTMLElement) {
-		const $el = $(el);
-		const $changeables = $el.find('[data-bge-grid-changeable]');
+		const changeables = el.querySelectorAll<HTMLElement>('[data-bge-grid-changeable]');
+		const first = changeables[0];
 		const gridInfo: IGridInfo = {
 			spEnabled: false,
 			spRatio: 6,
@@ -734,28 +732,28 @@ export default class BurgerBlock {
 		};
 		// グリッド変更設定
 		for (const isSP of [true, false]) {
-			if ($changeables.length > 0) {
+			if (first) {
 				const prefix = isSP ? 'sp-' : '';
-				const classAttr = $changeables.attr('class') || '';
+				const classAttr = first.className || '';
 				const ratioQuery =
 					classAttr.match(new RegExp(`bgt-${prefix}grid(1[0-2]*|[1-9])`)) || [];
 				let ratio = +(ratioQuery[1] || 0);
 				const enabled = !!ratio;
-				if ($changeables.length === 1) {
+				if (changeables.length === 1) {
 					/**
 					 * [data-bge-grid-changeable] が左右どちらにあるかどうか
 					 *
 					 * cssFloatのstyleを取得しているが flexbox などでは破綻する
 					 * さらにDOMツリー上に存在していないと上手く取得できない
 					 */
-					const isAppended = $el.closest('body').length > 0;
+					const isAppended = el.closest('body') !== null;
 					if (!isAppended) {
 						// 一時的にDOMに追加する
 						// スタイルの状態を見るためにcurrentContentArea内でなければならない
-						$el.insertAfter(BgE.currentContentArea.containerElement);
+						BgE.currentContentArea?.containerElement.after(el);
 					}
 					const isRightSide = ['right', 'inline-end', 'end'].includes(
-						$changeables.css('cssFloat'),
+						first.ownerDocument.defaultView?.getComputedStyle(first).cssFloat ?? '',
 					);
 					if (isRightSide) {
 						// 右にあった場合はグリッドの数を逆にする
@@ -763,7 +761,7 @@ export default class BurgerBlock {
 					}
 					if (!isAppended) {
 						// DOMから切り離す
-						$el.detach();
+						el.remove();
 					}
 				}
 				if (isSP) {
@@ -795,7 +793,7 @@ export default class BurgerBlock {
 	static createUnknownBlock(html: string) {
 		const block = new BurgerBlock('wysiwyg');
 		void block.types[0]?.import({ ckeditor: html });
-		block.#$el.attr('data-bgb', 'unknown');
+		block.node.dataset.bgb = 'unknown';
 		block.#name = 'unknown';
 		return block;
 	}
@@ -805,10 +803,14 @@ export default class BurgerBlock {
 	 * @param name
 	 */
 	static #getTemplate(name: string) {
-		const $origin = BgE.$originalBlockElementContainer.find(`[data-bgb="${name}"]`);
-		if ($origin.length === 0) {
+		const origin = [
+			...(BgE.originalBlockElementContainer?.querySelectorAll<HTMLElement>(
+				'[data-bgb]',
+			) ?? []),
+		].find((element) => element.dataset.bgb === name);
+		if (!origin) {
 			throw new Error(`Do not get BurgerBlock template. "${name}" block is not exist.`);
 		}
-		return $origin.clone()[0];
+		return origin.cloneNode(true) as HTMLElement;
 	}
 }

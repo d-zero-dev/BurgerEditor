@@ -8,11 +8,13 @@
  *
  * `BgE` は 1 つのページで 1 回の初期化を前提にしたモジュール内の状態を持つ。Storybook は story を
  * 切り替えてもページを作り直さないので、`mountAdmin` は前回の DOM とダイアログを片付けてから
- * 初期化し直す。タイプのモジュール（`init.js`）の登録は、ページで 1 度だけ行う。
+ * 初期化し直す。Storybook のタイプモジュールの登録は、ページで 1 度だけ行う。
  * @module
  */
 
 import * as BgE from '@bge/admin/BgE.js';
+
+import { registerStorybookTypes } from './support/type-addons.js';
 
 /** `config/setting.php` の `Bge`。client が読む値は `IBurgerEdintorConfig['setting']` */
 export type BgeSetting = Record<string, unknown>;
@@ -27,8 +29,6 @@ export interface AdminFixtures {
 	types: Readonly<Record<string, { version: string; tmpl: string }>>;
 	/** タイプ名 → タイプ編集フォーム */
 	inputs: Readonly<Record<string, string>>;
-	/** タイプ名 → `init.js` の中身 */
-	inits: Readonly<Record<string, string>>;
 	/** ブロック名 → 要素追加パネルの SVG */
 	panels: Readonly<Record<string, string>>;
 	/** 要素追加パネルのカテゴリ */
@@ -58,9 +58,7 @@ export interface MountOptions {
 	stylesheets?: readonly string[];
 	/**
 	 * `stylesheets` の読み込みが終わるまで、初期化を待つか。
-	 * 管理画面のページは CSS が読み込まれてからスクリプトが動く。jQuery UI のドラッグは、要素の
-	 * `position` が `static` だと `relative` に書き換えるので、ダイアログを作る前に `.ui-dialog` の
-	 * CSS が効いていなければならない。ブラウザでは待つ。読み込みを行わない jsdom では待たない
+	 * ダイアログや iframe に必要なスタイルが適用されてから初期化する。jsdom では待たない
 	 */
 	waitForStylesheets?: boolean;
 }
@@ -71,13 +69,6 @@ const LINK_MARK = 'data-bge-storybook';
 /** 本稿・下書きを保持する hidden input の id（本物は編集中のフィールド名） */
 const MAIN_FIELD_ID = 'BgeMainField';
 const DRAFT_FIELD_ID = 'BgeDraftField';
-
-/**
- * `init.js` を実行済みのタイプ。`BgE.registerTypeModule` は同じタイプをページで 1 度しか受け付けない。
- * `BgE` のレジストリは、この module が HMR で読み込み直されても残るので、`globalThis` に置く
- */
-const globalState = globalThis as { __bgeStorybookTypes?: Set<string> };
-const registeredTypes = (globalState.__bgeStorybookTypes ??= new Set<string>());
 
 /** `<link>` の読み込みを待つ上限（ms）。`load` も `error` も来ない場合に、story が永久に待たないため */
 const STYLESHEET_WAIT_LIMIT = 10_000;
@@ -114,16 +105,6 @@ function renderInputArea(fixtures: AdminFixtures) {
 }
 
 /**
- * `BurgerEditorHelper::initArea()` の出力。`<script>` は実行されないので、`init.js` は別に実行する
- * @param fixtures
- */
-function renderInitArea(fixtures: AdminFixtures) {
-	return Object.keys(fixtures.inits)
-		.map((name) => `<div class="Init${name}"></div>\n\n`)
-		.join('');
-}
-
-/**
  * `BurgerEditorHelper::panelArea()` の出力
  * @param fixtures
  */
@@ -155,7 +136,7 @@ function renderDisplay(fixtures: AdminFixtures) {
 	const slots: Record<string, string> = {
 		defaultBlock: renderDefaultBlock(fixtures),
 		inputArea: renderInputArea(fixtures),
-		initArea: renderInitArea(fixtures),
+		initArea: '',
 		panelArea: renderPanelArea(fixtures),
 	};
 	return fixtures.display.replaceAll(/<!--bge:(\w+)-->/g, (_, slot: string) => {
@@ -224,30 +205,6 @@ ${editor}
 }
 
 /**
- * タイプの `init.js` を実行して、タイプのモジュールを登録する（ページで 1 度だけ）。
- * @param inits
- */
-function registerTypeModules(inits: AdminFixtures['inits']) {
-	// `init.js` は `BgE` をグローバルから読む（`export let` の生きた束縛は名前空間のまま読める）
-	(window as unknown as { BgE: unknown }).BgE = BgE;
-	for (const [name, code] of Object.entries(inits)) {
-		if (registeredTypes.has(name)) {
-			continue;
-		}
-		try {
-			// 管理画面では `<script>` として実行される。同じくグローバルのスコープで実行する
-
-			new Function(code)();
-		} catch (error) {
-			throw new Error(`types/${name}/init.js の実行に失敗しました`, { cause: error });
-		}
-		// 成功したタイプだけを覚える。失敗の後のマウントでは、実行していないタイプだけをやり直し、
-		// 成功済みのタイプを二重に登録しない（client は重複を警告して無視する）
-		registeredTypes.add(name);
-	}
-}
-
-/**
  * 前回のマウントが残した、`BgE` 外の状態を片付ける
  */
 function clearPageState() {
@@ -289,6 +246,7 @@ export async function mountAdmin(
 	const disposedSignal = new Promise<void>((resolve) => {
 		onDisposed = resolve;
 	});
+	let didInit = false;
 	const dispose = () => {
 		if (disposed) {
 			return;
@@ -298,13 +256,11 @@ export async function mountAdmin(
 		if (current === mounted) {
 			current = undefined;
 		}
-		// jQuery UI のダイアログは、開いた要素を `body` 直下のラッパーへ移すので、`root` の外にある
-		$('#ContentsEditArea, #PanelArea, #BgBlockConfigArea').each((_, element) => {
-			if ($(element).hasClass('ui-dialog-content')) {
-				$(element).dialog('destroy');
-			}
-		});
-		$('.ui-dialog, .ui-widget-overlay, .ui-datepicker').remove();
+		if (didInit) {
+			BgE.typeEditorDialog.destroy();
+			BgE.blockListDialog.destroy();
+			BgE.blockConfigDialog.destroy();
+		}
 		// `ContentArea` が iframe へ移した `<link>` は、すでに親から無い
 		for (const link of links) {
 			link.remove();
@@ -324,8 +280,9 @@ export async function mountAdmin(
 	}
 
 	root.innerHTML = renderEditor(fixtures, options);
-	registerTypeModules(fixtures.inits);
+	registerStorybookTypes();
 	BgE.init();
+	didInit = true;
 	return dispose;
 }
 
