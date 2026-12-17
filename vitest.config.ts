@@ -35,6 +35,24 @@ export default defineConfig({
 			},
 			{
 				test: {
+					name: 'storybook',
+					include: ['packages/@burger-editor/storybook/**/*.spec.ts'],
+					...jsdomConfig,
+				},
+				resolve: {
+					alias: {
+						'@bge/admin': new URL(
+							'packages/@burger-editor/client/src/js/admin',
+							import.meta.url,
+						).pathname,
+					},
+				},
+				define: {
+					__BGE_VERSION__: JSON.stringify(clientPkg.version),
+				},
+			},
+			{
+				test: {
 					name: 'runtime',
 					include: ['packages/@burger-editor/runtime/**/*.spec.ts'],
 					...jsdomConfig,

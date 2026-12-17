@@ -8,9 +8,13 @@ export default [
 		ignores: [
 			'**/.*/**/*',
 			'**/dist/**',
+			// `storybook build` の出力
+			'**/storybook-static/**',
 			'**/server/**/*',
 			'**/node_modules/**',
 			'**/*.d.ts',
+			// baserCMS のリリースから写した素材と、そこから生成した story（`yarn import-fixtures` が書き出す）
+			'packages/@burger-editor/storybook/src/fixtures/**',
 		],
 	},
 	...dz.configs.frontend,

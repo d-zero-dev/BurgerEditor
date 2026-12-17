@@ -4,6 +4,9 @@
 # Dist *.js sources
 dist
 
+# Storybook build output
+storybook-static
+
 # Logs
 logs
 *.log

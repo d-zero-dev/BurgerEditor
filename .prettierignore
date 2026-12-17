@@ -1,0 +1,4 @@
+# baserCMS のリリースから写した素材（yarn import-fixtures が書き出す。整形すると写しと食い違う）。
+# README.md だけは手で書く
+packages/@burger-editor/storybook/src/fixtures/*
+!packages/@burger-editor/storybook/src/fixtures/README.md

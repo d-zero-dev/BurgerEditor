@@ -1,9 +1,26 @@
 {
 	"import": ["@d-zero/cspell-config"],
-	"ignorePaths": [".vscode", ".claude", "**/CODEOWNERS", "*.ai", "*.ico"],
+	"ignorePaths": [
+		".vscode",
+		".claude",
+		"**/CODEOWNERS",
+		"*.ai",
+		"*.ico",
+		// baserCMS のリリースから写した素材（yarn import-fixtures が書き出す）
+		"packages/@burger-editor/storybook/src/fixtures/blocks/**",
+		"packages/@burger-editor/storybook/src/fixtures/panel/**",
+		"packages/@burger-editor/storybook/src/fixtures/public/**",
+		"packages/@burger-editor/storybook/src/fixtures/types/**",
+		"packages/@burger-editor/storybook/src/fixtures/*.{json,html,ts}",
+		"**/storybook-static"
+	],
 	"words": [
 		// Lowercased
 		"nocheck",
+		// baserCMS の管理画面テーマの class 接頭辞（bca-）、PostCSS の at-rule、URL エンコードした <svg
+		"bbca",
+		"atrule",
+		"csvg",
 
 		// Dependencies
 		"jaco",
