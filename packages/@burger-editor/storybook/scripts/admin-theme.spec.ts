@@ -46,6 +46,27 @@ describe('filterAdminCss', () => {
 		expect(css).not.toContain('.bca-btn');
 	});
 
+	test('クラスも id も持たないセレクタ（body * など）は残す', () => {
+		const { css } = filterAdminCss(
+			[
+				'body * { box-sizing: border-box; }',
+				'[hidden] { display: none; }',
+				'table th { font-weight: bold; }',
+				'input[type="text"] { color: red; }',
+				'#Header { color: blue; }',
+				'a[href=".x"] { color: green; }',
+			].join('\n'),
+			new Set(),
+		);
+		expect(css).toContain('body *');
+		expect(css).toContain('[hidden]');
+		expect(css).toContain('table th');
+		expect(css).toContain('input[type="text"]');
+		expect(css).not.toContain('#Header');
+		// 属性値の中の `.` を、クラスと取り違えない
+		expect(css).toContain('a[href=".x"]');
+	});
+
 	test('カンマ区切りのどれかが該当すれば規則ごと残す', () => {
 		const { css } = filterAdminCss(
 			'.bca-nav, .bca-checkbox__input { color: red; }',

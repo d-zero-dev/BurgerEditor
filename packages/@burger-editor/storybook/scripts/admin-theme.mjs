@@ -44,6 +44,11 @@ function keepsSelector(selector, usedClasses) {
 	if (BASE_SELECTOR.test(trimmed)) {
 		return true;
 	}
+	// クラスも id も持たないセレクタ（`body *`・`[hidden]`・`table th` など）は、どの要素に効くか分からないので残す。
+	// `body * { box-sizing: border-box }` を落とすと、ダイアログやタブの寸法が本物とずれる
+	if (!/[#.]/.test(trimmed.replaceAll(/\[[^\]]*\]/g, ''))) {
+		return true;
+	}
 	for (const match of trimmed.matchAll(/\.([\w-]+)/g)) {
 		const className = match[1] ?? '';
 		if (className.startsWith('ui-') || usedClasses.has(className)) {
