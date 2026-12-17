@@ -207,7 +207,7 @@ export const editorStatus: IEditorStatus = {
 };
 
 /**
- * 現在アクティブな編集領域（本稿 or 下書き）
+ * 現在アクティブな編集領域（本稿 or 下書き）。`init()`の後に有効で、下書きが無い編集画面では常に本稿
  */
 export let currentContentArea: ContentArea;
 
@@ -230,6 +230,11 @@ export let typeEditorDialog: TypeEditorDialog;
  * コンポーネントオブザーバ
  */
 export let componentObserver: ComponentObserver;
+
+/**
+ * 本稿／下書きのタブとコピーのボタンに付けるイベントの名前空間。再初期化のときにまとめて解除する。
+ */
+const DRAFT_EVENT_NAMESPACE = '.bgeDraft';
 
 /**
  * タイプモジュールコレクション
@@ -474,7 +479,7 @@ export const versionCheck = {
 };
 
 /**
- * PHP が HTML に埋め込んだ JSON 設定をパースし、テンプレート要素・ContentArea・ダイアログを構築する。
+ * PHP が HTML に埋め込んだ JSON 設定をパースし、テンプレート要素・ContentArea（現在の編集領域を本稿に初期化）・ダイアログを構築する。
  * 非同期処理なしで初期化を完了させるため、Ajax ではなく HTML 埋め込み方式を採用。
  */
 function getSettings() {
@@ -524,6 +529,11 @@ function getSettings() {
 		document.getElementById('ValueArea'),
 		document.getElementById(mainContentStorageId) as HTMLInputElement,
 	);
+	// 下書きが無い編集画面では、本稿／下書きのタブ切替（mainToDraftInit）が無いので、ここで初期化する。
+	// 下書きがあるときも、タブ切替が代入し直すまでの間は本稿が現在の領域
+	currentContentArea = mainContentArea;
+	// 再初期化のときに、前の画面の下書きの領域を残さない
+	draftContentArea = null;
 	if (draftContentStorageId) {
 		draftContentArea = new DraftContentArea(
 			document.getElementById('DraftArea'),
@@ -561,12 +571,16 @@ function parseConfig(scriptElement: HTMLScriptElement) {
  * Alt+ダブルクリックでソース表示モードに切り替わる隠し機能あり。
  */
 function mainToDraftInit() {
+	// 再初期化のときに、前の初期化で付けたハンドラを残さない
+	$('#CbeHonkouBtn, #CbeSoukouBtn, #CbeHonkouCopyBtn, #CbeSoukouCopyBtn').off(
+		DRAFT_EVENT_NAMESPACE,
+	);
 	if (!draftContentArea) {
 		return;
 	}
 
 	// 本稿切替
-	$('#CbeHonkouBtn').on('click', (e) => {
+	$('#CbeHonkouBtn').on(`click${DRAFT_EVENT_NAMESPACE}`, (e) => {
 		if (!draftContentArea) {
 			return;
 		}
@@ -583,7 +597,7 @@ function mainToDraftInit() {
 	});
 
 	// 下書き切替
-	$('#CbeSoukouBtn').on('click', (e) => {
+	$('#CbeSoukouBtn').on(`click${DRAFT_EVENT_NAMESPACE}`, (e) => {
 		if (!draftContentArea) {
 			return;
 		}
@@ -600,7 +614,7 @@ function mainToDraftInit() {
 	});
 
 	// 草稿から本稿へコピー
-	$('#CbeSoukouCopyBtn').click(() => {
+	$('#CbeSoukouCopyBtn').on(`click${DRAFT_EVENT_NAMESPACE}`, () => {
 		if (!draftContentArea) {
 			return;
 		}
@@ -615,7 +629,7 @@ function mainToDraftInit() {
 	});
 
 	// 本稿から草稿へコピー
-	$('#CbeHonkouCopyBtn').click(() => {
+	$('#CbeHonkouCopyBtn').on(`click${DRAFT_EVENT_NAMESPACE}`, () => {
 		if (!draftContentArea) {
 			return;
 		}
@@ -629,7 +643,7 @@ function mainToDraftInit() {
 		}
 	});
 
-	$('#CbeHonkouBtn, #CbeSoukouBtn').on('dblclick', (e) => {
+	$('#CbeHonkouBtn, #CbeSoukouBtn').on(`dblclick${DRAFT_EVENT_NAMESPACE}`, (e) => {
 		const $this = $(e.currentTarget);
 		if (!e.altKey || !$this.hasClass('on')) {
 			return;
