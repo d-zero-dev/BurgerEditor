@@ -66,7 +66,7 @@ yarn commit                   # Commitizen（cz）でコミット
 - **test はプロジェクト単位**: ローカルでは変更に関連する Vitest プロジェクトだけを`yarn test --project <name>`で実行する（プロジェクト名は`vitest.config.ts`の`name`）。全体実行は CI に任せる。詳細は「テスト」節
 - **パッケージディレクトリに cd しない**: 常にリポジトリルートから実行する。個別パッケージを対象にする場合は`yarn workspace <package-name> <command>`を使う
 - **コマンドの連続実行禁止**: `&&`、`;`、改行によるコマンド連結をしない。1回の Bash 呼び出しで1コマンドのみ実行する。連結されたコマンドは settings.json の permissions でパターンマッチできず、毎回ユーザーの手動承認が必要になる
-- **main / dev / v3 ブランチでの作業・コミット禁止**: 作業開始前に`git branch --show-current`で現ブランチを確認し、`main`/`dev`/`v3`にいる場合は`git switch -c <topic>`でトピックブランチを作ってから作業する。例外は`lerna version`が書くリリースのコミットだけ（`npm-publish`スキル）
+- **main / dev / v3 ブランチでの作業・コミット禁止**: 作業開始前に`git branch --show-current`で現ブランチを確認し、`main`/`dev`/`v3`にいる場合は`git switch -c <topic>`でトピックブランチを作ってから作業する
 - **git worktree からのビルドは`NX_WORKSPACE_ROOT_PATH`必須**: リポジトリ内部にネストした worktree（`.claude/worktrees/*`等）から素の`yarn build`を実行すると、Nx がワークスペースルートをメインチェックアウトに誤解決し、**成功表示のまま成果物がメイン側に書かれる**（worktree の`dist/`は生成されない）。`NX_WORKSPACE_ROOT_PATH=<worktree絶対パス> yarn build`でルートを明示すること
 
 ## テスト
