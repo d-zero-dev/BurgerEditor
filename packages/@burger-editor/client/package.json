@@ -1,6 +1,6 @@
 {
 	"name": "@burger-editor/client",
-	"version": "3.5.0",
+	"version": "3.5.1",
 	"description": "BurgerEditor client package",
 	"author": "D-ZERO",
 	"license": "(MIT OR Apache-2.0) AND OFL-1.1",

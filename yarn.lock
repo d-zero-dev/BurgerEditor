@@ -124,7 +124,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@burger-editor/client@npm:3.5.0, @burger-editor/client@workspace:packages/@burger-editor/client":
+"@burger-editor/client@npm:3.5.1, @burger-editor/client@workspace:packages/@burger-editor/client":
   version: 0.0.0-use.local
   resolution: "@burger-editor/client@workspace:packages/@burger-editor/client"
   dependencies:
@@ -140,7 +140,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@burger-editor/css@npm:3.5.0, @burger-editor/css@workspace:packages/@burger-editor/css":
+"@burger-editor/css@npm:3.5.1, @burger-editor/css@workspace:packages/@burger-editor/css":
   version: 0.0.0-use.local
   resolution: "@burger-editor/css@workspace:packages/@burger-editor/css"
   dependencies:
@@ -178,8 +178,8 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@burger-editor/storybook@workspace:packages/@burger-editor/storybook"
   dependencies:
-    "@burger-editor/client": "npm:3.5.0"
-    "@burger-editor/css": "npm:3.5.0"
+    "@burger-editor/client": "npm:3.5.1"
+    "@burger-editor/css": "npm:3.5.1"
     "@storybook/html-vite": "npm:11.0.5"
     storybook: "npm:11.0.5"
     typescript: "npm:6.0.3"
