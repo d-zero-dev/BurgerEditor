@@ -96,7 +96,7 @@ yarn commit                   # Commitizen（cz）でコミット
     - peer dependency で結ばれた別ベンダーのパッケージ（`hono` + `zod` + `@hono/zod-validator`）
     - `resolutions`で固定しているパッケージとその利用側
     - 自前の`@d-zero/*`パッケージ群
-  - 判断基準は「**片方だけバージョンが上がった状態でビルドと型チェックが通るか**」。通らないなら同じ`groupName`にまとめる
+  - グループ化の基準は「**片方だけバージョンが上がった状態でビルドと型チェックが通るか**」。通らないなら同じ`groupName`にまとめる
 - グループ化を怠ると、Renovate が個別に PR を作り、片方だけマージされた中間状態で CI が赤になる。結果として**両方の PR がマージできなくなる**
 - グルーピングの現状は`git branch -r --list 'origin/renovate/*'`で確認できる。`*-monorepo`サフィックスのブランチは`group:monorepos`による自動グループ。対象ブランチが`dev`と`v3`の 2 つなので、ブランチ名は`renovate/dev-*`/`renovate/v3-*`になる
 
