@@ -1,0 +1,66 @@
+{
+	"fileShare": true,
+	"autoWrapper": true,
+	"wrapperClass": "bge-contents",
+	"publishTimer": false,
+	"loadCSS": {
+		"bge_style_default": true,
+		"bge_style": true,
+		"colorbox": true
+	},
+	"defaultImagePopup": true,
+	"noResizeExtension": [
+		"gif"
+	],
+	"uploadImageSize": {
+		"imgSizeWidthMax": 2400,
+		"imgSizeWidthDefault": 1200,
+		"imgSizeWidthSmall": 600
+	},
+	"uploadImageDataSize": 10485760,
+	"uploadFileDataSize": 10485760,
+	"uploadImageQuality": {
+		"IMAGETYPE_JPEG": 90,
+		"IMAGETYPE_PNG": 6
+	},
+	"enableStaticFileSuffix": false,
+	"staticFileSuffix": "",
+	"enableAddonPlugin": [],
+	"allowedAdmin": false,
+	"allowedExt": "gif,jpg,jpeg,png,ico,pdf,zip,doc,docx,xls,xlsx,ppt,pptx,txt",
+	"deniedExtension": [
+		"php",
+		"php3",
+		"php4",
+		"php5",
+		"php6",
+		"php7",
+		"php8",
+		"phtml",
+		"phtm",
+		"pht",
+		"phps",
+		"phar",
+		"shtml",
+		"shtm",
+		"cgi",
+		"pl",
+		"py",
+		"rb",
+		"sh",
+		"bash",
+		"jsp",
+		"jspx",
+		"asp",
+		"aspx",
+		"ashx",
+		"htaccess",
+		"htpasswd"
+	],
+	"targetColumns": [
+		"content",
+		"content_draft",
+		"detail",
+		"detail_draft"
+	]
+}

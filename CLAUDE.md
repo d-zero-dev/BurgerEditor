@@ -8,6 +8,8 @@
 
 受け取るのは脆弱性修正と不具合修正だけです。v4 の正式版の後は脆弱性修正のみになり、v4 の正式版の公開日から 12 か月で終了します（[SECURITY.md](https://github.com/d-zero-dev/BurgerEditor/blob/dev/SECURITY.md)）。新機能は入れません。依存の更新も、脆弱性修正に必要なもの（メジャーを含みうる）だけです。
 
+例外は、公開しない開発用パッケージ`@burger-editor/storybook`だけです。保守の修正が管理画面を壊していないかを、baserCMS を動かさずに確かめる道具として置いています（[下の節](#burger-editorstorybook開発用の-private-パッケージ)）。利用者には届かず、v3 の終了とともにブランチごと役目を終えます。
+
 ## ブランチ戦略
 
 | ブランチ | 用途                                                                      | 系統 |
@@ -44,9 +46,18 @@
 | `@burger-editor/runtime`      | 公開側 JS ランタイム（`bge_functions.min.js`：画像ポップアップ / gallery / google-maps / youtube / migration）。ライブラリ非依存（jQuery 不要）。IIFE で`window.BgE`を生やし DOMContentLoaded で自動実行 |
 | `@burger-editor/css`          | 公開側スタイルの配布（`bge_style_default.css`）                                                                                                                                                          |
 | `@burger-editor/frozen-patty` | HTML↔JSON 双方向変換。client(admin) のみが利用                                                                                                                                                           |
+| `@burger-editor/storybook`    | 管理画面（admin）を再現する Storybook。**公開しない開発用の private パッケージ**。写した素材と使い方は[README](packages/@burger-editor/storybook/README.md)                                              |
 
 > [!IMPORTANT]
 > **`@burger-editor/frozen-patty`は 0.11.0 のソースに固定する。** `package.json`の`version`はモノレポ統一の 3.x 系の版数だが、中身は 0.11.0。v4 版はフィールド名の camelCase 正規化・`innerHTML`の trim などで v3 と非互換になるため、**v3 では v4 版へ上げない**（renovate / `yarn upgrade`での更新に注意）。固定するのは挙動であり、`yarn lint`による整形は受け入れる。
+
+### `@burger-editor/storybook`（開発用の private パッケージ）
+
+- 公開しない。Release PR を作るかどうかは、公開パッケージの出荷ファイルの内容が決めるので、このパッケージだけの変更では作られない。ただし、コミットの種別は次の Release PR の版を決める（`feat`が 1 つあると minor に上がる）ので、このパッケージだけの変更は`chore`・`test`・`docs`のコミットにする
+- 保守の方針: Storybook などの依存は、脆弱性の修正（Renovate の`[security]`）と lock file maintenance 以外は追わない。v3 の終了とともに、ブランチごと役目を終える
+- `src/fixtures/`は baserCMS のリリースから写した素材。手で編集せず、`yarn workspace @burger-editor/storybook import-fixtures <baserCMS リポジトリ> [<ref>]`（`ref`の既定は`5.4.3`）で作り直す（lint・整形の対象外。`README.md`だけは手で書く）
+- 使うには、先にルートで`yarn build`を実行する（client・css・frozen-patty の成果物が要る）。ルートの`yarn dev`（`lerna run dev`）は、このパッケージの Storybook（http://localhost:6006）も起動する
+- テストは`yarn test --project storybook`、型チェックと`storybook build`は`yarn build --scope @burger-editor/storybook`
 
 ## パッケージ管理
 

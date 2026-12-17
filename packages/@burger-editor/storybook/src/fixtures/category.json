@@ -1,0 +1,219 @@
+[
+	{
+		"name": "見出し / テキスト / テキスト+画像",
+		"blocks": [
+			{
+				"name": "title",
+				"label": "大見出し"
+			},
+			{
+				"name": "title2",
+				"label": "中見出し"
+			},
+			{
+				"name": "wysiwyg",
+				"label": "1カラムテキスト"
+			},
+			{
+				"name": "wysiwyg2",
+				"label": "2カラムテキスト"
+			},
+			{
+				"name": "text-float-image1",
+				"label": "画像右寄せ<small>テキスト回り込み</small>"
+			},
+			{
+				"name": "text-float-image2",
+				"label": "画像左寄せ<small>テキスト回り込み</small>"
+			},
+			{
+				"name": "text-image1",
+				"label": "画像右寄せ<small>テキスト回り込み無し</small>"
+			},
+			{
+				"name": "text-image2",
+				"label": "画像左寄せ<small>テキスト回り込み無し</small>"
+			}
+		]
+	},
+	{
+		"name": "画像",
+		"blocks": [
+			{
+				"name": "image1",
+				"label": "画像1列"
+			},
+			{
+				"name": "image2",
+				"label": "画像2列"
+			},
+			{
+				"name": "image3",
+				"label": "画像3列"
+			},
+			{
+				"name": "image4",
+				"label": "画像4列"
+			},
+			{
+				"name": "image5",
+				"label": "画像5列"
+			},
+			{
+				"name": "trimmed-image2",
+				"label": "トリミング画像2列"
+			},
+			{
+				"name": "trimmed-image3",
+				"label": "トリミング画像3列"
+			},
+			{
+				"name": "trimmed-image4",
+				"label": "トリミング画像4列"
+			},
+			{
+				"name": "trimmed-image5",
+				"label": "トリミング画像5列"
+			},
+			{
+				"name": "image-link1",
+				"label": "画像1列<small>リンク付</small>"
+			},
+			{
+				"name": "image-link2",
+				"label": "画像2列<small>リンク付</small>"
+			},
+			{
+				"name": "image-link3",
+				"label": "画像3列<small>リンク付</small>"
+			},
+			{
+				"name": "image-link4",
+				"label": "画像4列<small>リンク付</small>"
+			},
+			{
+				"name": "image-link5",
+				"label": "画像5列<small>リンク付</small>"
+			},
+			{
+				"name": "trimmed-image-link2",
+				"label": "トリミング画像2列<small>リンク付</small>"
+			},
+			{
+				"name": "trimmed-image-link3",
+				"label": "トリミング画像3列<small>リンク付</small>"
+			},
+			{
+				"name": "trimmed-image-link4",
+				"label": "トリミング画像4列<small>リンク付</small>"
+			},
+			{
+				"name": "trimmed-image-link5",
+				"label": "トリミング画像5列<small>リンク付</small>"
+			}
+		]
+	},
+	{
+		"name": "画像+テキスト",
+		"blocks": [
+			{
+				"name": "image-text2",
+				"label": "画像2列<small>テキスト付</small>"
+			},
+			{
+				"name": "image-text3",
+				"label": "画像3列<small>テキスト付</small>"
+			},
+			{
+				"name": "image-text4",
+				"label": "画像4列<small>テキスト付</small>"
+			},
+			{
+				"name": "image-text5",
+				"label": "画像5列<small>テキスト付</small>"
+			},
+			{
+				"name": "image-link-text2",
+				"label": "画像2列<small>リンク・テキスト付</small>"
+			},
+			{
+				"name": "image-link-text3",
+				"label": "画像3列<small>リンク・テキスト付</small>"
+			},
+			{
+				"name": "image-link-text4",
+				"label": "画像4列<small>リンク・テキスト付</small>"
+			},
+			{
+				"name": "image-link-text5",
+				"label": "画像5列<small>リンク・テキスト付</small>"
+			}
+		]
+	},
+	{
+		"name": "ボタン",
+		"blocks": [
+			{
+				"name": "button",
+				"label": "ボタン"
+			},
+			{
+				"name": "button2",
+				"label": "ボタン x2"
+			},
+			{
+				"name": "button3",
+				"label": "ボタン x3"
+			},
+			{
+				"name": "download-file",
+				"label": "ファイル<br>ダウンロード"
+			},
+			{
+				"name": "download-file2",
+				"label": "ファイル<br>ダウンロード x2"
+			},
+			{
+				"name": "download-file3",
+				"label": "ファイル<br>ダウンロード x3"
+			}
+		]
+	},
+	{
+		"name": "その他",
+		"blocks": [
+			{
+				"name": "table",
+				"label": "2カラムテーブル"
+			},
+			{
+				"name": "gallery",
+				"label": "ギャラリー"
+			},
+			{
+				"name": "text-gallery1",
+				"label": "ギャラリー<small>+テキスト(左)</small>"
+			},
+			{
+				"name": "text-gallery2",
+				"label": "ギャラリー<small>+テキスト(右)</small>"
+			},
+			{
+				"name": "google-maps",
+				"label": "GoogleMaps"
+			},
+			{
+				"name": "youtube",
+				"label": "YouTube"
+			},
+			{
+				"name": "embed",
+				"label": "埋め込みタグ<small>script / form</small>"
+			},
+			{
+				"name": "hr",
+				"label": "区切り線"
+			}
+		]
+	}
+]

@@ -1,0 +1,29 @@
+{
+	"margin-bottom": {
+		"bgb-opt--mb-large": "広い",
+		"": "標準",
+		"bgb-opt--mb-small": "狭い",
+		"bgb-opt--mb-none": "無し"
+	},
+	"background-color": {
+		"": "指定なし",
+		"bgb-opt--bg-gray": "グレー",
+		"bgb-opt--bg-blue": "ブルー",
+		"bgb-opt--bg-pink": "ピンク"
+	},
+	"border-style": {
+		"": "指定なし",
+		"bgb-opt--border-none": "無し",
+		"bgb-opt--border-bold": "太い",
+		"bgb-opt--border-thin": "細い",
+		"bgb-opt--border-dotted": "点線"
+	},
+	"border-type": {
+		"": "指定なし",
+		"bgb-opt--border-trbl": "上下左右",
+		"bgb-opt--border-tb": "上下",
+		"bgb-opt--border-lr": "左右",
+		"bgb-opt--border-trl": "下抜け",
+		"bgb-opt--border-rbl": "上抜け"
+	}
+}

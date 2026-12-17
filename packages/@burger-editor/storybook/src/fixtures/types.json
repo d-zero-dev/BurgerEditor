@@ -1,0 +1,62 @@
+{
+	"button": {
+		"version": "2.24.0",
+		"tmpl": "<div data-bgt=\"button\" data-bgt-ver=\"2.24.0\" class=\"bgt-container bgt-button-container\"><div class=\"bgt-btn-container\" data-bgt-button-kind=\"link\" data-bge=\"kind:data-bgt-button-kind\">\n\t<a class=\"bgt-btn\" href=\"\" data-bge=\"link:href, target:target\">\n\t\t<span class=\"bgt-btn__text\" data-bge=\"text\">ボタン</span>\n\t</a>\n</div>\n</div>"
+	},
+	"ckeditor": {
+		"version": "2.1.0",
+		"tmpl": "<div data-bgt=\"ckeditor\" data-bgt-ver=\"2.1.0\" class=\"bgt-container bgt-ckeditor-container\"><div class=\"bge-ckeditor\" data-bge=\"ckeditor\">本文を入力してください</div>\n</div>"
+	},
+	"download-file": {
+		"version": "2.11.0",
+		"tmpl": "<div data-bgt=\"download-file\" data-bgt-ver=\"2.11.0\" class=\"bgt-container bgt-download-file-container\"><div class=\"bgt-download-file\">\n\t<a class=\"bgt-download-file__link\" href=\"/files/bgeditor/bg-sample.pdf\" target=\"_blank\" data-bge=\"path:href, download:download\">\n\t\t<i class=\"bgt-link__icon bgt-link__icon--before\" role=\"presentation\"></i>\n\t\t<span class=\"bgt-link__name\" data-bge=\"name\">サンプルダウンロードファイル</span>\n\t\t<span class=\"bgt-link__size\" data-bge=\"formated-size, size:data-size\" data-size=\"138158\">134.92kB</span>\n\t\t<i class=\"bgt-link__icon bgt-link__icon--after\" role=\"presentation\"></i>\n\t</a>\n</div>\n</div>"
+	},
+	"embed": {
+		"version": "2.1.0",
+		"tmpl": "<div data-bgt=\"embed\" data-bgt-ver=\"2.1.0\" class=\"bgt-container bgt-embed-container\"><div class=\"bge-embed-code\" data-bge=\"embed-code\"></div>\n<div class=\"bge-embed-label\" data-bge=\"embed-label\">埋め込みタグ</div>\n</div>"
+	},
+	"gallery": {
+		"version": "2.12.0",
+		"tmpl": "<div data-bgt=\"gallery\" data-bgt-ver=\"2.12.0\" class=\"bgt-container bgt-gallery-container\"><div class=\"bgt-gallery\"\n\tdata-gallery-effect=\"fade\"\n\tdata-gallery-delay=\"3000\"\n\tdata-gallery-duration=\"600\"\n\tdata-gallery-autoplay=\"false\"\n\tdata-gallery-ctrl=\"true\"\n\tdata-gallery-marker=\"thumbs\"\n\tdata-bge=\"\n\t\teffect:data-gallery-effect,\n\t\tdelay:data-gallery-delay,\n\t\tduration:data-gallery-duration,\n\t\tautoplay:data-gallery-autoplay,\n\t\tctrl:data-gallery-ctrl,\n\t\tmarker:data-gallery-marker\n\t\"\n\t>\n\t<div class=\"bgt-gallery__group\" data-bge-list>\n\t\t<figure class=\"bgt-gallery__item\">\n\t\t\t<div class=\"bgt-gallery__img\">\n\t\t\t\t<img src=\"/files/bgeditor/bg-sample.png\" data-bge=\"path:src\" alt=\"\">\n\t\t\t</div>\n\t\t\t<figcaption class=\"bgt-gallery__caption\" data-bge=\"caption\"></figcaption>\n\t\t</figure>\n\t</div>\n</div>\n</div>"
+	},
+	"google-maps": {
+		"version": "2.25.0",
+		"tmpl": "<div data-bgt=\"google-maps\" data-bgt-ver=\"2.25.0\" class=\"bgt-container bgt-google-maps-container\"><div class=\"bgt-google-maps\" data-lat=\"35.681382\" data-lng=\"139.766084\" data-zoom=\"16\" data-bge=\"lat:data-lat, lng:data-lng, zoom:data-zoom\">\n\t<img src=\"//maps.google.com/maps/api/staticmap?center=35.681382,139.766084&amp;zoom=16&amp;size=640x400&amp;markers=color:red|color:red|35.681382,139.766084\" alt=\"map\" />\n</div>\n<a class=\"bgt-google-maps-link\" href=\"//maps.apple.com/?q=35.681382,139.766084\" data-bge=\"url:href\" target=\"_blank\" rel=\"noopener noreferrer\"><span>アプリで開く</span></a>\n</div>"
+	},
+	"hr": {
+		"version": "2.12.0",
+		"tmpl": "<div data-bgt=\"hr\" data-bgt-ver=\"2.12.0\" class=\"bgt-container bgt-hr-container\"><div class=\"bgt-hr-container\" data-bgt-hr-kind=\"primary\" data-bge=\"kind:data-bgt-hr-kind\">\n\t<hr class=\"bgt-hr\">\n</div>\n</div>"
+	},
+	"image": {
+		"version": "2.24.0",
+		"tmpl": "<div data-bgt=\"image\" data-bgt-ver=\"2.24.0\" class=\"bgt-container bgt-image-container\"><div class=\"bgt-image\"\n\tdata-bge-popup=\"1\"\n\tdata-bge-empty=\"0\"\n\tdata-bge-hr=\"\"\n\tdata-bge=\"popup:data-bge-popup, empty:data-bge-empty, hr:data-bge-hr\"\n>\n\t<a\n\t\tclass=\"bgt-image__link\"\n\t\t\t\t\thref=\"/files/bgeditor/bg-sample.png\"\n\t\t\t\tdata-bge=\"path:href\"\n\t>\n\t\t<figure class=\"bgt-link__box\">\n\t\t\t<div class=\"bgt-box__image-container\">\n\t\t\t\t<img src=\"/files/bgeditor/bg-sample.png\" data-bge=\"path:src, srcset:srcset, alt:alt, width:width, height:height, loading:loading, decoding:decoding\">\n\t\t\t</div>\n\t\t\t<figcaption class=\"bgt-box__caption\" data-bge=\"caption\"></figcaption>\n\t\t</figure>\n\t</a>\n</div>\n</div>"
+	},
+	"image-link": {
+		"version": "2.24.0",
+		"tmpl": "<div data-bgt=\"image-link\" data-bgt-ver=\"2.24.0\" class=\"bgt-container bgt-image-link-container\"><div class=\"bgt-image-link\"\n\tdata-bge-empty=\"0\"\n\tdata-bge-hr=\"\"\n\tdata-bge=\"empty:data-bge-empty, hr:data-bge-hr\"\n>\n\t<a class=\"bgt-image-link__link\" href=\"\" data-bge=\"link:href, target:target, rel:rel\">\n\t\t<figure class=\"bgt-link__box\">\n\t\t\t<div class=\"bgt-box__image-container\">\n\t\t\t\t<img src=\"/files/bgeditor/bg-sample.png\" data-bge=\"path:src, srcset:srcset, alt:alt, width:width, height:height, loading:loading, decoding:decoding\">\n\t\t\t</div>\n\t\t\t<figcaption class=\"bgt-box__caption\" data-bge=\"caption\"></figcaption>\n\t\t</figure>\n\t</a>\n</div>\n</div>"
+	},
+	"table": {
+		"version": "2.25.1",
+		"tmpl": "<div data-bgt=\"table\" data-bgt-ver=\"2.25.1\" class=\"bgt-container bgt-table-container\"><table class=\"bge-type-table\">\n\t<caption data-bge=\"caption\"></caption>\n\t<tbody>\n\t\t<tr>\n\t\t\t<th class=\"bge-type-table__heading\" data-bge=\"th-0\">表組の見出し</th>\n\t\t\t<td class=\"bge-type-table__text\" data-bge=\"td-0\">表組の内容を入力してください</td>\n\t\t</tr>\n\t</tbody>\n</table>\n</div>"
+	},
+	"title-h2": {
+		"version": "2.1.0",
+		"tmpl": "<div data-bgt=\"title-h2\" data-bgt-ver=\"2.1.0\" class=\"bgt-container bgt-title-h2-container\"><h2 class=\"bge-title-h2\" data-bge=\"title-h2\">見出しを入力してください</h2>\n</div>"
+	},
+	"title-h3": {
+		"version": "2.1.0",
+		"tmpl": "<div data-bgt=\"title-h3\" data-bgt-ver=\"2.1.0\" class=\"bgt-container bgt-title-h3-container\"><h3 class=\"bge-title-h3\" data-bge=\"title-h3\">見出しを入力してください</h3>\n</div>"
+	},
+	"trimmed-image": {
+		"version": "2.4.0",
+		"tmpl": "<div data-bgt=\"trimmed-image\" data-bgt-ver=\"2.4.0\" class=\"bgt-container bgt-trimmed-image-container\"><div class=\"bgt-trimmed-image\"\n\tdata-bge-popup=\"1\"\n\tdata-bge-empty=\"0\"\n\tdata-bge=\"popup:data-bge-popup, empty:data-bge-empty\"\n>\n\t<a\n\t\tclass=\"bgt-image__link\"\n\t\t\t\t\thref=\"/files/bgeditor/bg-sample.png\"\n\t\t\t\tdata-bge=\"path:href\"\n\t>\n\t\t<figure class=\"bgt-link__box\">\n\t\t\t<div class=\"bgt-box__image\" data-bge=\"path:style(background-image), alt\" style=\"background-image: url(/files/bgeditor/bg-sample.png);\"></div>\n\t\t\t<figcaption class=\"bgt-box__caption\" data-bge=\"caption\"></figcaption>\n\t\t</figure>\n\t</a>\n</div>\n</div>"
+	},
+	"trimmed-image-link": {
+		"version": "2.24.0",
+		"tmpl": "<div data-bgt=\"trimmed-image-link\" data-bgt-ver=\"2.24.0\" class=\"bgt-container bgt-trimmed-image-link-container\"><div class=\"bgt-trimmed-image-link\"\n\tdata-bge-empty=\"0\"\n\tdata-bge=\"empty:data-bge-empty\"\n>\n\t<a class=\"bgt-trimmed-image-link__link\" href=\"\" data-bge=\"link:href, target:target, rel:rel\">\n\t\t<figure class=\"bgt-link__box\">\n\t\t\t<div class=\"bgt-box__image\" data-bge=\"path:style(background-image), alt\" style=\"background-image: url(/files/bgeditor/bg-sample.png);\"></div>\n\t\t\t<figcaption class=\"bgt-box__caption\" data-bge=\"caption\"></figcaption>\n\t\t</figure>\n\t</a>\n</div>\n</div>"
+	},
+	"youtube": {
+		"version": "2.24.0",
+		"tmpl": "<div data-bgt=\"youtube\" data-bgt-ver=\"2.24.0\" class=\"bgt-container bgt-youtube-container\"><div class=\"bgt-youtube\" data-id=\"FUgM105uN4c\" data-title=\"YouTube動画\" data-width=\"1920\" data-height=\"1080\" data-bge=\"id:data-id, title:data-title\">\n\t<img class=\"bgt-youtube__thumb\" src=\"//img.youtube.com/vi/FUgM105uN4c/mqdefault.jpg\" alt=\"動画のサムネイル\" data-bge=\"thumb:src\">\n</div>\n</div>"
+	}
+}
