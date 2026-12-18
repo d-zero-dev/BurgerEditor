@@ -1370,7 +1370,7 @@ __metadata:
     "@types/react-dom": "npm:19.3.0"
     react: "npm:19.3.1"
     react-dom: "npm:19.3.1"
-    storybook: "npm:11.0.5"
+    storybook: "npm:11.0.6"
     vite: "npm:8.4.3"
   languageName: unknown
   linkType: soft
@@ -17965,9 +17965,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"storybook@npm:11.0.5":
-  version: 11.0.5
-  resolution: "storybook@npm:11.0.5"
+"storybook@npm:11.0.6":
+  version: 11.0.6
+  resolution: "storybook@npm:11.0.6"
   dependencies:
     "@storybook/global": "npm:^5.0.0"
     "@storybook/icons": "npm:^2.0.2"
@@ -17984,7 +17984,7 @@ __metadata:
       optional: true
   bin:
     storybook: ./dist/bin/dispatcher.js
-  checksum: 10c0/57c2f0d2e66a7a37af51d4b3be0f4a6a02a69334d4e975a4266e7a0ca565297764c7b25d7fa5131a66630fd697ce0ca1d99756ffe31d839d118756a5a26f0f06
+  checksum: 10c0/8df8aca9a8e8b4f898efdedeab2b16d5a6c93694f9012513c116d2ed323125fd6b31c529bb136e282a1c38282e844ff223a12acbb27928a79a645c0581c193fc
   languageName: node
   linkType: hard
 
