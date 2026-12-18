@@ -4,9 +4,13 @@ import type { Extensions } from '@tiptap/core';
 
 import { normalizeHtmlStructure } from '@burger-editor/utils';
 import { Editor } from '@tiptap/core';
-import StarterKit from '@tiptap/starter-kit';
 
 import { BgeWysiwygEditorKit } from '../tiptap-extentions/index.js';
+import {
+	BgeStarterKit,
+	canIndentListItem,
+	canOutdentListItem,
+} from '../tiptap-extentions/starter-kit.js';
 import { createElement } from '../utils/create-element.js';
 import { getCurrentEditorState } from '../utils/get-current-editor-state.js';
 
@@ -222,6 +226,27 @@ export class BgeWysiwygElement extends HTMLElement {
 	[Symbol.dispose](): void {
 		this.#disposables?.dispose();
 	}
+	/**
+	 * `indentListItem()` が本文を変えられるか。ツールバーの状態計算
+	 * （`getCurrentEditorState`）が無効表示に使う。`toggle*` などの操作メソッドと同様、
+	 * `docs/API.md` には載せない。
+	 * @internal
+	 * @example
+	 * element.canIndentListItem(); // 2 つ目以降の項目にカーソルがあれば true
+	 */
+	canIndentListItem() {
+		return canIndentListItem(this.editor);
+	}
+	/**
+	 * `outdentListItem()` が本文を変えられるか。`canIndentListItem()` と同じく
+	 * ツールバーの状態計算が使い、`docs/API.md` には載せない。
+	 * @internal
+	 * @example
+	 * element.canOutdentListItem(); // 入れ子の項目にカーソルがあれば true
+	 */
+	canOutdentListItem() {
+		return canOutdentListItem(this.editor);
+	}
 	connectedCallback() {
 		// DOM移動（disconnect直後のreconnect）の場合、旧リソースを同期的に
 		// 破棄してから最新の値で再初期化する。iframeは切断された時点で
@@ -266,8 +291,28 @@ export class BgeWysiwygElement extends HTMLElement {
 		this.#isExpectingHTML = false;
 		return result;
 	}
+	/**
+	 * リスト項目を字下げする（直前の項目の入れ子にする）。リストの中の Tab は
+	 * フォーカスの移動に使うため、字下げは `Mod-]` とこのメソッドで行う。
+	 * @example
+	 * element.indentListItem(); // 「二つ目」が「一つ目」の入れ子になる
+	 */
+	indentListItem() {
+		this.editor.chain().focus().sinkListItem('listItem').run();
+	}
 	isActive(name: string) {
 		return this.editor.isActive(name) ?? false;
+	}
+	/**
+	 * リスト項目を字上げする。最上位の項目はリストの外に出さず、何もしない。
+	 * @example
+	 * element.outdentListItem(); // 入れ子の項目が 1 段浅くなる
+	 */
+	outdentListItem() {
+		if (!canOutdentListItem(this.editor)) {
+			return;
+		}
+		this.editor.chain().focus().liftListItem('listItem').run();
 	}
 	setImage(options: { src: string; alt?: string; title?: string }) {
 		this.editor.chain().focus().setImage(options).run();
@@ -327,6 +372,7 @@ export class BgeWysiwygElement extends HTMLElement {
 	toggleNote() {
 		this.editor.chain().focus().toggleNote().run();
 	}
+
 	toggleOrderedList() {
 		this.editor.chain().focus().toggleOrderedList().run();
 	}
@@ -441,7 +487,7 @@ export class BgeWysiwygElement extends HTMLElement {
 		);
 
 		const extensions: Extensions = [
-			StarterKit.configure({
+			BgeStarterKit.configure({
 				link: {
 					HTMLAttributes: {
 						target: null,
