@@ -1283,7 +1283,7 @@ __metadata:
     "@burger-editor/file-io": "npm:4.0.0-alpha.81"
     "@burger-editor/inspector": "npm:4.0.0-alpha.81"
     "@d-zero/shared": "npm:0.23.2"
-    "@hono/node-server": "npm:^2.1.12"
+    "@hono/node-server": "npm:^2.1.13"
     "@hono/zod-validator": "npm:^0.9.1"
     "@types/debug": "npm:4.1.13"
     "@types/node": "npm:26.6.12"
@@ -3097,12 +3097,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@hono/node-server@npm:^2.1.12":
-  version: 2.1.12
-  resolution: "@hono/node-server@npm:2.1.12"
+"@hono/node-server@npm:^2.1.13":
+  version: 2.1.13
+  resolution: "@hono/node-server@npm:2.1.13"
   peerDependencies:
     hono: ^4 || ^5.0.0-0
-  checksum: 10c0/cf114327532e8890ce3d51c5620ae92d899c5a4a6295edf421755899c3bf5a49f727a95f1e41bedf4de1e494ae65e0d27d6161ff878e3ee0937a919e3fd1ea03
+  checksum: 10c0/69fe8e106e42ab0094e6df8990ebc6a4c44cf2a5e17dd070abc92fc3d4859f25ceb71af82d3c7989bc7ab749169acbc0b57dbda91c6f0cc204a0ccb4c2ae90ae
   languageName: node
   linkType: hard
 
