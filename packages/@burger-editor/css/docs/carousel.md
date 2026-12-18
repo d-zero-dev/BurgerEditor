@@ -261,3 +261,5 @@ row-gap: 0.5rem;
 - CSS Nesting または`:has()`に対応していないブラウザでは、本パッケージの CSS のカルーセルのルールが適用されず、スライドが縦方向に配置される
 - `@property`に対応していないブラウザでは、`column-gap`が単位なしの`0`（変種`none`）の場合、本パッケージの CSS のスライドの幅の計算が無効になる
 - `::scroll-button()`/`::scroll-marker`/`:target-current`には Chromium のみが対応していて、Baseline ではない。矢印とドットが表示されるのは Chromium のみ
+
+ほかの機能を含む、本パッケージ全体のブラウザサポートは、[`browser-support.md`](./browser-support.md)を参照。
