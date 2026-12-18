@@ -1,6 +1,6 @@
 {
 	"name": "@burger-editor/storybook",
-	"version": "3.5.1",
+	"version": "3.6.0",
 	"description": "BurgerEditor v3 admin UI catalog (Storybook)",
 	"author": "D-ZERO",
 	"license": "(MIT OR Apache-2.0)",
@@ -17,8 +17,8 @@
 		"import-fixtures": "node scripts/import-fixtures.mjs"
 	},
 	"devDependencies": {
-		"@burger-editor/client": "3.5.1",
-		"@burger-editor/css": "3.5.1",
+		"@burger-editor/client": "3.6.0",
+		"@burger-editor/css": "3.6.0",
 		"@storybook/html-vite": "11.0.5",
 		"storybook": "11.0.5",
 		"typescript": "6.0.3",
