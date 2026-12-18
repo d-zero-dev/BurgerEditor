@@ -2,7 +2,7 @@ import type { ListResponse } from './fake-backend.js';
 
 import { describe, expect, test } from 'vitest';
 
-import { API_URLS, TOKEN_URL, createFakeBackend } from './fake-backend.js';
+import { API_URLS, createFakeBackend } from './fake-backend.js';
 
 const now = () => new Date(2026, 0, 2, 3, 4);
 
@@ -217,13 +217,8 @@ describe('アップロードと削除', () => {
 });
 
 describe('対象外の要求', () => {
-	test('CSRF トークンを返す', () => {
-		expect(backendResponse(`${TOKEN_URL}?requestview=false`)?.status).toBe(200);
-	});
-
 	test('handles は、このバックエンドの URL だけ true', () => {
 		const backend = createBackend();
-		expect(backend.handles(`${TOKEN_URL}?requestview=false`)).toBe(true);
 		expect(backend.handles(`${API_URLS.imgList}?page=1`)).toBe(true);
 		expect(backend.handles('/other/api')).toBe(false);
 		expect(backend.handles(`https://example.com${API_URLS.imgList}`)).toBe(false);

@@ -1,7 +1,7 @@
 /**
  * baserCMS の BurgerEditor コントローラー（画像・ファイルの一覧／アップロード／削除）の代役。
  *
- * 管理画面の client は、一覧と削除を `$.ajax`、アップロードを `XMLHttpRequest` で呼ぶ。
+ * 管理画面の client は、一覧と削除を `fetch`、アップロードを `XMLHttpRequest` で呼ぶ。
  * ここでは、その URL に来た要求だけにメモリ上の一覧で答える。応答の形と、一覧の並び（`fileId` の降順、
  * 画像は先頭に「画像無し」）、ページ分割、検索、選択済みファイルのページへの移動は
  * `BurgerEditorController`（`img_list`・`img_upload`・`img_delete`・`file_list`・`file_upload`）と
@@ -18,9 +18,6 @@ export const API_URLS = {
 	fileUpload: '/__bge-fake/file_upload',
 	fileDelete: '/__bge-fake/file_delete',
 } as const;
-
-/** baserCMS 互換のトークン取得 URL。 */
-export const TOKEN_URL = '/baser-core/bc_form/get_token';
 
 /** 画像一覧と他のファイル一覧の 1 ページの件数 */
 const PER_PAGE = 10;
@@ -258,7 +255,7 @@ export function createFakeBackend(options: FakeBackendOptions) {
 		}
 		return url;
 	};
-	const paths = new Set<string>([TOKEN_URL, ...Object.values(API_URLS)]);
+	const paths = new Set<string>(Object.values(API_URLS));
 
 	return {
 		/**
@@ -280,9 +277,6 @@ export function createFakeBackend(options: FakeBackendOptions) {
 				return undefined;
 			}
 			switch (url.pathname) {
-				case TOKEN_URL: {
-					return { status: 200, body: 'fake-csrf-token' };
-				}
 				case API_URLS.imgList: {
 					return json(list('image', url));
 				}
