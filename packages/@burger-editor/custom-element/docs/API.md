@@ -175,6 +175,8 @@ editorElement.syncWysiwygToTextarea();
 
 - `bullet-list` - 箇条書きリスト
 - `ordered-list` - 番号付きリスト
+- `list-indent` - リスト項目の字下げ（`Mod-]`でも可）
+- `list-outdent` - リスト項目の字上げ（`Mod-[`でも可。最上位の項目は何もしない）
 
 **見出し:**
 
@@ -198,6 +200,15 @@ editorElement.syncWysiwygToTextarea();
 	commands="bold,italic,underline,strikethrough,link,blockquote,bullet-list,ordered-list,h3,h4,h5,h6"
 	...></bge-wysiwyg-editor>
 ```
+
+## キーボード操作
+
+リストの中の Tab/Shift+Tab は本文を変えず、ブラウザの標準どおりフォーカスを前後の操作部品へ移します（キーボードだけで操作する利用者が、エディタの中に取り残されないようにするため）。リスト項目の字下げ・字上げは、次のどちらかで行います。
+
+- `Mod-]`（字下げ）と`Mod-[`（字上げ）。`Mod`は macOS では Command、それ以外では Ctrl
+- ツールバーの`list-indent`と`list-outdent`
+
+最上位の項目の字上げは何もしません（リストの外には出ません）。リストを外すには、箇条書き・番号付きリストのボタンを使います。表のセルの中の Tab は、これまでどおり次のセルへ移ります。
 
 ## 完全な使用例
 

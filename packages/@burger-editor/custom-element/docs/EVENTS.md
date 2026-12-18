@@ -21,7 +21,7 @@ TipTapのトランザクションごとに発火します。
 
 - `event.detail.state`: ツールバー向けの状態。ノード/マークごとの`{ active: boolean; disabled: boolean }`を持つオブジェクト（`Record<EditorNode, NodeState>`）です。TipTap/ProseMirrorの`EditorState`ではありません
 
-キーは`bold`/`italic`/`underline`/`strike`/`subscript`/`superscript`/`code`/`link`/`buttonLikeLink`/`blockquote`/`bulletList`/`orderedList`/`note`/`h1`〜`h6`/`flexBox`/`image`/`alignStart`/`alignCenter`/`alignEnd`です。これ以外の拡張の状態は`wysiwygElement.isActive(name)`で取得します。
+キーは`bold`/`italic`/`underline`/`strike`/`subscript`/`superscript`/`code`/`link`/`buttonLikeLink`/`blockquote`/`bulletList`/`orderedList`/`note`/`h1`〜`h6`/`flexBox`/`image`/`alignStart`/`alignCenter`/`alignEnd`/`listIndent`/`listOutdent`です。`listIndent`/`listOutdent`は押下状態を持たないので、`active`は常に`false`で、`disabled`だけを使います。これ以外の拡張の状態は`wysiwygElement.isActive(name)`で取得します。
 
 ### 使用例
 
