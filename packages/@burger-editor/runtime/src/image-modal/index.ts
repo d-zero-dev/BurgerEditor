@@ -25,7 +25,7 @@ export interface ImageModalConfig {
 	 * Controls how the dialog can be closed
 	 * - "any": ESC key or backdrop click (default)
 	 * - "closerequest": ESC key only
-	 * - "none": Programmatically only
+	 * - "none": the close button only (ESC and backdrop click do not close it where `closedby` is supported)
 	 * @default 'any'
 	 */
 	readonly closedby?: 'any' | 'closerequest' | 'none';

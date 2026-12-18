@@ -93,8 +93,55 @@ const cards: CarouselPatternSetup = ({ element, props }) => {
 
 ## ブラウザサポート
 
-- 画像のポップアップ: Invoker Commands API（Baseline 2025）
-- ランタイム本体: Baseline の機能だけを使う
+`@burger-editor/runtime`が動かす公開ページの機能と、使う Web API の Baseline（2026-12 時点。最新は各リンク先の web-features を参照）は次のとおり。BurgerEditor は対象ブラウザを宣言せず、サイトが決める。**ここに書くのは、機能ごとの Baseline と、未対応のブラウザでの挙動**で、各ブラウザで動かして確かめた結果ではない。未対応の挙動は、HTML の仕様（未知の属性は無視される、ボタンの`command`は未対応なら何も起こさない）から導いたもの。
+
+| 機能                                                                                                                                         | 使う場所                                       | Baseline                 | 未対応のブラウザでの挙動                                                                                                                                                                                                              |
+| -------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Invoker Commands API](https://web-platform-dx.github.io/web-features-explorer/features/invoker-commands/)（`button[command]`/`commandfor`） | 画像のポップアップの開閉                       | Newly available（2025）  | 画像のボタンは普通のボタンで、押しても何も起こらず、ポップアップは開かない（画像は拡大されない）。ページの他の部分は壊れない                                                                                                          |
+| [`dialog[closedby]`](https://web-platform-dx.github.io/web-features-explorer/features/dialog-closedby/)                                      | 画像のポップアップを閉じる操作の制限           | Limited availability     | 属性は無視され、モーダルの`dialog`の既定（`closerequest`）になる。下の表を参照                                                                                                                                                        |
+| `<dialog>`/`showModal()`                                                                                                                     | 画像のポップアップ本体                         | Widely available（2022） | 古いブラウザを対象にしないかぎり、`dialog`全体の polyfill は要らない。`dialog`を知らないブラウザでは、runtime が足した`dialog`（複製した画像と閉じるボタン）が非表示にならず、ページ内に表示される。公開 CSS に`dialog`のルールは無い |
+| ES モジュールと最新の構文                                                                                                                    | 配布物（`vite.config.ts`の`target: 'esnext'`） | —                        | 配布物は構文を下げていない。古いブラウザを対象にするなら、サイトのビルドで変換する                                                                                                                                                    |
+
+カルーセルの表示は CSS が担う。[`@burger-editor/css`のブラウザサポート](../css/docs/browser-support.md)を参照。
+
+### 画像のポップアップを閉じる操作
+
+`closedby`は`imageModal.closedby`で指定する（既定は`any`）。
+
+| `closedby`       | Esc        | 背景のクリック | 閉じるボタン |
+| ---------------- | ---------- | -------------- | ------------ |
+| `any`（対応）    | 閉じる     | 閉じる         | 閉じる       |
+| `any`（未対応）  | 閉じる     | **閉じない**   | 閉じる       |
+| `closerequest`   | 閉じる     | 閉じない       | 閉じる       |
+| `none`（対応）   | 閉じない   | 閉じない       | 閉じる       |
+| `none`（未対応） | **閉じる** | 閉じない       | 閉じる       |
+
+閉じるボタンは Invoker Commands API で閉じるので、ポップアップが開いている（Invoker Commands API に対応している）ときは必ず使える。`closedby="none"`の「Esc でも閉じない」は、未対応のブラウザでは保証できない。
+
+### polyfill を使うとき
+
+runtime は polyfill を同梱せず、読み込みもしない。古いブラウザも対象にするサイトは、必要な機能だけを、**そのブラウザのときだけ**、**runtime の初期化より前に**読み込む。クリックのときに処理する polyfill なら順序は必須ではないが、確実にするため前に読み込む。polyfill に求める要件は次のとおり。
+
+- Invoker Commands API: `button[command="show-modal"|"close"]`と`commandfor`に対応し、**runtime が後から足した`dialog`と`commandfor`にも効く**こと（runtime は初期化の時点で`dialog`を足し、`commandfor`を書く）
+- `dialog[closedby]`: `any`の背景クリックと`none`の Esc の抑止に対応すること。対応しない部分は、上の表の「未対応」の挙動になる。表の「未対応」の行は仕様から導いたもので、ブラウザで確かめたものではない
+- どちらも、アクセシビリティ（フォーカスの移動・復帰、`Esc`、閉じるボタンの操作）がネイティブと同じであることは、polyfill ごとに確かめる。BurgerEditor は特定の polyfill を勧めず、その動作を保証しない
+
+読み込みの順序に注意する。`@burger-editor/build`の`virtual:burger-editor/runtime`は、import された時点で初期化を予約する（読み込み中なら`DOMContentLoaded`で実行）。polyfill は、対応していないブラウザのときだけ読み込みたいので、`import`を条件で分けられる動的な`import()`を使う（静的な`import`は条件で分けられない。無条件の静的な`import`を runtime の前に書けば、順序は保てるが、対応しているブラウザにも polyfill を配ることになる）。次の例はトップレベルの`await`を使うので、モジュールのスクリプトで、トップレベルの`await`を許すビルドの対象でのみ動く。
+
+```ts
+// 機能検出: 対応しているブラウザでは何も読み込まない
+if (!('commandForElement' in HTMLButtonElement.prototype)) {
+	await import('your-invoker-commands-polyfill');
+}
+if (!('closedBy' in HTMLDialogElement.prototype)) {
+	await import('your-dialog-closedby-polyfill');
+}
+
+// polyfill のあとで runtime を読み込む（初期化はここで予約される）
+await import('virtual:burger-editor/runtime');
+```
+
+`initBurgerEditorRuntime()`を自分で呼ぶ場合も、呼ぶ前に polyfill を読み込む。対象ブラウザが対応した時点で、分岐ごと消せば除去できる（runtime 側の変更は要らない）。
 
 ## ライセンス
 

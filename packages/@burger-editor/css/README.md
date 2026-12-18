@@ -255,6 +255,10 @@ HTML の`style`属性に出力された値（作者が編集画面で決めた�
 
 - [`docs/carousel.md`](./docs/carousel.md) — カルーセル（矢印とドットのスタイル変数、セレクタ、表示されるブラウザ、詳細度）
 
+## ブラウザサポート
+
+本パッケージの CSS は、CSS ネスト・`:has()`・サブグリッド・コンテナサイズクエリなど、比較的新しい機能を使う。対象ブラウザは、サイトが決める。機能ごとの Baseline、未対応のブラウザでの見え方、古いブラウザを対象にするときの方針は、[`docs/browser-support.md`](./docs/browser-support.md)を参照。画像のポップアップなど JavaScript の機能は、[`@burger-editor/runtime`](../runtime/README.md#ブラウザサポート)を参照。
+
 ## License
 
 Dual Licensed under MIT OR Apache-2.0
