@@ -30,7 +30,7 @@ export function DetailsEditor({ state, setState }: ItemEditorProps<DetailsData>)
 			/>
 			<WysiwygField
 				itemName="details"
-				commands="bold,italic,underline,strikethrough,link,blockquote,bullet-list,ordered-list"
+				commands="bold,italic,underline,strikethrough,link,blockquote,bullet-list,ordered-list,list-indent,list-outdent"
 				value={state.content ?? ''}
 				onChange={(content) => setState({ ...state, content })}
 			/>

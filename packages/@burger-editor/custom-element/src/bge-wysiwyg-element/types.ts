@@ -28,6 +28,8 @@ type EditorNode =
 	| 'blockquote'
 	| 'bulletList'
 	| 'orderedList'
+	| 'listIndent'
+	| 'listOutdent'
 	| 'note'
 	| 'h1'
 	| 'h2'

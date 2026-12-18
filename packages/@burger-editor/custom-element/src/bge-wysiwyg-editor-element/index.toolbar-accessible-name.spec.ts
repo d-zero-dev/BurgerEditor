@@ -17,6 +17,9 @@ const EXPECTED_TOOLBAR_BUTTON_NAMES: Readonly<Record<string, string>> = {
 	blockquote: '引用',
 	'bullet-list': '箇条書き',
 	'ordered-list': '番号付きリスト',
+	// Behavior change: 既定のツールバーに、Tab に代わる字下げ・字上げのボタンがある
+	'list-indent': 'リストの字下げ',
+	'list-outdent': 'リストの字上げ',
 	note: 'ノートブロック',
 	h3: '見出しレベル3',
 	h4: '見出しレベル4',
