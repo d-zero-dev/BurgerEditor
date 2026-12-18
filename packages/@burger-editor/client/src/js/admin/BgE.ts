@@ -232,7 +232,8 @@ export let typeEditorDialog: TypeEditorDialog;
 export let componentObserver: ComponentObserver;
 
 /**
- * 本稿／下書きのタブとコピーのボタンに付けるイベントの名前空間。再初期化のときにまとめて解除する。
+ * 本稿／下書きのタブとコピーのボタンに付けたイベントリスナーをまとめて外すためのもの。
+ * 再初期化のときに abort して、前の初期化で付けたリスナーを残さない。
  */
 let draftEvents: AbortController | undefined;
 
@@ -305,40 +306,118 @@ let mainContentArea: MainContentArea;
  */
 let draftContentArea: DraftContentArea | null = null;
 
-/** ホストの管理画面が初期化前に供給する処理。 */
+/**
+ * ホスト（BurgerEditor を埋め込む CMS の管理画面）が、`init()` より前に `registerHooks()` で渡す処理。
+ *
+ * BgE は CMS の通信やフォームを知らない。CSRF トークンの取得と、本稿／下書きの切り替えに合わせた
+ * ホスト側の処理（プレビューのモードなど）は、ここに渡した関数で行う。どれも省略でき、省略した処理は行わない。
+ * @example
+ * ```js
+ * BgE.registerHooks({
+ * 	getCsrfToken: async (operation) => fetchTokenFromHost(operation),
+ * 	// #ContentPreviewMode は、ホストが出力した hidden input
+ * 	onContentAreaChange: (mode) => {
+ * 		document.querySelector('#ContentPreviewMode').value = mode;
+ * 	},
+ * });
+ * ```
+ */
 export interface EditorHooks {
-	/** トークンの不要な操作は undefined。取得できない場合は Promise を reject する。 */
+	/**
+	 * ファイルのアップロードと削除の要求の前に呼ぶ。返したトークンは、要求の本文の `_csrfToken` として送る。
+	 *
+	 * - アップロード（`'upload'`）: トークンが空文字か `undefined` なら、`_csrfToken` を付けずに送る
+	 * - 削除（`'delete'`）: `_csrfToken` を必ず付け、`undefined` なら空文字を送る
+	 * - Promise を reject すると（関数が例外を投げても同じ）要求は送らず、アップロードは
+	 *   `bge-file-upload-error`、削除は `bge-file-delete-error` を、`'CSRF token error'` で
+	 *   `componentObserver` に通知する
+	 * - 複数のファイルをアップロードするときは、ファイルごとに呼ぶ
+	 * - トークンを待つ間に編集ダイアログが閉じたら、要求は送らず、reject しても通知しない
+	 *
+	 * 省略すると、トークンは `undefined` として扱う。
+	 * @param operation トークンを使う操作
+	 * @returns トークン。トークンの要らない操作なら `undefined`
+	 */
 	getCsrfToken?: (operation: 'upload' | 'delete') => Promise<string | undefined>;
-	/** 本稿・下書きの選択状態を初期化時と切り替え時に通知する。 */
+	/**
+	 * 現在の編集領域が決まったときに呼ぶ。`init()` の中で、最後に同期的に、下書きの有無にかかわらず
+	 * 1 回 `'publish'` で呼ぶ。下書きのある画面では、その後、本稿／下書きのタブ（`#CbeHonkouBtn`・
+	 * `#CbeSoukouBtn`）が押されるたびに呼ぶ。選ばれているタブを押したとき、本稿と下書きの間で
+	 * コピーしたとき、Alt キーを押しながらタブをダブルクリックしたときも、タブが押されるので呼ぶ。
+	 * 下書きの無い画面では、`init()` のときの 1 回だけになる。
+	 * @param mode 本稿なら `'publish'`、下書きなら `'draft'`
+	 */
 	onContentAreaChange?: (mode: 'publish' | 'draft') => void;
 }
 
+/** `registerHooks()` で渡された処理 */
 let editorHooks: EditorHooks = {};
 
 /**
+ * ホストの処理を登録する。`init()` より前に呼ぶ。
  *
- * @param hooks
+ * `init()` の後に呼んでも、その後の呼び出しには効く。ただし、`init()` の最後の
+ * `onContentAreaChange('publish')` は、それより前に登録した処理にしか届かない。
+ *
+ * 前に登録したものとマージせず、丸ごと置き換える。省いた処理は行われなくなるので、
+ * 一部だけを変えるときも、すべての処理を渡し直す。
+ * @param hooks ホストの処理
+ * @example
+ * ```js
+ * BgE.registerHooks({ getCsrfToken: async () => document.querySelector('[name="_csrfToken"]').value });
+ * BgE.init();
+ * ```
  */
 export function registerHooks(hooks: EditorHooks): void {
 	editorHooks = hooks;
 }
 
 /**
+ * `registerHooks()` で渡された `getCsrfToken` を呼んで、CSRF トークンを得る。
  *
- * @param operation
+ * ファイルのアップロードと削除の部品が、要求の前に呼ぶ。ホストから直接呼ぶ必要はない。
+ * @param operation トークンを使う操作
+ * @returns トークン。`getCsrfToken` が登録されていなければ `undefined`
+ * @example
+ * ```js
+ * const token = await BgE.getCsrfToken('upload');
+ * ```
  */
 export async function getCsrfToken(operation: 'upload' | 'delete') {
 	return editorHooks.getCsrfToken?.(operation);
 }
 
 /**
+ * 現在の編集領域（本稿か下書きのうち、タブで選ばれているほう）の HTML を返す。
  *
+ * プレビューの送信の前に、ホストがプレビュー用の入力欄へ書き込むのに使う。`init()` の後に呼ぶ。
+ * @returns 現在の編集領域の HTML
+ * @example
+ * ```js
+ * previewButton.addEventListener('click', () => {
+ * 	previewField.value = BgE.getCurrentContent();
+ * });
+ * ```
  */
 export function getCurrentContent(): string {
 	return currentContentArea.getContentsAsString();
 }
 
-/** 設定と編集画面を初期化する。 */
+/**
+ * `#bge-config` の設定と、管理画面の DOM（`#DefaultBlock`・`#InputArea`・本稿と下書きの領域）から
+ * 編集画面を組み立てる。
+ *
+ * ホストが、DOM の準備ができてから、`registerHooks()` の後に呼ぶ。BgE は自分では初期化しない。
+ * もう一度呼ぶと、前の初期化で作ったダイアログとタブのイベントリスナーを外してから組み立て直す。
+ * 保存の送信、プレビュー、ページ名へのフォーカスのような、CMS のフォームに関わる処理はしない。
+ * @example
+ * ```js
+ * document.addEventListener('DOMContentLoaded', () => {
+ * 	BgE.registerHooks({ getCsrfToken, onContentAreaChange });
+ * 	BgE.init();
+ * });
+ * ```
+ */
 export function init() {
 	blockListDialog?.destroy();
 	blockConfigDialog?.destroy();
@@ -348,9 +427,13 @@ export function init() {
 }
 
 /**
- * タイプモジュールを登録する。Addon/type/{name}/init.js から呼ばれる唯一の公開 API。
- * Addon 側はこの関数を通じてライフサイクルフック（open, change, migrate 等）を注入する。
- * @param name タイプ名
+ * タイプモジュールを登録する。Addon（`Addon/type/{name}/init.js`）が呼び、ライフサイクルフック
+ * （open, change, migrate 等）とカスタム関数を渡す。`init()` より前に呼ぶ（タイプは作られるときに
+ * モジュールを結び付けるため）。
+ *
+ * 同じ名前で 2 回目に呼ぶと、警告を出して何もしない（最初のものが残る）。
+ * @param name タイプモジュールの名前。`data-bgt` の値をパスカルケースにしたもの
+ * （`image-link` なら `ImageLink`）。`getTypeEditorTemplate()` に渡すタイプ名とは違う
  * @param option タイプ編集時のイベント処理などを登録する
  */
 export function registerTypeModule(
@@ -367,8 +450,14 @@ export function registerTypeModule(
 }
 
 /**
- * 指定のタイプのテンプレートHTMLを取得する
- * @param typeName
+ * 指定のタイプの編集フォームのテンプレート（`#InputArea` の中の `.Type{typeName}`）を複製して返す。
+ * @param typeName タイプ名（`data-bgt` の値。例: `image`、`download-file`）。
+ * `registerTypeModule()` に渡す名前（`Image`）ではない
+ * @returns 複製したテンプレート。`init()` の前か、テンプレートが無ければ `undefined`
+ * @example
+ * ```js
+ * const form = BgE.getTypeEditorTemplate('image');
+ * ```
  */
 export function getTypeEditorTemplate(typeName: string) {
 	return originalTypeEditorElementContainer
@@ -379,6 +468,16 @@ export function getTypeEditorTemplate(typeName: string) {
 /**
  * DOM の内容を hidden input と sessionStorage に書き戻す。DB 送信はしない。
  * 全編集操作の度に呼ばれ、ブラウザクラッシュ時の復元データを常に最新に保つ。
+ *
+ * フォームの送信はホストが行う。ホストは、保存のボタンの処理で、送信の前にこれを呼ぶ。
+ * @example
+ * ```js
+ * saveButton.addEventListener('click', (event) => {
+ * 	event.preventDefault();
+ * 	BgE.save();
+ * 	saveButton.form.requestSubmit(saveButton);
+ * });
+ * ```
  */
 export function save() {
 	mainContentArea.save();
@@ -550,10 +649,10 @@ function mainToDraftInit() {
 	}
 
 	/**
-	 *
-	 * @param tab
-	 * @param copy
-	 * @param isDraft
+	 * 本稿と下書きのうち、指定したほうを表示して現在の編集領域にし、ホストに `onContentAreaChange` で知らせる
+	 * @param tab 選ぶ領域のタブ（`#CbeHonkouBtn` か `#CbeSoukouBtn`）。`on` のクラスを付ける
+	 * @param copy 選ぶ領域から他方へコピーするボタン。`on` のクラスを付ける
+	 * @param isDraft 下書きを選ぶなら `true`
 	 */
 	function switchArea(
 		tab: HTMLElement | null,

@@ -3,6 +3,7 @@ import Util from '../Util.js';
 
 /** 同じ CMS のフォームと Addon に埋め込まれるダイアログ。 */
 abstract class EditorDialog {
+	/** ダイアログの中身の要素（タイプ編集なら `#ContentsEditArea`）。`<dialog>` 要素ではない */
 	readonly el: HTMLElement;
 	readonly #anchor = document.createComment('BurgerEditor dialog');
 	readonly #dialog = document.createElement('dialog');
@@ -90,6 +91,9 @@ abstract class EditorDialog {
 		});
 	}
 
+	/**
+	 * ダイアログを閉じ、現在の編集領域を保存する。開いていなければ何もしない
+	 */
 	close() {
 		if (!this.#dialog.open) {
 			return;
@@ -101,7 +105,14 @@ abstract class EditorDialog {
 		BgE.currentContentArea.save();
 		this.#opener?.focus();
 	}
+	/**
+	 * 「完了」のボタンの処理。継承したクラスが上書きする（タイプ編集では、フォームの値をタイプに入れて閉じる）。
+	 * 上書きした処理が非同期なら、終わるまで待つ Promise を返す
+	 */
 	complete(): void | Promise<void> {}
+	/**
+	 * ダイアログを片付け、中身の要素を元の位置に戻す。`init()` をもう一度呼ぶときに使われる
+	 */
 	destroy() {
 		this.#modalListeners?.abort();
 		this.#anchor.replaceWith(this.el);
@@ -109,6 +120,10 @@ abstract class EditorDialog {
 		this.#overlay.remove();
 	}
 
+	/**
+	 * ダイアログを開く。開いていれば何もしない
+	 * @param {...unknown[]} _args 継承したクラスが受け取る引数（タイプ編集では編集するタイプ）
+	 */
 	open(..._args: unknown[]) {
 		if (this.#dialog.open) {
 			return;
@@ -144,6 +159,9 @@ abstract class EditorDialog {
 		this._open();
 	}
 
+	/**
+	 * 中身の `input`・`select`・`textarea` の値を空にする
+	 */
 	reset() {
 		for (const input of this.el.querySelectorAll<
 			HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement

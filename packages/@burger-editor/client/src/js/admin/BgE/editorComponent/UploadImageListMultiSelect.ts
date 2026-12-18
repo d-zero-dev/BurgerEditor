@@ -11,8 +11,7 @@ export default class UploadImageListMultiSelect extends UploadImageList {
 	/**
 	 * コンストラクタ
 	 * @param el コンポーネントの要素
-	 * @param module コンポーネントが使用されるタイプモジュール
-	 * @param editorDialog
+	 * @param editorDialog コンポーネントを含む編集ダイアログ
 	 */
 	constructor(el: HTMLElement, editorDialog: TypeEditorDialog) {
 		super(el, editorDialog);
@@ -20,8 +19,7 @@ export default class UploadImageListMultiSelect extends UploadImageList {
 
 	/**
 	 * ファイルクリック時の選択処理（単一選択のみ、パス設定を省略）
-	 * @param e
-	 * @param file
+	 * @param file クリックされたファイルの要素
 	 */
 	protected override _fileClick(file: HTMLElement) {
 		for (const item of this.node.querySelectorAll('.bg-upload-file.selected')) {
@@ -34,6 +32,10 @@ export default class UploadImageListMultiSelect extends UploadImageList {
 		});
 	}
 
+	/**
+	 * ファイルをダブルクリックしたときに、そのファイルを選び、`bge-multi-field-add` で複数の欄への追加を通知する
+	 * @param file ダブルクリックされたファイルの要素
+	 */
 	protected override _fileDbClick(file: HTMLElement) {
 		this._fileClick(file);
 		BgE.componentObserver.notify('bge-multi-field-add', {

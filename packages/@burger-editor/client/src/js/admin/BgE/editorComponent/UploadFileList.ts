@@ -37,18 +37,12 @@ export default class UploadFileList extends EditorComponent {
 	 */
 	searchWord = '';
 
-	/**
-	 * リストをロードする
-	 * @param filterWord フィルタリングキーワード
-	 * @param targetPage 取得するページ番号（0：指定無し、1〜：該当ページ）
-	 * @param selectedFilePath 選択済みファイルパス
-	 */
+	/** 一覧の取得中の要求。次の取得を始めるときに中断する（ダイアログを閉じたときは `editorDialog.signal` で中断する） */
 	#listRequest?: AbortController;
 	/**
 	 * コンストラクタ
 	 * @param el コンポーネントの要素
-	 * @param module コンポーネントが使用されるタイプモジュール
-	 * @param editorDialog
+	 * @param editorDialog コンポーネントを含む編集ダイアログ
 	 */
 	constructor(el: HTMLElement, editorDialog: TypeEditorDialog) {
 		super(el, editorDialog);
@@ -153,6 +147,12 @@ export default class UploadFileList extends EditorComponent {
 		void this.#loadList(searchWord, 1);
 	}
 
+	/**
+	 * リストをロードする
+	 * @param filterWord フィルタリングキーワード
+	 * @param targetPage 取得するページ番号（0：指定無し、1〜：該当ページ）
+	 * @param selectedFilePath 選択済みファイルパス
+	 */
 	async #loadList(filterWord = '', targetPage = 0, selectedFilePath = '') {
 		if (!this.listURL || !this.node.isConnected) {
 			return;
@@ -315,6 +315,11 @@ export default class UploadFileList extends EditorComponent {
 		this.currentPageNo = distPageNo;
 	}
 
+	/**
+	 * ファイルをクリックしたときに、そのファイルを選び、`bge-file-select` を通知する。
+	 * 継承したクラスで上書きできる
+	 * @param file クリックされたファイルの要素（`.bg-upload-file`）
+	 */
 	protected _fileClick(file: HTMLElement) {
 		const path = file.dataset.orgSrc ?? '';
 		const fileSize = Number.parseInt(file.dataset.fileSize ?? '', 10) || 0;
@@ -327,6 +332,11 @@ export default class UploadFileList extends EditorComponent {
 		BgE.componentObserver.notify('bge-file-select', { path, isEmpty });
 	}
 
+	/**
+	 * ファイルをダブルクリックしたときに、そのファイルを選んで編集ダイアログを完了する（`editorDialog.complete()`）。
+	 * 継承したクラスで上書きできる
+	 * @param file ダブルクリックされたファイルの要素（`.bg-upload-file`）
+	 */
 	protected _fileDbClick(file: HTMLElement) {
 		this._fileClick(file);
 		void this.editorDialog.complete();

@@ -40,10 +40,9 @@ export default class BurgerType {
 	#version: string;
 
 	/**
-	 * イベントの定義
-	 *
-	 * 新規もしくはinnerHTMLが刷新されたとき呼ばれる
-	 * @param event
+	 * タイプのクリックで、編集ダイアログを開く。
+	 * リンクの遷移と、外側のブロックへのクリックの伝わりを止める
+	 * @param event クリックのイベント
 	 */
 	#openOnClick = (event: MouseEvent) => {
 		event.preventDefault();
@@ -227,6 +226,12 @@ export default class BurgerType {
 	}
 	/* cSpell:enable */
 
+	/**
+	 * イベントの定義
+	 *
+	 * 新規もしくはinnerHTMLが刷新されたとき呼ばれる。同じ関数（`#openOnClick`）を渡すので、
+	 * 何度呼んでもリスナーは重ならない
+	 */
 	#bind() {
 		this.el.addEventListener('click', this.#openOnClick);
 	}
@@ -320,16 +325,20 @@ export default class BurgerType {
 }
 
 /**
- *
- * @param name
+ * タイプ名（`data-bgt` の値）から、`BgE.modules` のキー（`registerTypeModule()` に渡す名前）を作る。
+ * ハイフンで区切った語を、先頭も含めて大文字で始める（`image-link` → `ImageLink`）
+ * @param name タイプ名
+ * @returns タイプモジュールの名前
  */
 function typeModuleName(name: string): string {
 	return `-${name}`.replaceAll(/-([a-z])/g, (_, letter: string) => letter.toUpperCase());
 }
 
 /**
- *
- * @param html
+ * HTML の文字列を、文書に入れずに要素にする。`<template>` で解析するので、スクリプトは実行されず、
+ * 画像も読み込まれない
+ * @param html 1 つの要素を表す HTML
+ * @returns 先頭の要素
  */
 function parseTypeTemplate(html: string): HTMLElement {
 	const template = document.createElement('template');

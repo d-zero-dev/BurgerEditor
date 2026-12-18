@@ -23,8 +23,7 @@ abstract class EditorComponent {
 	/**
 	 * コンストラクタ
 	 * @param node コンポーネントの要素
-	 * @param module コンポーネントが使用されるタイプモジュール
-	 * @param editorDialog
+	 * @param editorDialog コンポーネントを含む編集ダイアログ
 	 */
 	constructor(node: HTMLElement, editorDialog: TypeEditorDialog) {
 		this.#node = node;
