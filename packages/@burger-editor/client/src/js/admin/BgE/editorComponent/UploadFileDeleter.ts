@@ -21,8 +21,7 @@ export default class UploadFileDeleter extends EditorComponent {
 	/**
 	 * コンストラクタ
 	 * @param el コンポーネントの要素
-	 * @param module コンポーネントが使用されるタイプモジュール
-	 * @param editorDialog
+	 * @param editorDialog コンポーネントを含む編集ダイアログ
 	 */
 	constructor(el: HTMLElement, editorDialog: TypeEditorDialog) {
 		super(el, editorDialog);
@@ -38,7 +37,6 @@ export default class UploadFileDeleter extends EditorComponent {
 	 * ファイルを削除する
 	 *
 	 * 削除結果はオブザーバへ通知される
-	 * @param e イベントオブジェクト
 	 */
 	async #deletes() {
 		if (this.deleteURL) {
@@ -57,11 +55,19 @@ export default class UploadFileDeleter extends EditorComponent {
 				return;
 			}
 
+			let token: string | undefined;
 			try {
-				const token = await BgE.getCsrfToken('delete');
-				if (!this.node.isConnected) {
-					return;
+				token = await BgE.getCsrfToken('delete');
+			} catch {
+				if (this.node.isConnected) {
+					BgE.componentObserver.notify('bge-file-delete-error', 'CSRF token error');
 				}
+				return;
+			}
+			if (!this.node.isConnected) {
+				return;
+			}
+			try {
 				const body = new URLSearchParams({
 					file: deleteFileUrl,
 					_csrfToken: token ?? '',
@@ -84,7 +90,7 @@ export default class UploadFileDeleter extends EditorComponent {
 				}
 			} catch {
 				if (this.node.isConnected) {
-					BgE.componentObserver.notify('bge-file-delete-error', '');
+					BgE.componentObserver.notify('bge-file-delete-error', 'Server Error');
 				}
 			}
 		} else {

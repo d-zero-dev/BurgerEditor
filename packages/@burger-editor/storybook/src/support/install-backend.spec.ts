@@ -2,7 +2,7 @@ import type { ListResponse } from './fake-backend.js';
 
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 
-import { API_URLS, TOKEN_URL, createFakeBackend } from './fake-backend.js';
+import { API_URLS, createFakeBackend } from './fake-backend.js';
 import { installGlobals } from './globals.js';
 import { installBackend } from './install-backend.js';
 
@@ -121,12 +121,6 @@ describe('fetch', () => {
 });
 
 describe('XMLHttpRequest', () => {
-	test('トークンの取得に答える', async () => {
-		uninstall = installBackend(backend());
-		const result = await sendXhr('GET', TOKEN_URL);
-		expect(result).toEqual({ status: 200, text: 'fake-csrf-token' });
-	});
-
 	test('アップロードしたファイルが、一覧の先頭に入る', async () => {
 		uninstall = installBackend(backend());
 		const form = new FormData();
@@ -160,7 +154,7 @@ describe('XMLHttpRequest', () => {
 		const open = vi.spyOn(XMLHttpRequest.prototype, 'open');
 		try {
 			uninstall = installBackend(backend());
-			new XMLHttpRequest().open('GET', TOKEN_URL);
+			new XMLHttpRequest().open('POST', API_URLS.imgUpload);
 			expect(open).not.toHaveBeenCalled();
 		} finally {
 			open.mockRestore();
@@ -187,12 +181,14 @@ describe('XMLHttpRequest（on* と response）', () => {
 			const loaded = new Promise<void>((resolve) => {
 				xhr.addEventListener('load', () => resolve());
 			});
-			xhr.open('GET', TOKEN_URL);
+			xhr.open('GET', API_URLS.imgList);
 			xhr.send();
 			await loaded;
 			expect(xhr.status).toBe(200);
 			expect(xhr.statusText).toBe('OK');
-			expect(xhr.response).toBe('fake-csrf-token');
+			expect(JSON.parse(xhr.response as string)).toMatchObject({
+				data: expect.any(Array),
+			});
 		} finally {
 			uninstallNow();
 		}

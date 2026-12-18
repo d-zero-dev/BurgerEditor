@@ -12,8 +12,7 @@ export default class FileUploadMessenger extends EditorComponent {
 	/**
 	 * コンストラクタ
 	 * @param el コンポーネントの要素
-	 * @param module コンポーネントが使用されるタイプモジュール
-	 * @param editorDialog
+	 * @param editorDialog コンポーネントを含む編集ダイアログ
 	 */
 	constructor(el: HTMLElement, editorDialog: TypeEditorDialog) {
 		super(el, editorDialog);

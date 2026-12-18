@@ -1,3 +1,6 @@
+import type { IBurgerTypeModuleConstructorOption } from '@bge/admin/BgE/BurgerTypeModule.js';
+import type * as BgEModule from '@bge/admin/BgE.js';
+
 import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 
 import { loadFixtureSource, loadFixtures } from './fixtures-loader.js';
@@ -65,10 +68,12 @@ beforeAll(() => {
 	vi.spyOn(console, 'info').mockImplementation(() => {});
 });
 
-afterEach(() => {
+afterEach(async () => {
 	unmountAdmin();
 	root.remove();
 	sessionStorage.clear();
+	const BgE = await import('@bge/admin/BgE.js');
+	BgE.registerHooks({});
 });
 
 afterAll(() => {
@@ -459,6 +464,542 @@ describe('mountAdmin', () => {
 			// 古いほうの片付けを呼んでも、新しいほうの内容は残る
 			disposeFirst();
 			expect(root.querySelector('#ValueArea iframe')).not.toBeNull();
+		});
+	});
+
+	// client の README の「ホストへの組み込み」が書く契約。mountAdmin はホストとして init() を呼ぶ
+	describe('ホストの hooks', () => {
+		/**
+		 * ファイルのアップロードと削除の部品を持つ、ファイルのダウンロードのタイプの編集ダイアログを開く。
+		 * @returns 管理画面のモジュール
+		 */
+		async function openDownloadFileDialog() {
+			await mount({ content: fixtures.blocks['download-file'], api: API_URLS });
+			const BgE = await import('@bge/admin/BgE.js');
+			frameDocument()!.querySelector<HTMLElement>('#bge-content [data-bgt]')!.click();
+			expect(
+				BgE.typeEditorDialog.el.querySelector('[data-bge-class="FileUploader"]'),
+			).not.toBeNull();
+			return BgE;
+		}
+
+		/**
+		 * 編集ダイアログにファイルを 1 つドロップする。
+		 * @param dialog 編集ダイアログの要素
+		 */
+		function dropFile(dialog: HTMLElement) {
+			const event = new Event('drop', { bubbles: true, cancelable: true });
+			Object.defineProperty(event, 'dataTransfer', {
+				value: { files: [new File(['body'], 'sample.pdf', { type: 'application/pdf' })] },
+			});
+			dialog.dispatchEvent(event);
+		}
+
+		/**
+		 * アップロードの本文にファイルが入るまで待ち、本文に入れた `_csrfToken` の値を返す。
+		 * @param append `FormData.prototype.append` の spy
+		 * @param append.mock spy の呼び出しの記録
+		 * @param append.mock.calls 呼び出しごとの引数
+		 * @returns 入れた `_csrfToken` の値（入れなければ空の配列）
+		 */
+		async function uploadedTokens(append: { mock: { calls: unknown[][] } }) {
+			await vi.waitFor(() => {
+				expect(append.mock.calls.some(([, value]) => value instanceof File)).toBe(true);
+			});
+			return append.mock.calls
+				.filter(([name]) => name === '_csrfToken')
+				.map(([, value]) => value);
+		}
+
+		/**
+		 * ファイルを選んだことにして削除のボタンを押し、削除の要求の本文を返す。
+		 * @param BgE 管理画面のモジュール
+		 * @returns 削除の要求の本文
+		 */
+		async function deleteSelectedFile(BgE: typeof BgEModule) {
+			const fetchSpy = vi.spyOn(window, 'fetch');
+			const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+			try {
+				BgE.componentObserver.notify('bge-file-select', {
+					path: '/files/sample.pdf',
+					isEmpty: false,
+				});
+				BgE.typeEditorDialog.el
+					.querySelector<HTMLElement>('[data-bge-class="UploadFileDeleter"]')!
+					.click();
+				await vi.waitFor(() => {
+					expect(fetchSpy.mock.calls.some(([url]) => url === API_URLS.fileDelete)).toBe(
+						true,
+					);
+				});
+				const [, init] = fetchSpy.mock.calls.find(
+					([url]) => url === API_URLS.fileDelete,
+				)!;
+				return init?.body as URLSearchParams;
+			} finally {
+				fetchSpy.mockRestore();
+				confirm.mockRestore();
+			}
+		}
+
+		test('README の順序（registerHooks → init → save）で、保存と、プレビューの内容の取り出しができる', async () => {
+			const BgE = await import('@bge/admin/BgE.js');
+			const changes: string[] = [];
+			BgE.registerHooks({
+				getCsrfToken: () => Promise.resolve('token'),
+				onContentAreaChange: (mode) => changes.push(mode),
+			});
+			await mount({ content: fixtures.blocks.hr });
+			// 出力したときの内容が残っていると save() の結果と区別できないので、空にしてから保存する
+			const mainField = root.querySelector<HTMLInputElement>('#BgeMainField')!;
+			mainField.value = '';
+			BgE.save();
+			expect(mainField.value).toContain('data-bgb="hr"');
+			expect(BgE.getCurrentContent()).toContain('data-bgb="hr"');
+			expect(changes).toEqual(['publish']);
+		});
+
+		test('下書きのある画面でも、初期化のときに publish を受け取る', async () => {
+			const BgE = await import('@bge/admin/BgE.js');
+			const changes: string[] = [];
+			BgE.registerHooks({ onContentAreaChange: (mode) => changes.push(mode) });
+			await mount({ draft: true });
+			expect(changes).toEqual(['publish']);
+		});
+
+		test('下書きの無い画面では、publish だけを受け取る', async () => {
+			const BgE = await import('@bge/admin/BgE.js');
+			const changes: string[] = [];
+			BgE.registerHooks({ onContentAreaChange: (mode) => changes.push(mode) });
+			await mount();
+			expect(root.querySelector('#CbeSoukouBtn')).toBeNull();
+			expect(changes).toEqual(['publish']);
+		});
+
+		test('registerHooks をもう一度呼ぶと、前の hooks は呼ばれない（マージしない）', async () => {
+			await mount({ content: fixtures.blocks.hr, draft: fixtures.blocks.title });
+			const BgE = await import('@bge/admin/BgE.js');
+			const first: string[] = [];
+			const second: string[] = [];
+			BgE.registerHooks({ onContentAreaChange: (mode) => first.push(mode) });
+			BgE.registerHooks({ getCsrfToken: () => Promise.resolve('token') });
+			root.querySelector<HTMLElement>('#CbeSoukouBtn')!.click();
+			expect(BgE.getCurrentContent()).toContain('data-bgb="title"');
+			await expect(BgE.getCsrfToken('upload')).resolves.toBe('token');
+			BgE.registerHooks({ onContentAreaChange: (mode) => second.push(mode) });
+			root.querySelector<HTMLElement>('#CbeHonkouBtn')!.click();
+			expect(BgE.getCurrentContent()).toContain('data-bgb="hr"');
+			expect(first).toEqual([]);
+			expect(second).toEqual(['publish']);
+			await expect(BgE.getCsrfToken('upload')).resolves.toBeUndefined();
+		});
+
+		test('getCurrentContent は、下書きのタブでは下書きを、本稿のタブに戻すと本稿を返す', async () => {
+			await mount({ content: fixtures.blocks.hr, draft: fixtures.blocks.title });
+			const BgE = await import('@bge/admin/BgE.js');
+			root.querySelector<HTMLElement>('#CbeSoukouBtn')!.click();
+			await vi.waitFor(() => {
+				expect(BgE.getCurrentContent()).toContain('data-bgb="title"');
+			});
+			expect(BgE.getCurrentContent()).not.toContain('data-bgb="hr"');
+			root.querySelector<HTMLElement>('#CbeHonkouBtn')!.click();
+			expect(BgE.getCurrentContent()).toContain('data-bgb="hr"');
+			expect(BgE.getCurrentContent()).not.toContain('data-bgb="title"');
+		});
+
+		test.each([
+			['文字列を返すと、本文に _csrfToken を付ける', 'token-value', ['token-value']],
+			['undefined を返すと、本文に _csrfToken を付けない', undefined, []],
+			['空文字を返すと、本文に _csrfToken を付けない', '', []],
+		])('アップロード: getCsrfToken が%s', async (_label, token, expected) => {
+			const BgE = await openDownloadFileDialog();
+			const operations: string[] = [];
+			BgE.registerHooks({
+				getCsrfToken: (operation) => {
+					operations.push(operation);
+					return Promise.resolve(token);
+				},
+			});
+			const append = vi.spyOn(FormData.prototype, 'append');
+			try {
+				dropFile(BgE.typeEditorDialog.el);
+				expect(await uploadedTokens(append)).toEqual(expected);
+				expect(operations).toEqual(['upload']);
+			} finally {
+				append.mockRestore();
+			}
+		});
+
+		test('アップロード: getCsrfToken を渡さないと、本文に _csrfToken を付けない', async () => {
+			const BgE = await openDownloadFileDialog();
+			BgE.registerHooks({});
+			const append = vi.spyOn(FormData.prototype, 'append');
+			try {
+				dropFile(BgE.typeEditorDialog.el);
+				expect(await uploadedTokens(append)).toEqual([]);
+			} finally {
+				append.mockRestore();
+			}
+		});
+
+		test.each([
+			['reject する', () => Promise.reject(new Error('no token'))],
+			[
+				'例外を投げる',
+				() => {
+					throw new Error('no token');
+				},
+			],
+		])(
+			'アップロード: getCsrfToken が%sと、送らずに bge-file-upload-error を通知する',
+			async (_label, getCsrfToken) => {
+				const BgE = await openDownloadFileDialog();
+				BgE.registerHooks({ getCsrfToken });
+				const errors: string[] = [];
+				BgE.componentObserver.on(
+					'bge-file-upload-error',
+					(message) => errors.push(message),
+					// tsc は EditorComponent を求める。ESLint の型情報は @bge/admin を解決できず、不要と誤って判定する
+					// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
+					{} as never,
+				);
+				const append = vi.spyOn(FormData.prototype, 'append');
+				try {
+					dropFile(BgE.typeEditorDialog.el);
+					await vi.waitFor(() => {
+						expect(errors).toEqual(['CSRF token error']);
+					});
+					expect(append).not.toHaveBeenCalled();
+				} finally {
+					append.mockRestore();
+				}
+			},
+		);
+
+		test.each([
+			['文字列を返すと、本文の _csrfToken はその文字列', 'token-value', 'token-value'],
+			['undefined を返すと、本文の _csrfToken は空文字', undefined, ''],
+		])('削除: getCsrfToken が%s', async (_label, token, expected) => {
+			const BgE = await openDownloadFileDialog();
+			const operations: string[] = [];
+			BgE.registerHooks({
+				getCsrfToken: (operation) => {
+					operations.push(operation);
+					return Promise.resolve(token);
+				},
+			});
+			const body = await deleteSelectedFile(BgE);
+			expect(body.get('_csrfToken')).toBe(expected);
+			expect(body.get('file')).toBe('/files/sample.pdf');
+			expect(operations).toEqual(['delete']);
+		});
+
+		test('削除: getCsrfToken を渡さないと、本文の _csrfToken は空文字', async () => {
+			const BgE = await openDownloadFileDialog();
+			BgE.registerHooks({});
+			const body = await deleteSelectedFile(BgE);
+			expect(body.get('_csrfToken')).toBe('');
+		});
+
+		test('削除: サーバーが 1 を返さないと、bge-file-delete-error で理由を通知する', async () => {
+			const BgE = await openDownloadFileDialog();
+			const errors: string[] = [];
+			BgE.componentObserver.on(
+				'bge-file-delete-error',
+				(message) => errors.push(message),
+				// tsc は EditorComponent を求める。ESLint の型情報は @bge/admin を解決できず、不要と誤って判定する
+				// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
+				{} as never,
+			);
+			const fetchSpy = vi.spyOn(window, 'fetch').mockResolvedValue(new Response('0'));
+			const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+			try {
+				BgE.componentObserver.notify('bge-file-select', {
+					path: '/files/sample.pdf',
+					isEmpty: false,
+				});
+				BgE.typeEditorDialog.el
+					.querySelector<HTMLElement>('[data-bge-class="UploadFileDeleter"]')!
+					.click();
+				await vi.waitFor(() => {
+					expect(errors).toEqual(['Server Error']);
+				});
+			} finally {
+				fetchSpy.mockRestore();
+				confirm.mockRestore();
+			}
+		});
+
+		test('削除: getCsrfToken が reject すると、送らずに bge-file-delete-error を通知する', async () => {
+			const BgE = await openDownloadFileDialog();
+			BgE.registerHooks({ getCsrfToken: () => Promise.reject(new Error('no token')) });
+			const errors: string[] = [];
+			BgE.componentObserver.on(
+				'bge-file-delete-error',
+				(message) => errors.push(message),
+				// tsc は EditorComponent を求める。ESLint の型情報は @bge/admin を解決できず、不要と誤って判定する
+				// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
+				{} as never,
+			);
+			const fetchSpy = vi.spyOn(window, 'fetch');
+			const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+			try {
+				BgE.componentObserver.notify('bge-file-select', {
+					path: '/files/sample.pdf',
+					isEmpty: false,
+				});
+				BgE.typeEditorDialog.el
+					.querySelector<HTMLElement>('[data-bge-class="UploadFileDeleter"]')!
+					.click();
+				await vi.waitFor(() => {
+					expect(errors).toEqual(['CSRF token error']);
+				});
+				expect(fetchSpy.mock.calls.some(([url]) => url === API_URLS.fileDelete)).toBe(
+					false,
+				);
+			} finally {
+				fetchSpy.mockRestore();
+				confirm.mockRestore();
+			}
+		});
+	});
+
+	test('ファイルの一覧は、サーバーが返した名前や URL を HTML として解釈しない', async () => {
+		const name = '<img src=x onerror="window.__bgeInjected = true">.pdf';
+		const url = '/files/a" onmouseover="window.__bgeInjected = true.pdf';
+		const filetime = '<b>2026/12/18</b>';
+		const native = window.fetch.bind(window);
+		const fetchSpy = vi.spyOn(window, 'fetch').mockImplementation((input, init) => {
+			if (String(input).includes(API_URLS.fileList)) {
+				return Promise.resolve(
+					Response.json({
+						data: [{ fileId: '<i>1</i>', fileid: '', name, url, filetime, size: 10 }],
+						pagination: {
+							pageMaxNumber: '2" data-injected="1',
+							currentPageNumber: '1" data-injected="1',
+							selectedFileId: '',
+						},
+					}),
+				);
+			}
+			return native(input, init);
+		});
+		try {
+			await mount({ content: fixtures.blocks['download-file'], api: API_URLS });
+			frameDocument()!.querySelector<HTMLElement>('#bge-content [data-bgt]')!.click();
+			const list = await import('@bge/admin/BgE.js').then((BgE) =>
+				BgE.typeEditorDialog.el.querySelector<HTMLElement>(
+					'[data-bge-class="UploadFileList"]',
+				)!,
+			);
+			await vi.waitFor(() => {
+				expect(list.querySelector('.bg-upload-filename')?.textContent).toBe(name);
+			});
+			expect(
+				list.parentElement!.querySelector('img, b, i, [data-injected], [onmouseover]'),
+			).toBeNull();
+			expect(list.querySelector<HTMLElement>('.bg-upload-file')!.dataset.orgSrc).toBe(
+				url,
+			);
+			expect(list.querySelector('.bg-upload-id')?.textContent).toBe('<i>1</i>');
+			expect(list.querySelector('.file-info p:nth-child(3)')?.textContent).toContain(
+				filetime,
+			);
+		} finally {
+			fetchSpy.mockRestore();
+		}
+	});
+
+	// client の README の「3.5 系からの移行」と BurgerTypeModule の JSDoc が書く、Addon の API
+	describe('Addon の API', () => {
+		/**
+		 * タイプモジュールを、渡したオプションのものに差し替えて fn を実行し、元に戻す。
+		 * タイプは作られるときにモジュールを結び付けるので、mount は fn の中で行う。
+		 * @param name タイプモジュールの名前
+		 * @param option `registerTypeModule()` に渡すオプション
+		 * @param fn 差し替えている間に行うこと
+		 */
+		async function withModule(
+			name: string,
+			option: IBurgerTypeModuleConstructorOption,
+			fn: (BgE: typeof BgEModule) => Promise<void>,
+		) {
+			const BgE = await import('@bge/admin/BgE.js');
+			const { default: BurgerTypeModule } =
+				await import('@bge/admin/BgE/BurgerTypeModule.js');
+			const original = BgE.modules[name];
+			BgE.modules[name] = new BurgerTypeModule(option);
+			try {
+				await fn(BgE);
+			} finally {
+				if (original) {
+					BgE.modules[name] = original;
+				} else {
+					delete BgE.modules[name];
+				}
+			}
+		}
+
+		test('data-bge-event: ":関数名" はクリックで呼び、コロンの無い "関数名" はその名前のイベントで呼ぶ', async () => {
+			await mount({ content: fixtures.blocks.table });
+			const BgE = await import('@bge/admin/BgE.js');
+			// BgE と同じく、文書から #InputArea を探す
+			const template = document.getElementById('InputArea')!.querySelector('.Typetable')!;
+			template.insertAdjacentHTML(
+				'beforeend',
+				'<button type="button" data-bge-event=":probe"></button>' +
+					'<button type="button" data-bge-event="probe"></button>',
+			);
+			const calls: [string, string | undefined, EventTarget | null][] = [];
+			BgE.modules.Table!.customFunctions.probe = function (e) {
+				calls.push([e.type, (this as HTMLElement).dataset.bgeEvent, e.currentTarget]);
+			};
+			try {
+				frameDocument()!
+					.querySelector<HTMLElement>('#bge-content [data-bgt="table"]')!
+					.click();
+				const { el } = BgE.typeEditorDialog;
+				const byEvent = (value: string) =>
+					el.querySelector<HTMLElement>(`[data-bge-event="${value}"]`)!;
+				byEvent(':probe').click();
+				byEvent('probe').click();
+				byEvent('probe').dispatchEvent(new Event('probe', { bubbles: true }));
+				expect(calls).toEqual([
+					['click', ':probe', el],
+					['probe', 'probe', el],
+				]);
+			} finally {
+				delete BgE.modules.Table!.customFunctions.probe;
+			}
+		});
+
+		test('カスタム関数が false を返すと、外側の data-bge-event の関数は呼ばれない', async () => {
+			await mount({ content: fixtures.blocks.table });
+			const BgE = await import('@bge/admin/BgE.js');
+			const template = document.getElementById('InputArea')!.querySelector('.Typetable')!;
+			template.insertAdjacentHTML(
+				'beforeend',
+				'<div data-bge-event=":outer">' +
+					'<button type="button" data-bge-event=":stop"></button>' +
+					'<button type="button" data-bge-event=":pass"></button>' +
+					'</div>',
+			);
+			const calls: string[] = [];
+			const functions = BgE.modules.Table!.customFunctions;
+			functions.outer = function () {
+				calls.push(`outer:${(this as HTMLElement).dataset.bgeEvent}`);
+			};
+			functions.stop = () => {
+				calls.push('stop');
+				return false;
+			};
+			functions.pass = () => {
+				calls.push('pass');
+			};
+			try {
+				frameDocument()!
+					.querySelector<HTMLElement>('#bge-content [data-bgt="table"]')!
+					.click();
+				const { el } = BgE.typeEditorDialog;
+				const stop = new MouseEvent('click', { bubbles: true, cancelable: true });
+				el.querySelector('[data-bge-event=":stop"]')!.dispatchEvent(stop);
+				el.querySelector<HTMLElement>('[data-bge-event=":pass"]')!.click();
+				expect(calls).toEqual(['stop', 'pass', 'outer::outer']);
+				expect(stop.defaultPrevented).toBe(true);
+			} finally {
+				delete functions.outer;
+				delete functions.stop;
+				delete functions.pass;
+			}
+		});
+
+		test('fire は、this をタイプモジュールにし、関数名の cancelable な Event と引数を渡す', async () => {
+			await mount();
+			const BgE = await import('@bge/admin/BgE.js');
+			const module = BgE.modules.Table!;
+			const received: unknown[] = [];
+			module.customFunctions.probe = function (e, ...args) {
+				received.push(this, e.type, e.cancelable, ...args);
+				return 'result';
+			};
+			try {
+				const dialog = BgE.typeEditorDialog;
+				const type = {} as never;
+				expect(module.fire('probe', dialog, type, module, 'extra')).toBe('result');
+				expect(received).toEqual([module, 'probe', true, dialog, type, module, 'extra']);
+				expect(module.fire('missing', dialog, type, module)).toBeUndefined();
+			} finally {
+				delete module.customFunctions.probe;
+			}
+		});
+
+		test('beforeOpen の data を書き換えると、編集フォームに入る値が変わる', async () => {
+			await withModule(
+				'TitleH2',
+				{
+					beforeOpen(_editorDialog, _type, data) {
+						data!['title-h2'] = 'beforeOpen で書き換えた見出し';
+					},
+				},
+				async (BgE) => {
+					await mount({ content: fixtures.blocks.title });
+					frameDocument()!.querySelector<HTMLElement>('#bge-content [data-bgt]')!.click();
+					expect(
+						BgE.typeEditorDialog.el.querySelector<HTMLInputElement>(
+							'[name="bge-title-h2"]',
+						)!.value,
+					).toBe('beforeOpen で書き換えた見出し');
+				},
+			);
+		});
+
+		test('isDisable が空でない文字列を返すと、ブロックの一覧から追加できず、alert で理由を出す', async () => {
+			await withModule('TitleH2', { isDisable: () => '見出しは使えません' }, async () => {
+				await mount();
+				const alert = vi.spyOn(window, 'alert').mockImplementation(() => {});
+				try {
+					const before = frameDocument()!.querySelectorAll(
+						'#bge-content [data-bgb]',
+					).length;
+					document
+						.querySelector<HTMLElement>('#PanelArea li[data-bge-block="title"]')!
+						.click();
+					expect(alert).toHaveBeenCalledWith('見出しは使えません');
+					expect(
+						frameDocument()!.querySelectorAll('#bge-content [data-bgb]'),
+					).toHaveLength(before);
+				} finally {
+					alert.mockRestore();
+				}
+			});
+		});
+
+		test('アップデートすると、migrate が返したデータが新しいテンプレートに入り、migrateElement が呼ばれる', async () => {
+			const migrated: unknown[] = [];
+			await withModule(
+				'TitleH2',
+				{
+					migrate: () => ({ 'title-h2': 'migrate で移した見出し' }),
+					migrateElement(data, type) {
+						migrated.push(data['title-h2'], type.el.dataset.bgtVer);
+					},
+				},
+				async () => {
+					await mount({
+						content: fixtures.blocks.title!.replace(
+							'data-bgt-ver="2.1.0"',
+							'data-bgt-ver="0.0.1"',
+						),
+					});
+					document.querySelector<HTMLElement>('#ValueMigrationMessage button')!.click();
+					await vi.waitFor(() => {
+						expect(migrated).toEqual(['migrate で移した見出し', '2.1.0']);
+					});
+					expect(
+						frameDocument()!.querySelector('[data-bge="title-h2"]')?.textContent,
+					).toBe('migrate で移した見出し');
+				},
+			);
 		});
 	});
 

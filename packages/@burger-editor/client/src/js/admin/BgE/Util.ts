@@ -4,7 +4,7 @@ import { arrayToHash } from '@burger-editor/frozen-patty/utils';
 
 /**
  * エディタ全体で使う汎用ユーティリティ。
- * Addon/type/{name}/init.ts からも BgE.Util として参照される公開 API。
+ * Addon/type/{name}/init.js からも BgE.Util として参照される公開 API。
  */
 // eslint-disable-next-line unicorn/no-static-only-class
 export default class Util {

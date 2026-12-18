@@ -68,7 +68,7 @@ function installFetch(backend: FakeBackend) {
 }
 
 /**
- * CSRF トークンの取得とアップロード（`XMLHttpRequest`）
+ * アップロード（`XMLHttpRequest`）を Storybook 内で処理する。
  * @param backend
  */
 function installXhr(backend: FakeBackend) {

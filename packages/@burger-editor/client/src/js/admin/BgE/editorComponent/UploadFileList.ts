@@ -37,18 +37,12 @@ export default class UploadFileList extends EditorComponent {
 	 */
 	searchWord = '';
 
-	/**
-	 * リストをロードする
-	 * @param filterWord フィルタリングキーワード
-	 * @param targetPage 取得するページ番号（0：指定無し、1〜：該当ページ）
-	 * @param selectedFilePath 選択済みファイルパス
-	 */
+	/** 一覧の取得中の要求。次の取得を始めるときに中断する（ダイアログを閉じたときは `editorDialog.signal` で中断する） */
 	#listRequest?: AbortController;
 	/**
 	 * コンストラクタ
 	 * @param el コンポーネントの要素
-	 * @param module コンポーネントが使用されるタイプモジュール
-	 * @param editorDialog
+	 * @param editorDialog コンポーネントを含む編集ダイアログ
 	 */
 	constructor(el: HTMLElement, editorDialog: TypeEditorDialog) {
 		super(el, editorDialog);
@@ -153,6 +147,12 @@ export default class UploadFileList extends EditorComponent {
 		void this.#loadList(searchWord, 1);
 	}
 
+	/**
+	 * リストをロードする
+	 * @param filterWord フィルタリングキーワード
+	 * @param targetPage 取得するページ番号（0：指定無し、1〜：該当ページ）
+	 * @param selectedFilePath 選択済みファイルパス
+	 */
 	async #loadList(filterWord = '', targetPage = 0, selectedFilePath = '') {
 		if (!this.listURL || !this.node.isConnected) {
 			return;
@@ -200,9 +200,9 @@ export default class UploadFileList extends EditorComponent {
 
 		// ページング処理
 		this.pageMaxNumber = paginationInfo.pageMaxNumber;
-		const fileListHtml: string[] = [
-			`<div data-bge-page="${paginationInfo.currentPageNumber}">`,
-		];
+		// サーバーが返した値は HTML として解釈しない（ファイル名などにタグが含まれうる）
+		const page = document.createElement('div');
+		page.dataset.bgePage = String(paginationInfo.currentPageNumber);
 
 		let selectedFileIndex: number = -1;
 
@@ -217,26 +217,49 @@ export default class UploadFileList extends EditorComponent {
 				selectedFileIndex = i;
 			}
 
-			fileListHtml.push(
-				`<div class="bg-upload-file ${isSelected ? 'selected' : ''}" data-org-src="${fileInfo.url}" data-file-size="${
-					fileInfo.size
-				}" data-bge-empty="${isEmpty ? '1' : '0'}">
-					<div class="file-box ${isEmpty ? 'file-box--no-image' : ''}" data-org-src="${fileInfo.url}"></div>
-					<div class="file-info">
-						<p><span class="file-info__label">ID</span><span class="bg-upload-id">${fileInfo.fileId ?? fileInfo.fileid}</span></p>
-						<p><span class="file-info__label">名称</span><span class="bg-upload-filename" style="word-wrap: break-word;">${
-							fileInfo.name
-						}</span></p>
-						<p><span class="file-info__label">更新</span>${fileInfo.filetime}</p>
-						<p><span class="file-info__label">サイズ</span>${Util.formatByteSize(fileInfo.size)}</p>
-					</div>
-				</div>`,
+			const file = document.createElement('div');
+			file.className = isSelected ? 'bg-upload-file selected' : 'bg-upload-file';
+			file.dataset.orgSrc = String(fileInfo.url);
+			file.dataset.fileSize = String(fileInfo.size);
+			file.dataset.bgeEmpty = isEmpty ? '1' : '0';
+
+			const box = document.createElement('div');
+			box.className = isEmpty ? 'file-box file-box--no-image' : 'file-box';
+			box.dataset.orgSrc = String(fileInfo.url);
+
+			const info = document.createElement('div');
+			info.className = 'file-info';
+			const row = (label: string, value: string, valueClass?: string) => {
+				const p = document.createElement('p');
+				const labelElement = document.createElement('span');
+				labelElement.className = 'file-info__label';
+				labelElement.textContent = label;
+				p.append(labelElement);
+				if (valueClass) {
+					const valueElement = document.createElement('span');
+					valueElement.className = valueClass;
+					valueElement.textContent = value;
+					p.append(valueElement);
+				} else {
+					p.append(value);
+				}
+				return p;
+			};
+			const name = row('名称', String(fileInfo.name), 'bg-upload-filename');
+			name.querySelector<HTMLElement>('.bg-upload-filename')!.style.wordWrap =
+				'break-word';
+			info.append(
+				row('ID', String(fileInfo.fileId ?? fileInfo.fileid), 'bg-upload-id'),
+				name,
+				row('更新', String(fileInfo.filetime)),
+				row('サイズ', Util.formatByteSize(fileInfo.size)),
 			);
+
+			file.append(box, info);
+			page.append(file);
 		}
 
-		fileListHtml.push('</div>');
-
-		this.node.innerHTML = fileListHtml.join('');
+		this.node.replaceChildren(page);
 
 		// 選択されている画像のページ
 		const targetPage = Number(paginationInfo.currentPageNumber);
@@ -315,6 +338,11 @@ export default class UploadFileList extends EditorComponent {
 		this.currentPageNo = distPageNo;
 	}
 
+	/**
+	 * ファイルをクリックしたときに、そのファイルを選び、`bge-file-select` を通知する。
+	 * 継承したクラスで上書きできる
+	 * @param file クリックされたファイルの要素（`.bg-upload-file`）
+	 */
 	protected _fileClick(file: HTMLElement) {
 		const path = file.dataset.orgSrc ?? '';
 		const fileSize = Number.parseInt(file.dataset.fileSize ?? '', 10) || 0;
@@ -327,6 +355,11 @@ export default class UploadFileList extends EditorComponent {
 		BgE.componentObserver.notify('bge-file-select', { path, isEmpty });
 	}
 
+	/**
+	 * ファイルをダブルクリックしたときに、そのファイルを選んで編集ダイアログを完了する（`editorDialog.complete()`）。
+	 * 継承したクラスで上書きできる
+	 * @param file ダブルクリックされたファイルの要素（`.bg-upload-file`）
+	 */
 	protected _fileDbClick(file: HTMLElement) {
 		this._fileClick(file);
 		void this.editorDialog.complete();

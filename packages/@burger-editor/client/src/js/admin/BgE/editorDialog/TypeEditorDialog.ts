@@ -17,6 +17,17 @@ export default class TypeEditorDialog extends EditorDialog {
 	type?: BurgerType;
 	#events = new AbortController();
 
+	/**
+	 * このダイアログを閉じると abort される `AbortSignal`。開くたびに新しくなる。
+	 * Addon がダイアログの中に付けるイベントリスナーの `signal` に渡すと、閉じたときに外れる
+	 * @returns 今開いているダイアログの `AbortSignal`
+	 * @example
+	 * ```js
+	 * open(editorDialog) {
+	 * 	editorDialog.el.addEventListener('input', update, { signal: editorDialog.signal });
+	 * }
+	 * ```
+	 */
 	get signal(): AbortSignal {
 		return this.#events.signal;
 	}
@@ -40,18 +51,18 @@ export default class TypeEditorDialog extends EditorDialog {
 	 * 編集要素内のカスタムイベントを登録する
 	 *
 	 * HTMLには`<eventName>:<customEventName>`の形式で定義する
-	 * `<eventName>`は省略すると"click"とする
+	 * `<eventName>`を空にした`:<customEventName>`は"click"とする。コロンの無い`<name>`は、
+	 * `<name>`のイベントで`<name>`の関数を呼ぶ
 	 *
 	 * ```html
 	 * <button data-bge-event="click:customEvent">click me!</button>
 	 * ```
 	 *
-	 * イベントハンドラ自体は`init.js`の`registerTypeModule`で定義する
+	 * イベントハンドラ自体は`init.js`の`registerTypeModule`の`customFunctions`で定義する
 	 *
 	 * ```javascript
-	 *
+	 * BgE.registerTypeModule('Sample', { customFunctions: { customEvent() {} } });
 	 * ```
-	 *
 	 */
 	#bindCustomEvent() {
 		const eventNames = new Set(
