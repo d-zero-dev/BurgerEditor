@@ -3,6 +3,19 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [4.0.0-alpha.82](https://github.com/d-zero-dev/BurgerEditor/compare/v4.0.0-alpha.81...v4.0.0-alpha.82) (2026-12-19)
+
+### Bug Fixes
+
+* **custom-element:** keep Tab and Shift+Tab from rewriting lists in the WYSIWYG ([b2d9d42](https://github.com/d-zero-dev/BurgerEditor/commit/b2d9d42271698c62d0b1b9e4b9a72626ee403b06))
+* **deps:** update dependency @tabler/icons to ^3.55.0 ([289a7ad](https://github.com/d-zero-dev/BurgerEditor/commit/289a7ad2ce5c4e0cd13715d53c0c9385d34866b6))
+* **deps:** update dependency @tabler/icons to ^3.56.0 ([395267d](https://github.com/d-zero-dev/BurgerEditor/commit/395267ddb9e7c0447f773c5f9c6d85e1bf291369))
+* **deps:** update dependency @tabler/icons to ^3.57.0 ([61cfb53](https://github.com/d-zero-dev/BurgerEditor/commit/61cfb53c9c825cecd31afee7cfb8b7bcd971bbb0))
+* **deps:** update dependency @tabler/icons to ^3.58.0 ([743cfb2](https://github.com/d-zero-dev/BurgerEditor/commit/743cfb23559dfe41ce728b6134cd1906d1a0e9d2))
+* **deps:** update dependency @tabler/icons to ^3.59.0 ([648a7af](https://github.com/d-zero-dev/BurgerEditor/commit/648a7afdb9dc90fcd4951b7cb96324a50a43ab4b))
+* **deps:** update tiptap monorepo to ^3.35.2 ([b05adb4](https://github.com/d-zero-dev/BurgerEditor/commit/b05adb46c417a0cb29521dbac6aca812ff97e361))
+
+
 # [4.0.0-alpha.81](https://github.com/d-zero-dev/BurgerEditor/compare/v4.0.0-alpha.80...v4.0.0-alpha.81) (2026-12-08)
 
 ### Bug Fixes
