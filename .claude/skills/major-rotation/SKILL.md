@@ -29,7 +29,7 @@ disable-model-invocation: true
 `dev` は v4 のプレリリース（alpha）で、`dev` の Release PR を段階ごとに昇格させて正式版にする。
 
 1. `npm-publish` スキルで、`promote=beta`、`promote=rc`、`promote=stable` の順に Release PR を作って公開する。段階を飛ばすかはユーザーが決める。各段階の公開は、そのたびに全パッケージの dist-tag を確かめる（`dev` の系列定義が `distTag` で `latest` を指定している間は、`beta`・`rc` も `latest` で公開される）
-2. 正式版（`promote=stable`）の Release PR は、v3 の定期 lock file maintenance を止める Renovate のルール（`release-automation: lock file maintenance stopped on security-only lines`）と系列定義の変更を含む。手で消さない
+2. 正式版（`promote=stable`）の Release PR は、v3 の定期 lock file maintenance を止める Renovate のルール（`release-automation: lock file maintenance stopped on security-only lines`）と系列定義の変更を含む。手で消さない。`.github/renovate.json` は `release-automation` が `JSON.stringify` で書き戻すので、短い配列も複数行になる。prettier の整形と食い違い、`yarn lint` の差分で CI が落ちるのを避けるため、`.prettierignore` で対象外にしている
 3. 公開の後、**全パッケージの `latest` が `4.0.0` になったことを `npm dist-tag ls <package>` で確かめる**。動かないパッケージが残ったら、`npm-publish` の「失敗したとき」のとおり同じジョブを再実行する
 4. 確かめたあと、`.github/release-lines.json` の `dev` と `v3` の `distTag` を外す（`dev` と `v3` の両ブランチで同じ内容にそろえる）。外すと、v4 の正式版は自動判定の `latest`、後継の正式版が出た後の v3 の公開は `v3` の dist-tag になる
 5. `SECURITY.md` の「正式版を公開するまで `latest` で配布」「v3 は `v3-legacy`」「v4 の正式版を公開すると…`v3` の dist-tag」の記述を、現在形で現状に直す。`v3` の行にサポート終了日を書く（`release-automation classify` が出す日付。`lines-check` が検査する）
@@ -94,7 +94,7 @@ Issue に書かれた公開結果と lock file maintenance の停止を確かめ
 
 - [ ] `release-automation classify` がエラー0件で、系列が意図どおり
 - [ ] `release-automation lines-check` がエラー0件
-- [ ] `yarn lint`（`lint:renovate` を含む）が通る
+- [ ] `yarn build` の後の `yarn lint`（`lint:renovate` を含む）が通り、作業ツリーが変わらない（CI が lint の後に差分を検査する）
 - [ ] 各系列のブランチへの PR で `ci-ok`・`full-ci-ok` が動く
 - [ ] Nightly の次の実行で、全系列の Full CI が起動するか再利用される
 - [ ] Renovate の次の実行で、Dependency Dashboard の対象ブランチが系列と一致する

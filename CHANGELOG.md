@@ -3,6 +3,61 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [4.0.0-alpha.82](https://github.com/d-zero-dev/BurgerEditor/compare/v4.0.0-alpha.81...v4.0.0-alpha.82) (2026-12-19)
+
+### Bug Fixes
+
+* **blocks:** add list indent buttons to the details toolbar ([2d82631](https://github.com/d-zero-dev/BurgerEditor/commit/2d82631d07e28a6b250e50c2a45ec75d3b1f8c46))
+* **blocks:** keep the img width/height aspect ratio when no ratio is chosen ([a5dc27f](https://github.com/d-zero-dev/BurgerEditor/commit/a5dc27fa584992155ffb33494f6b59e6e6073140))
+* **client:** keep the date strings the editor gets and drop the json original ([7d61c59](https://github.com/d-zero-dev/BurgerEditor/commit/7d61c5934240a4d4133b4d6a060b2398cf02356a))
+* **client:** use the local date and the written date in date fields ([9803af4](https://github.com/d-zero-dev/BurgerEditor/commit/9803af4b4226a34aa83de7e627fabe4a81373c4b))
+* **cli:** pass itemOptions to the saves of the agent tools ([e9896ef](https://github.com/d-zero-dev/BurgerEditor/commit/e9896ef8ed56d5b0f24672d27a71bf4f5eccb8b8))
+* **core:** merge the template values before render normalizes an item ([c16915f](https://github.com/d-zero-dev/BurgerEditor/commit/c16915f27196918f0ab163f0067c43a17561549c))
+* **core:** read and write front matter yaml as written ([63d972f](https://github.com/d-zero-dev/BurgerEditor/commit/63d972f85a541b5e71f1649edbb1238e1b303c49))
+* **core:** refuse JavaScript front matter instead of running it ([29a6a2f](https://github.com/d-zero-dev/BurgerEditor/commit/29a6a2f4adc281654e35fd153bee026832cb5717))
+* **custom-element:** keep Tab and Shift+Tab from rewriting lists in the WYSIWYG ([b2d9d42](https://github.com/d-zero-dev/BurgerEditor/commit/b2d9d42271698c62d0b1b9e4b9a72626ee403b06))
+* **deps:** update dependency @hono/node-server to ^2.1.13 ([03f8544](https://github.com/d-zero-dev/BurgerEditor/commit/03f854408a1f0ade426830837861cc55fe4eac32))
+* **deps:** update dependency @tabler/icons to ^3.55.0 ([289a7ad](https://github.com/d-zero-dev/BurgerEditor/commit/289a7ad2ce5c4e0cd13715d53c0c9385d34866b6))
+* **deps:** update dependency @tabler/icons to ^3.56.0 ([395267d](https://github.com/d-zero-dev/BurgerEditor/commit/395267ddb9e7c0447f773c5f9c6d85e1bf291369))
+* **deps:** update dependency @tabler/icons to ^3.57.0 ([61cfb53](https://github.com/d-zero-dev/BurgerEditor/commit/61cfb53c9c825cecd31afee7cfb8b7bcd971bbb0))
+* **deps:** update dependency @tabler/icons to ^3.58.0 ([743cfb2](https://github.com/d-zero-dev/BurgerEditor/commit/743cfb23559dfe41ce728b6134cd1906d1a0e9d2))
+* **deps:** update dependency @tabler/icons to ^3.59.0 ([648a7af](https://github.com/d-zero-dev/BurgerEditor/commit/648a7afdb9dc90fcd4951b7cb96324a50a43ab4b))
+* **deps:** update dependency hono to ^5.0.2 ([b8911fa](https://github.com/d-zero-dev/BurgerEditor/commit/b8911fadeb0b3e9926f3b2e4de1fa58aef60f82c))
+* **deps:** update dependency hono to v5 ([8cccdf7](https://github.com/d-zero-dev/BurgerEditor/commit/8cccdf767348aba1a753188ec42cab3785940e48))
+* **deps:** update dependency js-yaml to ^5.6.0 ([141edf1](https://github.com/d-zero-dev/BurgerEditor/commit/141edf1df7f7ff0f63d71373c6ad088e613b839c))
+* **deps:** update dependency marked to ^18.4.2 ([c62ab53](https://github.com/d-zero-dev/BurgerEditor/commit/c62ab539fbf7d99519e011c12a40aa75b55f258b))
+* **deps:** update dependency prettier to ^3.10.2 ([200b477](https://github.com/d-zero-dev/BurgerEditor/commit/200b4770c8aa5deecaa130a78d4c00b66d57d9e6))
+* **deps:** update dependency prettier to ^3.10.3 ([aed2611](https://github.com/d-zero-dev/BurgerEditor/commit/aed2611f1238147fcc72e6dd14afc3a7d89d2e04))
+* **deps:** update dependency react-error-boundary to ^6.1.7 ([9776290](https://github.com/d-zero-dev/BurgerEditor/commit/97762906574aa0553588bc647f2c79b185436ac3))
+* **deps:** update dependency ws to ^8.23.2 ([a94f8a1](https://github.com/d-zero-dev/BurgerEditor/commit/a94f8a1aa09e91c0ebfc5d506bdfbcbf5b6e0ce3))
+* **deps:** update hono-zod ([2bc0238](https://github.com/d-zero-dev/BurgerEditor/commit/2bc02382a92675550eae8d27b7cc0adb467637a1))
+* **deps:** update tiptap monorepo to ^3.35.2 ([b05adb4](https://github.com/d-zero-dev/BurgerEditor/commit/b05adb46c417a0cb29521dbac6aca812ff97e361))
+* **file-io:** keep the front matter as written in the file on save ([b3f5ec6](https://github.com/d-zero-dev/BurgerEditor/commit/b3f5ec6761dc27e0ce4c4e59133bc642303f0f68))
+* **file-io:** skip pages with JavaScript front matter in the resolver ([272f7a2](https://github.com/d-zero-dev/BurgerEditor/commit/272f7a298f6ab5c97945ee43dfa23cb94c0f1bf0))
+* **github:** set up Node without a local action in the release workflows ([12bbe16](https://github.com/d-zero-dev/BurgerEditor/commit/12bbe1601268fb42dd0a83aabf4cf35f02cc171a))
+* **local:** answer 422 with the reason for JavaScript front matter ([ebc6433](https://github.com/d-zero-dev/BurgerEditor/commit/ebc6433a50d05374c4b46aa1a80c4fbcb57096a2))
+* **local:** save the front matter as written in the file ([3703b9b](https://github.com/d-zero-dev/BurgerEditor/commit/3703b9bc04cf160086c11f2c4ad510730f4979c3))
+* **repo:** include the Playwright version in the local Docker image tag ([1755f0b](https://github.com/d-zero-dev/BurgerEditor/commit/1755f0b64d32923b7e9bcfa79087712061166989))
+* **repo:** use the monorepo's age gate in the packed install check ([7467ad9](https://github.com/d-zero-dev/BurgerEditor/commit/7467ad9d26b8fabde644adf5b1d8b018beb9c49c))
+* update dependency @tabler/icons-react to v3.55.0 ([be67cf2](https://github.com/d-zero-dev/BurgerEditor/commit/be67cf2d8b000cb8b78bd89dfdea72fd4c9329a4))
+* update dependency @tabler/icons-react to v3.56.0 ([b24cfe3](https://github.com/d-zero-dev/BurgerEditor/commit/b24cfe3380d0bd2271ef2ae62dddf397774a0421))
+* update dependency @tabler/icons-react to v3.57.0 ([ae3c6ae](https://github.com/d-zero-dev/BurgerEditor/commit/ae3c6ae864614ab93e68e55714fbc279f3ead8be))
+* update dependency @tabler/icons-react to v3.58.0 ([60c77a5](https://github.com/d-zero-dev/BurgerEditor/commit/60c77a5ba314ab0d1faff292778b685dcbccc9ec))
+* update dependency @tabler/icons-react to v3.59.0 ([4eff78c](https://github.com/d-zero-dev/BurgerEditor/commit/4eff78cceeaf639ddbab061a974d9246f0ab40bb))
+
+### Features
+
+* **blocks:** resolve the carousel pattern list ([a2d2c36](https://github.com/d-zero-dev/BurgerEditor/commit/a2d2c3666ff6d059de728318e6f1415d4caaa1cb))
+* **blocks:** save the carousel settings as the CarouselProps of its pattern ([232ce77](https://github.com/d-zero-dev/BurgerEditor/commit/232ce77be92da4c3a647e1d279c9f9c8b063fb23))
+* **build:** add Vite and esbuild plugins that build the public-page runtime ([d07d1c0](https://github.com/d-zero-dev/BurgerEditor/commit/d07d1c0293212ec28c3ef5a60ec81f70905fc7d7))
+* **core:** add the carousel pattern config types ([5d8fc7c](https://github.com/d-zero-dev/BurgerEditor/commit/5d8fc7cc2dfc07cac268baa83b84cec3fcf15062))
+* **file-io:** read a changed config again and name a config that fails ([bc6a7cb](https://github.com/d-zero-dev/BurgerEditor/commit/bc6a7cb0a7f7ba359c5fd7e271b88d2427f44cb0))
+* **file-io:** validate the carousel patterns in resolveConfig ([22185ca](https://github.com/d-zero-dev/BurgerEditor/commit/22185cab1dae9970621063c10e690eff3afe1682))
+* **frozen-patty:** read a field as written with the string type ([db7bb2b](https://github.com/d-zero-dev/BurgerEditor/commit/db7bb2b067b1d4a41d2de74a5281e880d958f072))
+* **local:** send the resolved carousel patterns in /config.json ([fb1e246](https://github.com/d-zero-dev/BurgerEditor/commit/fb1e2466a2f8f02d08200a7c6427854f963e3192))
+* **runtime:** run each carousel with its saved pattern behind one runtime handle ([62b9af2](https://github.com/d-zero-dev/BurgerEditor/commit/62b9af2b1db6859e98d2a099cf87fca4a86b81a8))
+
+
 # [4.0.0-alpha.81](https://github.com/d-zero-dev/BurgerEditor/compare/v4.0.0-alpha.80...v4.0.0-alpha.81) (2026-12-08)
 
 ### Bug Fixes

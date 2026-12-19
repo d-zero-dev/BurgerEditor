@@ -312,13 +312,7 @@ export const pageUpdateTool = defineAgentTool({
 		if (args.dryRun) {
 			return { path: args.path, dryRun: true, diff: { before, after: html } };
 		}
-		await saveContent(
-			filePath,
-			html,
-			ctx.config.editableArea,
-			result.frontMatter,
-			result.originalFrontMatter,
-		);
+		await saveContent(filePath, html, ctx.config.editableArea, result.frontMatter);
 		const readToken = await issueReadToken(args.path, filePath);
 		return {
 			path: args.path,

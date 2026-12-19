@@ -1,8 +1,12 @@
 name: Setup Yarn workspace
 description: >-
   Set up Node.js, enable Corepack/Yarn v4, and install dependencies with
-  caching. Shared by every job in test.yml so a future Node/action-version
-  bump only needs to happen in one place. The caller must run
+  caching. Shared by the jobs of checks.yml, nightly.yml and test.yml so a
+  future Node/action-version bump only needs to happen in one place. The
+  workflows that run release-automation (publish.yml, release-pr.yml,
+  verify-release-pr.yml) do not use it: it switches the working tree to the
+  branch of a line, and a line without this action (v3) leaves the post step
+  of a local action with no action.yml to read. The caller must run
   actions/checkout itself first — a local composite action is resolved
   relative to the already-checked-out workspace, so it cannot contain the
   checkout step that makes it resolvable in the first place.
@@ -13,7 +17,7 @@ runs:
     - name: Setup Node.js
       uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
       with:
-        node-version: 26.14.0
+        node-version: 26.15.0
 
     # Node 25 and later do not ship Corepack, and neither does the Node of
     # actions/setup-node, so a container whose own Node has none (the
@@ -22,7 +26,7 @@ runs:
     - name: Install Corepack, enable it and setup Yarn v4
       shell: bash
       run: |
-        npm install -g corepack@0.36.0
+        npm install -g corepack@0.37.0
         corepack enable
         corepack prepare $(node -p "require('./package.json').packageManager") --activate
         yarn --version

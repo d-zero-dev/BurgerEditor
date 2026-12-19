@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [4.0.0-alpha.82](https://github.com/d-zero-dev/BurgerEditor/compare/v4.0.0-alpha.81...v4.0.0-alpha.82) (2026-12-19)
+
+### Features
+
+* **runtime:** run each carousel with its saved pattern behind one runtime handle ([62b9af2](https://github.com/d-zero-dev/BurgerEditor/commit/62b9af2b1db6859e98d2a099cf87fca4a86b81a8))
+
+
 # [4.0.0-alpha.81](https://github.com/d-zero-dev/BurgerEditor/compare/v4.0.0-alpha.80...v4.0.0-alpha.81) (2026-12-08)
 
 **Note:** Version bump only for package @burger-editor/runtime

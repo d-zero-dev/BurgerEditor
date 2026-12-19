@@ -277,6 +277,15 @@ describe('loadResolverState', () => {
 		expect(invalid).toEqual([]);
 	});
 
+	test('reads a date-like frontmatter path as the string written', async () => {
+		await writeFile('1.html', '---\npath: 2026-01-15\n---\n<h1>News</h1>\n');
+
+		const { state, invalid } = await loadResolverState(tmpDir, 'path');
+
+		expect(toDiskPath(state, '2026-01-15')).toBe('1.html');
+		expect(invalid).toEqual([]);
+	});
+
 	test('honors a custom pathKey', async () => {
 		await writeFile('1.html', '---\nslug: about.html\n---\n<h1>About</h1>\n');
 		const { state } = await loadResolverState(tmpDir, 'slug');
@@ -315,6 +324,28 @@ describe('loadResolverState', () => {
 		await expect(loadResolverState(tmpDir, 'path', { strict: true })).rejects.toThrow(
 			/1\.html/,
 		);
+	});
+
+	test('lenient: collects JavaScript Front Matter (---js) into invalid without running it; strict throws', async () => {
+		const probe = globalThis as { bgeResolverProbe?: boolean };
+		await writeFile(
+			'1.html',
+			'---js\n{ path: (globalThis.bgeResolverProbe = true, "js.html") }\n---\n<h1>JS</h1>\n',
+		);
+		await writeFile('2.html', '---\npath: ok.html\n---\n<h1>OK</h1>\n');
+
+		const lenient = await loadResolverState(tmpDir, 'path');
+		expect(toDiskPath(lenient.state, 'ok.html')).toBe('2.html');
+		expect(lenient.invalid).toHaveLength(1);
+		expect(lenient.invalid[0]).toMatchObject({
+			file: '1.html',
+			reason: 'javascript-front-matter',
+		});
+
+		await expect(loadResolverState(tmpDir, 'path', { strict: true })).rejects.toThrow(
+			/1\.html/,
+		);
+		expect(probe.bgeResolverProbe).toBeUndefined();
 	});
 
 	test('lenient: collects type-mismatch (number) into invalid; strict throws', async () => {

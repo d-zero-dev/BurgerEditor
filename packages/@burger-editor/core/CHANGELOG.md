@@ -3,6 +3,20 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [4.0.0-alpha.82](https://github.com/d-zero-dev/BurgerEditor/compare/v4.0.0-alpha.81...v4.0.0-alpha.82) (2026-12-19)
+
+### Bug Fixes
+
+* **core:** merge the template values before render normalizes an item ([c16915f](https://github.com/d-zero-dev/BurgerEditor/commit/c16915f27196918f0ab163f0067c43a17561549c))
+* **core:** read and write front matter yaml as written ([63d972f](https://github.com/d-zero-dev/BurgerEditor/commit/63d972f85a541b5e71f1649edbb1238e1b303c49))
+* **core:** refuse JavaScript front matter instead of running it ([29a6a2f](https://github.com/d-zero-dev/BurgerEditor/commit/29a6a2f4adc281654e35fd153bee026832cb5717))
+* **deps:** update dependency js-yaml to ^5.6.0 ([141edf1](https://github.com/d-zero-dev/BurgerEditor/commit/141edf1df7f7ff0f63d71373c6ad088e613b839c))
+
+### Features
+
+* **core:** add the carousel pattern config types ([5d8fc7c](https://github.com/d-zero-dev/BurgerEditor/commit/5d8fc7cc2dfc07cac268baa83b84cec3fcf15062))
+
+
 # [4.0.0-alpha.81](https://github.com/d-zero-dev/BurgerEditor/compare/v4.0.0-alpha.80...v4.0.0-alpha.81) (2026-12-08)
 
 **Note:** Version bump only for package @burger-editor/core

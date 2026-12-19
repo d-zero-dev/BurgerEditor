@@ -3,6 +3,21 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [4.0.0-alpha.82](https://github.com/d-zero-dev/BurgerEditor/compare/v4.0.0-alpha.81...v4.0.0-alpha.82) (2026-12-19)
+
+### Bug Fixes
+
+* **deps:** update dependency prettier to ^3.10.2 ([200b477](https://github.com/d-zero-dev/BurgerEditor/commit/200b4770c8aa5deecaa130a78d4c00b66d57d9e6))
+* **deps:** update dependency prettier to ^3.10.3 ([aed2611](https://github.com/d-zero-dev/BurgerEditor/commit/aed2611f1238147fcc72e6dd14afc3a7d89d2e04))
+* **file-io:** keep the front matter as written in the file on save ([b3f5ec6](https://github.com/d-zero-dev/BurgerEditor/commit/b3f5ec6761dc27e0ce4c4e59133bc642303f0f68))
+* **file-io:** skip pages with JavaScript front matter in the resolver ([272f7a2](https://github.com/d-zero-dev/BurgerEditor/commit/272f7a298f6ab5c97945ee43dfa23cb94c0f1bf0))
+
+### Features
+
+* **file-io:** read a changed config again and name a config that fails ([bc6a7cb](https://github.com/d-zero-dev/BurgerEditor/commit/bc6a7cb0a7f7ba359c5fd7e271b88d2427f44cb0))
+* **file-io:** validate the carousel patterns in resolveConfig ([22185ca](https://github.com/d-zero-dev/BurgerEditor/commit/22185cab1dae9970621063c10e690eff3afe1682))
+
+
 # [4.0.0-alpha.81](https://github.com/d-zero-dev/BurgerEditor/compare/v4.0.0-alpha.80...v4.0.0-alpha.81) (2026-12-08)
 
 **Note:** Version bump only for package @burger-editor/file-io

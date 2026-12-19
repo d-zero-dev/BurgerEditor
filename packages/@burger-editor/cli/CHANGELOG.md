@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [4.0.0-alpha.82](https://github.com/d-zero-dev/BurgerEditor/compare/v4.0.0-alpha.81...v4.0.0-alpha.82) (2026-12-19)
+
+### Bug Fixes
+
+* **cli:** pass itemOptions to the saves of the agent tools ([e9896ef](https://github.com/d-zero-dev/BurgerEditor/commit/e9896ef8ed56d5b0f24672d27a71bf4f5eccb8b8))
+
+
 # [4.0.0-alpha.81](https://github.com/d-zero-dev/BurgerEditor/compare/v4.0.0-alpha.80...v4.0.0-alpha.81) (2026-12-08)
 
 **Note:** Version bump only for package @burger-editor/cli

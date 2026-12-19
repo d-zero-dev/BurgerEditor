@@ -14,10 +14,10 @@ yarn add @burger-editor/blocks
 
 2 つのエントリがある。
 
-| エントリ                       | 内容                                                                             | 実行環境                   | React |
-| ------------------------------ | -------------------------------------------------------------------------------- | -------------------------- | ----- |
-| `@burger-editor/blocks`        | `items`（`Editor`なしの定義）/ `defaultCatalog` / `legacyCatalog` / `generalCSS` | Node.js / ブラウザ         | 不要  |
-| `@burger-editor/blocks/editor` | `items`（`Editor`付き）                                                          | ブラウザ（エディタ UI 用） | 必要  |
+| エントリ                       | 内容                                                                                                                                                                       | 実行環境                   | React |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- | ----- |
+| `@burger-editor/blocks`        | `items`（`Editor`なしの定義）/ `defaultCatalog` / `legacyCatalog` / `generalCSS` / `resolveCarouselPatterns` / `BUILT_IN_CAROUSEL_PATTERNS` / `CarouselPatternConfigError` | Node.js / ブラウザ         | 不要  |
+| `@burger-editor/blocks/editor` | `items`（`Editor`付き）                                                                                                                                                    | ブラウザ（エディタ UI 用） | 必要  |
 
 ### Node.js・設定ファイル（`burgereditor.config.js`など）
 
@@ -26,6 +26,18 @@ import { items, defaultCatalog } from '@burger-editor/blocks';
 
 const wysiwygItem = items.wysiwyg;
 const catalog = defaultCatalog;
+```
+
+`resolveCarouselPatterns()`は、設定の`itemOptions.carousel.patterns`を、エディタが使う形（`name`・`label`・`useProps`）に解決する。省略すると組み込みのパターン、書くと完全に置き換わり先頭が既定になる。空配列などの使えない設定は`CarouselPatternConfigError`を投げる。DOM にも Node にも依存しない。
+
+```ts
+import { resolveCarouselPatterns } from '@burger-editor/blocks';
+
+const { patterns, defaultPattern } = resolveCarouselPatterns([
+	{ name: 'cards', label: 'カード', module: './cards.js', useProps: ['slidesPerView'] },
+	'native',
+]);
+// defaultPattern === 'cards'
 ```
 
 ### ブラウザのエディタ UI
@@ -68,7 +80,7 @@ import { items } from '@burger-editor/blocks/editor';
 | `wysiwyg`       | リッチテキストエディタ                                                                                                                        |
 | `youtube`       | YouTube 動画埋め込み                                                                                                                          |
 
-`carousel`の全体設定（自動再生・ループ・矢印・ドット・切り替え効果）は、ラッパーの`data-bge-*`属性として保存する。表示枚数だけは、CSS が計算に使えるよう、ラッパーの`style`の`--per-view`として保存する（サイトの CSS は`--bge-carousel-max-per-view`で画面幅ごとの上限を与えられ、CSS が計算した`--bge-carousel-per-view`に runtime も従う。詳細は[`@burger-editor/css`の`docs/carousel.md`](../css/docs/carousel.md)）。同梱の CSS だけで、スライドが横に並び、1 枚ずつスナップしてスクロールする。`::scroll-button()`/`::scroll-marker`に対応したブラウザでは、矢印とドットも CSS だけで表示する。自動再生・ループ・フェードと、未対応ブラウザの矢印・ドットは[`@burger-editor/runtime`](../runtime/README.md)が補う。
+`carousel`の全体設定（パターン・自動再生・ループ・移動枚数・アクセシブルネーム。`@burger-editor/core`の`CarouselProps`と同じ名前）は、ラッパーの`data-bge-*`属性として保存する。パターン名は保存のたびに必ず記録し（空なら設定の先頭のパターン）、エディタは選んだパターンの`useProps`にある項目だけを表示する。保存のたびに、登録済みのパターンの`useProps`に無い項目はテンプレートの値に戻る（未登録のパターンでは戻さない）。未登録のパターンで保存されたカルーセルを開くと、エディタはその名前を「（未登録）」付きの一時的な選択肢として出して警告し、設定の項目は出さない。別のパターンを選ぶと、その選択肢は消える。表示枚数だけは、CSS が計算に使えるよう、ラッパーの`style`の`--per-view`として保存する（サイトの CSS は`--bge-carousel-max-per-view`で画面幅ごとの上限を与えられ、CSS が`--bge-carousel-per-view`に計算する。詳細は[`@burger-editor/css`の`docs/carousel.md`](../css/docs/carousel.md)）。同梱の CSS だけで、スライドが横に並び、1 枚ずつスナップしてスクロールする。パターンが`native`のカルーセルでは、`::scroll-button()`/`::scroll-marker`に対応したブラウザで、矢印とドットも CSS だけで表示する。公開ページでの動作は、カルーセルのパターンが決め、[`@burger-editor/runtime`](../runtime/README.md)が初期化する。
 
 `image`と`carousel`は、リンクやボタンの名前と、スライド（ドット）の名前を作者の入力から付けるため、次の入力を拒み、理由を表示する。編集画面の「決定」と、エージェント経由の書き込み（`item_update`・`block_insert`・`block_replace`・`page_create`・`page_update`。`invalid`）が、同じ理由文を使う。
 

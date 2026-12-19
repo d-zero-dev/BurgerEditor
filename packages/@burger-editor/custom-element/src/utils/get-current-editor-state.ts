@@ -4,7 +4,7 @@ import type { EditorState } from '../bge-wysiwyg-element/types.js';
 /**
  * TipTapエディタの状態に基づいて全ツールバーボタンの現在状態を生成
  * @param wysiwygElement - TipTapエディタを含むwysiwyg要素
- * @returns 全23ボタン(24state keys)のdisabled/active状態を含むEditorStateオブジェクト
+ * @returns 全25ボタン(26state keys)のdisabled/active状態を含むEditorStateオブジェクト
  * @throws {ReferenceError} TipTapエディタが初期化されていない場合
  */
 export function getCurrentEditorState(wysiwygElement: BgeWysiwygElement): EditorState {
@@ -57,6 +57,16 @@ export function getCurrentEditorState(wysiwygElement: BgeWysiwygElement): Editor
 		orderedList: {
 			disabled: !editor.can().chain().focus().toggleOrderedList().run(),
 			active: editor.isActive('orderedList'),
+		},
+		// 字下げ・字上げは押すたびに作用する操作で、押下状態を持たない。`active` は型を
+		// 揃えるための値で、ツールバーは `aria-pressed` を付けない
+		listIndent: {
+			disabled: !wysiwygElement.canIndentListItem(),
+			active: false,
+		},
+		listOutdent: {
+			disabled: !wysiwygElement.canOutdentListItem(),
+			active: false,
 		},
 		blockquote: {
 			disabled: !editor.can().chain().focus().toggleBlockquote().run(),

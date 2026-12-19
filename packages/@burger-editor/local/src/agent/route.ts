@@ -1,7 +1,7 @@
-import type { AgentEvent, AgentEventType } from './event-log.js';
-import type { AgentHub } from './hub.js';
 import type { ResolverStateStore } from '../resolver-state-store.js';
 import type { LocalServerConfig } from '../types.js';
+import type { AgentEvent, AgentEventType } from './event-log.js';
+import type { AgentHub } from './hub.js';
 import type { AgentTool, CliContext } from '@burger-editor/cli';
 import type { BlockOp } from '@burger-editor/cli/block-op';
 import type { ResolverState } from '@burger-editor/file-io';
@@ -778,7 +778,6 @@ async function runViaBrowserOrDisk(
 				primary.normalizedHtml,
 				ctx.config.editableArea,
 				loaded.frontMatter,
-				loaded.originalFrontMatter,
 			);
 			const normalizedHash = await computeContentHash(filePath);
 			const bumped = hub.revisions.bump(normalizedPage, normalizedHash);
@@ -870,13 +869,7 @@ async function runViaBrowserOrDisk(
 			throw error;
 		}
 
-		await saveContent(
-			filePath,
-			lastHtml,
-			ctx.config.editableArea,
-			loaded.frontMatter,
-			loaded.originalFrontMatter,
-		);
+		await saveContent(filePath, lastHtml, ctx.config.editableArea, loaded.frontMatter);
 		const newHash = await computeContentHash(filePath);
 		const bumped = hub.revisions.bump(normalizedPage, newHash);
 		hub.tabHub.setSyncedHash(primary.id, newHash);

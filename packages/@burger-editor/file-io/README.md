@@ -12,13 +12,14 @@ yarn add @burger-editor/file-io
 
 ## Related Packages
 
-| パッケージ                                    | 関係                                                | 使い分け                                       |
-| --------------------------------------------- | --------------------------------------------------- | ---------------------------------------------- |
-| [`@burger-editor/core`](../core/)             | ブロック仕様の定義元（依存）                        | file-io 単独不可                               |
-| [`@burger-editor/blocks`](../blocks/)         | 標準カタログ（依存）                                | file-io 単独不可                               |
-| [`@burger-editor/local`](../local/)           | ブラウザ UI 付き CMS サーバー。file-io を利用       | 通常の編集はこちら経由（file-io は内包される） |
-| [`@burger-editor/cli`](../cli/)               | AI エージェント／スクリプト向け CLI。file-io を利用 | スクリプト経由のバッチ編集はこちら経由         |
-| [`@burger-editor/mcp-server`](../mcp-server/) | MCP プロトコル経由の操作。file-io を利用            | AI エージェント統合はこちら経由                |
+| パッケージ                                    | 関係                                                      | 使い分け                                       |
+| --------------------------------------------- | --------------------------------------------------------- | ---------------------------------------------- |
+| [`@burger-editor/core`](../core/)             | ブロック仕様の定義元（依存）                              | file-io 単独不可                               |
+| [`@burger-editor/blocks`](../blocks/)         | 標準カタログ（依存）                                      | file-io 単独不可                               |
+| [`@burger-editor/local`](../local/)           | ブラウザ UI 付き CMS サーバー。file-io を利用             | 通常の編集はこちら経由（file-io は内包される） |
+| [`@burger-editor/cli`](../cli/)               | AI エージェント／スクリプト向け CLI。file-io を利用       | スクリプト経由のバッチ編集はこちら経由         |
+| [`@burger-editor/mcp-server`](../mcp-server/) | MCP プロトコル経由の操作。file-io を利用                  | AI エージェント統合はこちら経由                |
+| [`@burger-editor/build`](../build/)           | 公開ページの runtime を設定から組み立てる。file-io を利用 | Vite・esbuild のビルドはこちら経由             |
 
 ## 提供する機能
 
@@ -44,6 +45,10 @@ const { config, configPath } = await resolveConfig();
 // configPath: 解決された burgereditor.config.{js,mjs,ts,cjs} の絶対パス、なければ null
 ```
 
+JavaScript と TypeScript（`.js`・`.mjs`・`.cjs`・`.ts`・`.mts`・`.cts`）の設定ファイルは、変更されていれば同じプロセスの中でも読み直す（`clearConfigCache()`の後の`resolveConfig()`）。設定ファイルから import した別のファイルは読み直さない。
+
+見つかった設定ファイルが使えないとき（指定したファイルが無い、読み込みで例外が起きた、設定の値が受け付けられない）は、`ConfigFileError`を投げる。`configPath`がそのファイルの絶対パスで、メッセージと`cause`は元のエラーのもの。
+
 ### ページの読み書き
 
 ```ts
@@ -54,14 +59,9 @@ const result = await loadContent(filePath, '.content', '<div class="content"></d
 if (result instanceof NoEditableAreaError) {
 	// editableArea セレクタが一致しなかった
 } else {
-	// result: { editableContent, frontMatter, originalFrontMatter, hasFrontMatter }
-	await saveContent(
-		filePath,
-		'<p>updated</p>',
-		'.content',
-		result.frontMatter,
-		result.originalFrontMatter,
-	);
+	// result: { editableContent, frontMatter, hasFrontMatter }
+	// Front Matter の値は、ディスク上のファイルに書かれていた綴りのまま書き戻す
+	await saveContent(filePath, '<p>updated</p>', '.content', result.frontMatter);
 }
 ```
 
@@ -80,7 +80,7 @@ const diskFile = toDiskPath(state, 'foo/bar/about.html'); // → '42.html' or nu
 
 #### lenient（既定）/ strict モード
 
-v4.0.0-alpha.68 以降、`loadResolverState`は **lenient（寛容）モード** をデフォルトとします。Front Matter の`pathKey`が無い/文字列でない/空/正規化後に空、のいずれかに該当するファイルは`state`に登録せず、`invalid`配列に降格して残りを処理します。
+v4.0.0-alpha.68 以降、`loadResolverState`は **lenient（寛容）モード** をデフォルトとします。Front Matter の`pathKey`が無い/文字列でない/空/正規化後に空、または Front Matter が JavaScript（`---js`）、のいずれかに該当するファイルは`state`に登録せず、`invalid`配列に降格して残りを処理します。
 
 ```ts
 // Lenient (既定): CLI / MCP agent セッション向け
@@ -95,11 +95,12 @@ const { state } = await loadResolverState(documentRoot, 'path', { strict: true }
 // 不備があれば throw — invalid は常に空
 ```
 
-| reason         | 意味                                               |
-| -------------- | -------------------------------------------------- |
-| `missing-key`  | Front Matter に`pathKey`がない                     |
-| `invalid-type` | `pathKey`の値が文字列でない（数値など）            |
-| `empty-path`   | 空文字列、または`/`のみで normalize すると空になる |
+| reason                    | 意味                                                                    |
+| ------------------------- | ----------------------------------------------------------------------- |
+| `missing-key`             | Front Matter に`pathKey`がない                                          |
+| `invalid-type`            | `pathKey`の値が文字列でない（数値など）                                 |
+| `empty-path`              | 空文字列、または`/`のみで normalize すると空になる                      |
+| `javascript-front-matter` | Front Matter が JavaScript（`---js`/`---javascript`）。実行せずに除ける |
 
 **I/O エラー（EACCES, EBUSY, EIO 等）は strict / lenient どちらでも常に伝搬** します。Front Matter 不備（dirt）だけが lenient で`invalid`に降格され、ファイルシステムの障害は silent mask されません。
 
@@ -152,7 +153,7 @@ fs を触る全パッケージの共通フロントエンド。**同じ config /
 - 設定スキーマ（`BurgerEditorConfig`）の追加 → `src/types.ts`を更新し、`local/src/types.ts`の`LocalKeys`も明示追加
 - 新 fs 操作の追加 → 必ず`edit-content.spec.ts`か新規 spec でカバー
 - DOMParser/jsdom の差し替え検討時は dom-shim のテストを起点に互換性確認
-- `loadResolverState`のエラー分類（`missing-key`/`invalid-type`/`empty-path`）を追加・変更する場合、`ResolverInvalidEntry.reason`の union 型と test を両方更新
+- `loadResolverState`のエラー分類（`missing-key`/`invalid-type`/`empty-path`/`javascript-front-matter`）を追加・変更する場合、`ResolverInvalidEntry.reason`の union 型と test を両方更新
 
 ## License
 

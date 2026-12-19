@@ -71,6 +71,16 @@ export default defineConfig({
 				},
 			},
 			{
+				// Vite と esbuild を実際に動かす。esbuild は jsdom の環境では動かない
+				// （TextEncoder の Uint8Array が別の realm になる）ので Node で回し、
+				// ビルドしたページは各テストが自分の JSDOM で実行する
+				test: {
+					name: 'build',
+					include: ['packages/@burger-editor/build/**/*.spec.ts'],
+					environment: 'node',
+				},
+			},
+			{
 				test: {
 					name: 'default',
 					include: [
@@ -151,7 +161,10 @@ export default defineConfig({
 					setupFiles: ['./packages/@burger-editor/client/src/__tests__/setup.ts'],
 					browser: {
 						enabled: true,
-						provider: playwright(),
+						// このプロジェクトのテストはすべて UTC-10 で動く。UTC では、ローカルの日付と
+						// UTC の日付がずれる経路をテストで検出できない。夏時間の無い負のオフセット
+						// なら、UTC 午前 0 時の日付がローカルで前日になる退行も検出できる
+						provider: playwright({ contextOptions: { timezoneId: 'Pacific/Honolulu' } }),
 						instances: [{ browser: 'chromium' }],
 						headless: true,
 						viewport: { width: 1280, height: 720 },

@@ -55,6 +55,8 @@ export function getValues(
 		let value: PrimitiveDatum;
 
 		const { fieldName, propName } = field;
+		// `type: 'string'` のフィールドは、書かれたとおりの文字列で読む
+		const typed = convertType && field.type !== 'string';
 
 		if (propName) {
 			switch (propName) {
@@ -93,13 +95,13 @@ export function getValues(
 						// 数値の 3 に）。属性の変換と違い、同じオリジンの URL を pathname に縮めない
 						// （値を書き換えて情報を落とすため）。通常のプロパティ（`color` など）の値は
 						// CSS の値なので変換しない
-						if (css.startsWith('--') && convertType) {
+						if (css.startsWith('--') && typed) {
 							value = parse(value.trim());
 						}
 						break;
 					}
 
-					value = getAttribute(el, propName, attr, convertType);
+					value = getAttribute(el, propName, attr, typed);
 				}
 			}
 		} else {
@@ -109,7 +111,7 @@ export function getValues(
 				el instanceof HTMLTextAreaElement
 			) {
 				const val = el.value;
-				value = convertType ? convert(val) : val;
+				value = typed ? convert(val) : val;
 			} else {
 				value = normalizeIndent(el.innerHTML);
 			}

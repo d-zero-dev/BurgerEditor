@@ -1,22 +1,32 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
 import { FrontMatterEditorView, FrontMatterStore } from '@burger-editor/client/ui';
-import { useState } from 'react';
-import { expect, within } from 'storybook/test';
+import { useEffect, useState } from 'react';
+import { expect, fireEvent, fn, within } from 'storybook/test';
 
 /**
  * `FrontMatterEditorView` reads its fields from a `FrontMatterStore`
  * instead of an `initialData`/`onDataChange` prop pair; this story-only
  * wrapper keeps the `{initialData}` args shape the stories below use.
+ *
+ * It passes the data to save (`getData()`) to `onDataChange` on every
+ * change, so the Actions panel shows the result of an edit.
  * @param root0
  * @param root0.initialData
+ * @param root0.onDataChange
  */
 function FrontMatterEditorStory({
 	initialData,
+	onDataChange,
 }: {
 	readonly initialData: Record<string, unknown>;
+	readonly onDataChange?: (data: Record<string, unknown>) => void;
 }) {
 	const [store] = useState(() => new FrontMatterStore(initialData));
+	useEffect(
+		() => store.subscribe(() => onDataChange?.(store.getData())),
+		[store, onDataChange],
+	);
 	return <FrontMatterEditorView store={store} />;
 }
 
@@ -26,6 +36,7 @@ const meta = {
 	// localのページ本文（app.tsx）に直接配置され、独自CSS
 	// （local/style/app.cssの.fm-editor*）で完結するためラップしない
 	parameters: { wrapper: 'none' },
+	args: { onDataChange: fn() },
 } satisfies Meta<typeof FrontMatterEditorStory>;
 
 export default meta;
@@ -73,5 +84,44 @@ export const MixedFieldTypes: Story = {
 			publishedAt: '2026-08-01',
 			tags: ['news', 'release'],
 		},
+	},
+};
+
+/**
+ * 日付と日時の値。日付・日時の文字列は先頭に書かれた日付を、`Date` は UTC の日付部分を
+ * 表示するので、どのタイムゾーンで開いても、どれも 2026-08-01 と表示される。
+ * local は YAML の日付と日時を、ファイルに書かれた文字列のまま渡す。
+ * 日付を選び直すと、日時の時刻とタイムゾーンは残り、Actions パネルの
+ * `onDataChange` に出る
+ */
+export const DateValues: Story = {
+	args: {
+		initialData: {
+			date: '2026-08-01',
+			localDateTime: '2026-08-01T23:30:00',
+			offsetDateTime: '2026-08-01T03:00:00+09:00',
+			dateObject: new Date('2026-08-01T00:00:00Z'),
+		},
+	},
+	play: async ({ args, canvasElement }) => {
+		const canvas = within(canvasElement);
+		await expect(canvas.getByLabelText('date')).toHaveValue('2026-08-01');
+		await expect(canvas.getByLabelText('localDateTime')).toHaveValue('2026-08-01');
+		await expect(canvas.getByLabelText('offsetDateTime')).toHaveValue('2026-08-01');
+		await expect(canvas.getByLabelText('dateObject')).toHaveValue('2026-08-01');
+
+		await fireEvent.change(canvas.getByLabelText('offsetDateTime'), {
+			target: { value: '2026-12-31' },
+		});
+		await expect(args.onDataChange).toHaveBeenLastCalledWith(
+			expect.objectContaining({ offsetDateTime: '2026-12-31T03:00:00+09:00' }),
+		);
+
+		await fireEvent.change(canvas.getByLabelText('date'), {
+			target: { value: '2026-12-31' },
+		});
+		await expect(args.onDataChange).toHaveBeenLastCalledWith(
+			expect.objectContaining({ date: '2026-12-31' }),
+		);
 	},
 };

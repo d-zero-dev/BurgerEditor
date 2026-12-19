@@ -103,10 +103,38 @@ npx bge --config ./burgereditor.child.config.js   # 設定ファイルを指定�
 | `enableImportBlock` | `boolean`                                                          | `true`                                                 | インポートブロック有効化                     |
 | `healthCheck`       | `{ enabled, interval, retryCount }`                                | `{ enabled: true, interval: 10000, retryCount: 3 }`    | クライアント側の自動 health 監視（後述）     |
 | `virtualTree`       | `{ enabled, pathKey }`                                             | `{ enabled: false, pathKey: 'path' }`                  | Virtual File Tree（後述）                    |
+| `itemOptions`       | `{ carousel?: { patterns? } }`                                     | `undefined`（組み込みのパターンだけ）                  | カルーセルのパターン（後述）                 |
 | `experimental`      | `{ itemOptions?: { button?, wysiwyg? } }`                          | `undefined`                                            | 実験的機能（後述）                           |
 | `agent`             | `{ enabled }`                                                      | `{ enabled: true }`                                    | Agent Hub（後述）の有効 / 無効               |
 
-> `config`はクライアント側にもそのまま埋め込まれるため、シリアライズ可能な値のみ受け付ける。
+> `config`はクライアント側にもそのまま埋め込まれるため、シリアライズ可能な値のみ受け付ける。例外は`itemOptions.carousel.patterns`の`module`で、関数でもよく、ブラウザには送られない（`name`・`label`・`useProps`だけが届く）。
+
+### カルーセルのパターン（`itemOptions.carousel.patterns`）
+
+エディタで選べるカルーセルのパターンを、順に並べる。先頭が既定。省略すると組み込みのパターンが並び、書くと完全に置き換わる（組み込みとはマージしない）。
+
+```js
+export default {
+	itemOptions: {
+		carousel: {
+			patterns: [
+				'native',
+				{
+					name: 'cards',
+					label: 'カード',
+					module: './cards.js',
+					useProps: ['slidesPerView'],
+				},
+			],
+		},
+	},
+};
+```
+
+- 文字列は組み込みのパターン名。`label`と既定の`useProps`は組み込みのものになる
+- オブジェクトの`useProps`は、エディタに表示し、保存するプロパティ（`autoplay`/`loop`/`slidesPerView`/`slidesPerMove`/`accessibleName`）。ほかのプロパティは、エディタ・ブラウザ中継・エージェントのどの保存でも、テンプレートの既定値に戻る（設定に無いパターン名で保存されたカルーセルでは戻さない）。省略すると`[]`（組み込みの名前でも継承しない）なので、全体設定はすべて既定値で保存される
+- 空配列、実装の無い組み込み名、未知の`useProps`、名前の重複は、起動時にエラーになる
+- 公開ページでは、[`@burger-editor/build`](../build/README.md)の Vite・esbuild のプラグインが、この設定から`module`を import してランタイムを初期化する。`./`・`../`で始まる`module`は設定ファイルのディレクトリから解決する。関数の`module`はプラグインでは使えない（ビルドのエラーになる）ので、公開ページで自分で`initBurgerEditorRuntime()`に渡す
 
 ### TypeScript 型補完
 
@@ -269,10 +297,12 @@ HTML の Front Matter（YAML）を編集領域の上に展開される UI から
 | 文字列              | テキスト入力        | `title: 'Hello World'`   |
 | 数値                | 数値入力            | `order: 1`               |
 | 真偽値              | チェックボックス    | `published: true`        |
-| 日付                | 日付ピッカー        | `date: '2026-01-06'`     |
+| 日付・日時          | 日付ピッカー        | `date: 2026-01-06`       |
 | 配列 / オブジェクト | JSON テキストエリア | `tags: ['blog', 'news']` |
 
 `+ 追加`ボタンでキー名と型を選んで新規フィールド追加可能。
+
+YAML は 1.2 として読む。日付と日時は、ファイルに書かれた文字列のまま読み書きする（`2026-01-15T03:00:00+09:00`は時刻とオフセットを保ち、日付だけを選び直せる）。保存では、編集していない値はファイルに書かれていたとおり（引用符の有無、`012`や`yes`の綴り）に書き戻す。引用符の種類（`'`か`"`）は、保存の整形で、プロジェクトの Prettier の設定に揃う。ただし、コメントは消え、`[a, b]`の形の配列は 1 行 1 要素の形になり、アンカーとエイリアスは展開される。
 
 ## ブロックのコピー & ペースト
 

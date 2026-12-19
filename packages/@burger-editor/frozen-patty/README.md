@@ -65,13 +65,16 @@ frozenPatty(html)
 
 ### 構文一覧
 
-| 形式                        | 抽出 / 適用先                                                   | 例                                                   |
-| --------------------------- | --------------------------------------------------------------- | ---------------------------------------------------- |
-| `data-field="name"`         | テキスト/`textContent`（フォーム要素は`value`）                 | `<div data-field="title">T</div>`                    |
-| `data-field="name:attr"`    | 指定属性`attr`の値を`name`キーに対応付け                        | `<a data-field="link:href" href="/">…</a>`           |
-| `data-field=":attr"`        | ショートハンド: 属性名そのものをフィールド名に使う              | `<a data-field=":href" href="/">…</a>`               |
-| `data-field-foo="bar"`      | `data-field`属性自体を省略した形。`data-field=":foo"`で参照可能 | `<div data-field=":foo" data-field-foo="bar"></div>` |
-| `data-field="f1:a1, f2:a2"` | カンマ区切りで同一要素に複数フィールドをバインド                | `<a data-field="link:href, tip:title">…</a>`         |
+| 形式                            | 抽出 / 適用先                                                   | 例                                                               |
+| ------------------------------- | --------------------------------------------------------------- | ---------------------------------------------------------------- |
+| `data-field="name"`             | テキスト/`textContent`（フォーム要素は`value`）                 | `<div data-field="title">T</div>`                                |
+| `data-field="name:attr"`        | 指定属性`attr`の値を`name`キーに対応付け                        | `<a data-field="link:href" href="/">…</a>`                       |
+| `data-field=":attr"`            | ショートハンド: 属性名そのものをフィールド名に使う              | `<a data-field=":href" href="/">…</a>`                           |
+| `data-field-foo="bar"`          | `data-field`属性自体を省略した形。`data-field=":foo"`で参照可能 | `<div data-field=":foo" data-field-foo="bar"></div>`             |
+| `data-field="f1:a1, f2:a2"`     | カンマ区切りで同一要素に複数フィールドをバインド                | `<a data-field="link:href, tip:title">…</a>`                     |
+| `data-field="name:attr:string"` | `typeConvert`でも変換せず、書かれたとおりの文字列で読む         | `<div data-field=":label:string" data-field-label="1.50"></div>` |
+
+自由入力の文字列（名前など）を属性に保存するときは`:string`を付ける。付けないと、`typeConvert`が`"1.50"`を`1.5`に、`"null"`を`null`に、同じオリジンの URL をパスに変える。型の指定は`string`だけで、ほかの値はエラーになる。
 
 `data-field=":foo"`のショートハンドは、要素に IDL 属性として`foo`が存在しない場合に限り、`data-field-foo`属性を参照する動作にフォールバックする。
 

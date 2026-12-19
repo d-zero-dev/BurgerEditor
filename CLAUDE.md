@@ -32,10 +32,11 @@ BurgerEditor v4 は、CMS に埋め込む HTML ブロックエディタ。Lerna 
 - **ラインの定義は`.github/release-lines.json`**。ブランチ名を書くファイル（`.github/renovate.json`・ワークフロー・`.husky/pre-commit`・`SECURITY.md`）との食い違いは`release-automation lines-check`（`test.yml`の`lines-check`）が落とす。この表は目で合わせる。ラインを入れ替える手順は`major-rotation`スキル
 - **`main`は v4 のリリース元**: 自動で作られる Release PR（`dev`から`main`）のマージだけを受け付け、マージを起点に`publish.yml`が公開して`main`を`dev`に反映する（`npm-publish`スキル）。通常の作業は`main`に積まない。`main`への直接の push では公開されない
 - **`dev`は merge queue 経由でマージする**: 必須チェックは`ci-ok`と`lines-check`（`test.yml`。`ci-ok`は`checks`（`checks.yml`の`test`と`test-no-compiler`）と`commit-check`の集約。ジョブを足したら`ci-ok`の`needs`にも足す）。PR を作ったら CI を待ち、マージはキューが行う（Renovate は auto-merge でキューに入る）。`test.yml`は`dev`への push では走らず（キューが、マージ結果に対して`merge_group`で走らせる）、admin のバイパスで`dev`へ直接 push した場合は CI が走らない。公開前（Release PR）と毎晩（Nightly）の検査は`full-ci.yml`で、中身は同じ`checks.yml`
-- **リポジトリ外の設定に依存している**（コードを見ても分からないので、復旧するときや公開パッケージを足すときに確かめる）: (a)`dev`・`main`・`v3`とタグの ruleset（`dev`は merge queue で、マージ方式はマージコミット、必須チェックは`ci-ok`と`lines-check`）と、Environment（`release-pr`・`release`）、GitHub App（Release・Publish）、(b) GitHub の private vulnerability reporting（`SECURITY.md`の報告先）、(c) npmjs.com の各パッケージの Trusted Publisher（`publish.yml`からの公開を許す設定。`npm trust github <package> --file publish.yml --repository d-zero-dev/BurgerEditor --allow-publish`。公開パッケージを足したら設定する。ただし、registry に一度も公開されていないパッケージには設定できないので、新しいパッケージの最初の公開だけは手で行い、その後に設定する。手順は`d-zero-dev/repos-manager`の`npm-oidc-trusted-publishing-setup.md`）
+- **リポジトリ外の設定に依存している**（コードを見ても分からないので、復旧するときや公開パッケージを足すときに確かめる）: (a)`dev`・`main`・`v3`とタグの ruleset（`dev`は merge queue で、マージ方式はマージコミット、必須チェックは`ci-ok`と`lines-check`）と、Environment（`release-pr`・`release`）、GitHub App（Release・Publish）、(b) GitHub の private vulnerability reporting（`SECURITY.md`の報告先）、(c) npmjs.com の各パッケージの Trusted Publisher（`publish.yml`からの公開を許す設定。`npm trust github <package> --file publish.yml --repository d-zero-dev/BurgerEditor --environment release --allow-publish`。`--environment`は`publish.yml`の公開のジョブの Environment で、付けないとほかの Environment からの公開も許す。公開パッケージを足したら設定する。ただし、registry に一度も公開されていないパッケージには設定できないので、新しいパッケージの最初の公開だけは手で行い、その後に設定する。手順は`d-zero-dev/repos-manager`の`npm-oidc-trusted-publishing-setup.md`）
 - **公開の後に CI から`npm dist-tag`は実行しない**: 実行するには、パッケージごとに npmjs.com の Trusted Publisher で「Allow npm dist-tag」を設定する画面操作が要る（npm 11 と 12 の`npm trust`にはそのフラグがない）。その設定をしない代わりに、dist-tag は`lerna publish --dist-tag`が公開時に付ける。付ける dist-tag は、`.github/release-lines.json`の系列ごとの`distTag`で決める（v4 の`dev`は`latest`、v3 は`v3-legacy`。v4 の正式版の後は外す）。したがって、v4 の alpha も公開のたびに`latest`を動かす。READMEs と skills のコマンドは、バージョンを付けない。`alpha`の dist-tag は、`distTag`を入れる前の最後の版（`4.0.0-alpha.79`）を指したまま動かない。dist-tag の扱いは`npm-publish`スキルの「このリポジトリに固有のこと」
 - **`v3`への変更**は、`v3`から切ったトピックブランチで作り、base を`v3`にして PR を作る。`v3`は v3 系の別のコードベースで、`dev`からのマージはしない。`v3`のリリースは、`v3`向けの Release PR（`v3`のワークフローが公開する。正式版だけを公開）で行うので、`npm-publish`スキルの「v3 のリリース」に従う
 - **`.husky/pre-commit`は`release-automation guard`で、直接コミットを禁じるブランチを止める**（`.github/release-lines.json`から判定する）
+- **lint の出力を変える依存の更新は、自動マージされずに CI で止まる**: `@d-zero/*`の設定・eslint・stylelint・prettier・textlint や、lock file maintenance が整形を変えると、`checks.yml`の差分検査が落ちる。Renovate は直せないので、人が`yarn build`の後に`yarn lint`を実行し、書き換わったファイルをその PR に足す
 - Renovate のブランチ名は、対象ブランチごとに`renovate/dev-*`/`renovate/v3-*`になる
 - 利用者に届く変更が 3 日たつと、`release-pr.yml`が系列ごとに Release PR を作る（手動起動なら待たずに作れる）。Nightly（`nightly.yml`）が毎日、各系列の Full CI を起動し、脆弱性を監査する。失敗は`release-blocker`の Issue になり、その系列の Release PR を止める
 
@@ -60,11 +61,12 @@ yarn commit                   # Commitizen（cz）でコミット
 
 - **yarn のみ使用**: npm/pnpm/bun/deno によるコマンド実行は禁止
 - **build / lint は全体実行。lint は build の後**: 時間がかかっても`yarn build`/`yarn lint`のリポジトリ全体実行を使う。`yarn lint`は必ず`yarn build`の後に実行する（CI も Build → Lint の順）。ESLint の型を使うルールはビルド成果物（`dist/`）から型情報を得るため、ビルド前に実行すると誤判定し、`--fix`が型の断言（`as`・`!`）や理由付きの`eslint-disable`を無関係なファイルから消してしまう。`tsc`/`eslint`/`prettier`/`stylelint`の単発実行・ファイルスコープ実行（`npx eslint <file>`等）は禁止
+- **`yarn lint`の書き換えはコミットに含める**: `yarn lint`は`--fix`/`--write`で直すので、CI は Lint の後に作業ツリーの差分を検査する（`checks.yml`）。`yarn build`の後に`yarn lint`を実行して書き換わったファイルは、自分の変更と無関係でもコミットに含める（自分の変更とは別のコミットに分ける）。リリースのコミットが書き換える`CHANGELOG.md`（`lerna version`の書式）と`.github/renovate.json`（`release-automation`が最初の正式版で`JSON.stringify`で書く）は、整形しても戻るので prettier は`.prettierignore`で対象外にしている（`CHANGELOG.md`は textlint も`.textlintignore`で対象外）
 - **`lint:renovate`は`RENOVATE_X_IGNORE_RE2=true`付きで実行する**（`package.json`のとおり）: `.yarnrc.yml`の`enableScripts: false`で`renovate`の RE2（ネイティブの正規表現エンジン）がビルドされず、付けないと毎回警告のスタックトレースが出る。RE2 なしの標準の正規表現で検証するので、RE2 にしかない制約は検出できない。ネイティブのビルドを許すか、`renovate`を使わなくなったら外す
 - **test はプロジェクト単位**: ローカルでは変更に関連する Vitest プロジェクトだけを`yarn test --project <name>`で実行する（プロジェクト名は`vitest.config.ts`の`name`）。全体実行は CI に任せる。詳細は「テスト」節
 - **パッケージディレクトリに cd しない**: 常にリポジトリルートから実行する。個別パッケージを対象にする場合は`yarn workspace <package-name> <command>`を使う
 - **コマンドの連続実行禁止**: `&&`、`;`、改行によるコマンド連結をしない。1回の Bash 呼び出しで1コマンドのみ実行する。連結されたコマンドは settings.json の permissions でパターンマッチできず、毎回ユーザーの手動承認が必要になる
-- **main / dev / v3 ブランチでの作業・コミット禁止**: 作業開始前に`git branch --show-current`で現ブランチを確認し、`main`/`dev`/`v3`にいる場合は`git switch -c <topic>`でトピックブランチを作ってから作業する。例外は`lerna version`が書くリリースのコミットだけ（`npm-publish`スキル）
+- **main / dev / v3 ブランチでの作業・コミット禁止**: 作業開始前に`git branch --show-current`で現ブランチを確認し、`main`/`dev`/`v3`にいる場合は`git switch -c <topic>`でトピックブランチを作ってから作業する
 - **git worktree からのビルドは`NX_WORKSPACE_ROOT_PATH`必須**: リポジトリ内部にネストした worktree（`.claude/worktrees/*`等）から素の`yarn build`を実行すると、Nx がワークスペースルートをメインチェックアウトに誤解決し、**成功表示のまま成果物がメイン側に書かれる**（worktree の`dist/`は生成されない）。`NX_WORKSPACE_ROOT_PATH=<worktree絶対パス> yarn build`でルートを明示すること
 
 ## テスト
@@ -84,8 +86,8 @@ yarn commit                   # Commitizen（cz）でコミット
 - バージョンは固定で追加する（`yarn add foo@1.2.3`）。`^`/`~`を付けない（`.yarnrc.yml`の`defaultSemverRangePrefix: ''`で既定化されている）
   - **例外は公開パッケージの外部の`dependencies`と`peerDependencies`**: `^`の範囲で書く（`yarn add foo@^1.2.3`）。利用者のインストールが、リリースした版より古い版に重複排除されたり、`react`の版が 1 つ違うだけで peer の条件に合わなくなったりしないため。`.github/renovate.json`の`rangeStrategy: bump`のルールが、`dependencies`の更新のたびに下限を上げる（コミットは`fix(deps)`）。`peerDependencies`は`widen`で、Renovate は下限を上げない。ワークスペース内のパッケージ同士（lerna の`--exact`）、`devDependencies`、private の`storybook`は固定のまま。`scripts/published-ranges.spec.mjs`（`yarn test --project scripts`）がこの書き方の食い違いを落とす
   - 利用者側のサプライチェーン保護（公開からの待ち時間）は利用者の設定でしか効かない。README と`SECURITY.md`で設定を推奨している
-  - **`playwright`の版を変えるときは、`test.yml`と`Dockerfile.vr`のイメージタグ（`mcr.microsoft.com/playwright:v<版>-noble`）も同じ版にする**。ブラウザのビルドが版ごとに違い、ずれると`Executable doesn't exist`で落ちる。Renovate は npm の版に連動して 1 つの PR で直し、食い違いは`yarn test --project scripts`が検出する。イメージは digest で固定しない（digest はタグより優先されるので、タグだけ上がると古いブラウザが残る）
-- **GitHub Actions（`uses:`）は、commit の digest で固定し、コメントは完全な版（`# v7.0.1`）にする**。浮動のタグ（`# v7`）だと、Renovate が更新の古さ（`minimumReleaseAge`の 3 日）を測る基準の版がなく、`renovate/stability-days`が永遠に pending になって、更新が自動マージされない。`renovate.json`の`helpers:pinGitHubActionDigestsToSemver`が完全な版を書き、digest で固定していない`uses:`と、コメントが完全な版でない書き方は、`yarn test --project scripts`が検出する。コメントの版が digest のものかは検査しないので、digest を手で変えたら、コメントも合わせる。`v3`の Renovate は digest の更新を出さないので、`v3`は手で更新する
+  - **`playwright`の版を変えるときは、`checks.yml`（2 か所）と`Dockerfile.vr`のイメージタグ（`mcr.microsoft.com/playwright:v<版>-noble`）も同じ版にする**。ブラウザのビルドが版ごとに違い、ずれると`Executable doesn't exist`で落ちる。Renovate は npm の版に連動して 1 つの PR で直す（`renovate.json`の custom manager）。食い違いを検出する検査はないので、手で版を変えたときはすべてを合わせる。イメージは digest で固定しない（digest はタグより優先されるので、タグだけ上がると古いブラウザが残る）
+- **GitHub Actions（`uses:`）は、commit の digest で固定し、コメントは完全な版（`# v7.0.1`）にする**。浮動のタグ（`# v7`）だと、Renovate が更新の古さ（`minimumReleaseAge`の 3 日）を測る基準の版がなく、`renovate/stability-days`が永遠に pending になって、更新が自動マージされない。`renovate.json`の`helpers:pinGitHubActionDigestsToSemver`が、固定していない`uses:`の固定と完全な版のコメントを、Renovate の PR（`pin`。auto-merge の対象）で書く。この書き方を CI で落とす検査はなく、守り損ねても Renovate が事後に直す。コメントの版が digest のものかも検査しないので、digest を手で変えたら、コメントも合わせる。`v3`の Renovate は digest の更新を出さないので、`v3`は手で更新する
 - **モノレポ内のパッケージ間に依存を足したら、ARCHITECTURE.md の依存グラフも同じ変更で直す**（`yarn verify:architecture-graph`が CI で食い違いを落とす）。足してよい向きかは ARCHITECTURE.md の「依存の向き」で判断する
 - **追加したら`.github/renovate.json`の`packageRules`を確認する**。そのパッケージが既存の`groupName`グループに入るべきか、新しいグループを作るべきかを判断する
   - `config:recommended`は`group:monorepos`を含むため、**同一 monorepo から公開されるパッケージ群（`@vitest/*`、`@tiptap/*`、`playwright`系など）は設定なしで自動的に束ねられる**。手で書く必要はない
@@ -94,7 +96,7 @@ yarn commit                   # Commitizen（cz）でコミット
     - peer dependency で結ばれた別ベンダーのパッケージ（`hono` + `zod` + `@hono/zod-validator`）
     - `resolutions`で固定しているパッケージとその利用側
     - 自前の`@d-zero/*`パッケージ群
-  - 判断基準は「**片方だけバージョンが上がった状態でビルドと型チェックが通るか**」。通らないなら同じ`groupName`にまとめる
+  - グループ化の基準は「**片方だけバージョンが上がった状態でビルドと型チェックが通るか**」。通らないなら同じ`groupName`にまとめる
 - グループ化を怠ると、Renovate が個別に PR を作り、片方だけマージされた中間状態で CI が赤になる。結果として**両方の PR がマージできなくなる**
 - グルーピングの現状は`git branch -r --list 'origin/renovate/*'`で確認できる。`*-monorepo`サフィックスのブランチは`group:monorepos`による自動グループ。対象ブランチが`dev`と`v3`の 2 つなので、ブランチ名は`renovate/dev-*`/`renovate/v3-*`になる
 
@@ -143,21 +145,22 @@ yarn commit                   # Commitizen（cz）でコミット
 
 ## スキル
 
-| スキル           | パス                                                                | 用途                                                                                                                                                      |
-| ---------------- | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Grill me         | `.claude/skills/grill-me/SKILL.md`                                  | 計画・設計の前提を掘り下げて合意形成する                                                                                                                  |
-| Impl             | `.claude/skills/impl/SKILL.md`                                      | 合意済み計画の実装・検証・持ち越しの Issue 化・PR 作成・マージ後の台帳確認                                                                                |
-| Git              | `.claude/skills/git/SKILL.md`                                       | コミット規約・コミット前コンテンツチェック・破壊的変更の扱い                                                                                              |
-| PR               | `.claude/skills/pr/SKILL.md`                                        | PR 作成フロー（base 追従・本文の節構成・push はユーザー実行・CI 監視）                                                                                    |
-| Merged           | `.claude/skills/merged/SKILL.md`                                    | マージ後の手順（外部作者への完了コメント・issue への報告）                                                                                                |
-| Create issue     | `.claude/skills/create-issue/SKILL.md`                              | 原因まで調べて Issue を起票する（持ち越しの引き継ぎ先）                                                                                                   |
-| npm publish      | `.claude/skills/npm-publish/SKILL.md`                               | リリース（dev→main マージ・バージョニング・publish 監視・検証）                                                                                           |
-| Major rotation   | `.claude/skills/major-rotation/SKILL.md`                            | リリースラインの入れ替え（v4 正式版・v3 の終了・次のメジャー）の手順                                                                                      |
-| Refactor         | `.claude/skills/refactor/SKILL.md`                                  | テストファーストのリファクタリング手順                                                                                                                    |
-| Product Manager  | `.claude/skills/product-manager/SKILL.md`                           | リポジトリ分析、ドキュメント整合チェック、PR レビュー                                                                                                     |
-| QA Engineer      | `.claude/skills/qa-engineer/SKILL.md`                               | コードレビュー、テスト品質チェック                                                                                                                        |
-| TipTap extension | `.claude/skills/tiptap-extension/SKILL.md`                          | `custom-element`の Wysiwyg に TipTap 拡張・ツールバーボタンを組み込む手順                                                                                 |
-| Hono             | `.claude/skills/hono/SKILL.md`（`.agents/skills/hono`への symlink） | Hono 公式 Agent Skill。ルーティング・middleware・JSX・testing・WebSocket 等の inline API リファレンス。更新はユーザーが手動で行う（`npx skills add ...`） |
+| スキル           | パス                                                                | 用途                                                                                                                                                                         |
+| ---------------- | ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Grill me         | `.claude/skills/grill-me/SKILL.md`                                  | 計画・設計の前提を掘り下げて合意形成する                                                                                                                                     |
+| Plan review      | `.claude/skills/plan-review/SKILL.md`                               | plan モードの計画（impl のフェーズ A）を別コンテキストのサブエージェントがレビューし、判定が「書き直す」なら計画の全体を書き直して再レビューする（`/plan-review`でだけ起動） |
+| Impl             | `.claude/skills/impl/SKILL.md`                                      | 合意済み計画の実装・検証・持ち越しの Issue 化・PR 作成・マージ後の台帳確認                                                                                                   |
+| Git              | `.claude/skills/git/SKILL.md`                                       | コミット規約・コミット前コンテンツチェック・破壊的変更の扱い                                                                                                                 |
+| PR               | `.claude/skills/pr/SKILL.md`                                        | PR 作成フロー（base 追従・本文の節構成・push はユーザー実行・CI 監視）                                                                                                       |
+| Merged           | `.claude/skills/merged/SKILL.md`                                    | マージ後の手順（外部作者への完了コメント・issue への報告）                                                                                                                   |
+| Create issue     | `.claude/skills/create-issue/SKILL.md`                              | 原因まで調べて Issue を起票する（持ち越しの引き継ぎ先）                                                                                                                      |
+| npm publish      | `.claude/skills/npm-publish/SKILL.md`                               | リリース（dev→main マージ・バージョニング・publish 監視・検証）                                                                                                              |
+| Major rotation   | `.claude/skills/major-rotation/SKILL.md`                            | リリースラインの入れ替え（v4 正式版・v3 の終了・次のメジャー）の手順                                                                                                         |
+| Refactor         | `.claude/skills/refactor/SKILL.md`                                  | テストファーストのリファクタリング手順                                                                                                                                       |
+| Product Manager  | `.claude/skills/product-manager/SKILL.md`                           | リポジトリ分析、ドキュメント整合チェック、PR レビュー                                                                                                                        |
+| QA Engineer      | `.claude/skills/qa-engineer/SKILL.md`                               | コードレビュー、テスト品質チェック                                                                                                                                           |
+| TipTap extension | `.claude/skills/tiptap-extension/SKILL.md`                          | `custom-element`の Wysiwyg に TipTap 拡張・ツールバーボタンを組み込む手順                                                                                                    |
+| Hono             | `.claude/skills/hono/SKILL.md`（`.agents/skills/hono`への symlink） | Hono 公式 Agent Skill。ルーティング・middleware・JSX・testing・WebSocket 等の inline API リファレンス。更新はユーザーが手動で行う（`npx skills add ...`）                    |
 
 > リポジトリルートの`skills/`（`editing-burger-editor-pages/` / `building-burger-editor-projects/`）は**利用者に配布する** BurgerEditor 操作スキルであり、`.claude/skills/`の開発用スキルとは別物。混同しないこと。
 

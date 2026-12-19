@@ -19,7 +19,7 @@
 	"osvVulnerabilityAlerts": true,
 	"vulnerabilityAlerts": {
 		"enabled": true,
-		"minimumReleaseAge": null,
+		"minimumReleaseAge": "3 days",
 		"labels": ["security"]
 	},
 	"labels": ["Dependencies", "Renovate"],
@@ -44,7 +44,7 @@
 			"versioningTemplate": "npm"
 		},
 		{
-			"description": "Node 25 and later do not ship Corepack, so the setup-yarn action and Dockerfile.vr install it from npm at a pinned version. Reading that version as an update of the npm package lets Renovate raise the pin like any other dependency",
+			"description": "Node 25 and later do not ship Corepack, so the setup-yarn action, the workflows that set up Node themselves (publish.yml, release-pr.yml, verify-release-pr.yml) and Dockerfile.vr install it from npm at a pinned version. Reading that version as an update of the npm package lets Renovate raise the pin like any other dependency",
 			"customType": "regex",
 			"managerFilePatterns": [
 				"/^\\.github/actions/setup-yarn/action\\.yml$/",
@@ -203,13 +203,6 @@
 		{
 			"description": "Rule 57: the release automation changes how this repository publishes; a person reviews every update",
 			"matchPackageNames": ["@d-zero/release-automation"],
-			"automerge": false,
-			"addLabels": ["manual-review"]
-		},
-		{
-			"description": "Rule 57: no test runs the `open` call that opens the browser (local/src/commands/server.ts); a person reviews a major update until a test does (#1233)",
-			"matchPackageNames": ["open"],
-			"matchUpdateTypes": ["major"],
 			"automerge": false,
 			"addLabels": ["manual-review"]
 		},

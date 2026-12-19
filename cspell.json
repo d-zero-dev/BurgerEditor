@@ -25,6 +25,9 @@
 		// Shell keywords
 		"elif",
 
+		// YAML 1.1 type names (!!omap)
+		"omap",
+
 		// English vocabulary missing from the base dictionary
 		"unrepresentable",
 		"uncompiled",

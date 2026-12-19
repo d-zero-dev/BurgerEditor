@@ -3,7 +3,8 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 
 import { items } from '@burger-editor/blocks';
 import { render } from '@burger-editor/core';
-import { initCarousel } from '@burger-editor/runtime';
+import { initBurgerEditorRuntime } from '@burger-editor/runtime';
+import native from '@burger-editor/runtime/carousel/native';
 import { useEffect, useRef, useState } from 'react';
 
 import placeholderImage from '../assets/placeholder-image.svg?url';
@@ -11,18 +12,11 @@ import placeholderImage from '../assets/placeholder-image.svg?url';
 import '@burger-editor/css';
 
 interface CarouselArgs {
-	readonly autoplay: boolean;
-	readonly loop: boolean;
-	readonly perView: number;
-	readonly arrows: boolean;
-	readonly dots: boolean;
-	readonly effect: 'slide' | 'fade';
-	readonly slides: number;
 	/**
-	 * `@burger-editor/runtime` を動かすか。`false` は CSS だけで表示した状態
+	 * 表示枚数。組み込みの `native` が編集させるのはこの項目だけ（ほかの全体設定は保存時に既定値になる）
 	 */
-	readonly runtime: boolean;
-	readonly interval: number;
+	readonly slidesPerView: number;
+	readonly slides: number;
 	/**
 	 * 画像を包む要素（image アイテムの「リンク」「ポップアップ」と同じ）
 	 */
@@ -81,7 +75,7 @@ const CONFIG: Config = {
 
 /**
  * 保存済みの carousel を、公開ページと同じく `@burger-editor/css` と
- * `@burger-editor/runtime` だけで表示する。`render()` はアイテムの `toItemData` を
+ * `@burger-editor/runtime`（組み込みの `native` パターン）だけで表示する。`render()` はアイテムの `toItemData` を
  * 通らないので、先に保存と同じ `toItemData` で保存形（足りない値の補完、全配列の
  * 長さの揃え、`slideLabel` の導出）にしてから渡す。
  *
@@ -105,12 +99,8 @@ function PublishedCarousel(args: CarouselArgs) {
 		const slides = Array.from({ length: args.slides }, (_, i) => i);
 		const seed = items.carousel;
 		const state = {
-			autoplay: args.autoplay,
-			loop: args.loop,
-			perView: args.perView,
-			arrows: args.arrows,
-			dots: args.dots,
-			effect: args.effect,
+			pattern: 'native',
+			slidesPerView: args.slidesPerView,
 			// 画像の値は、スライドごとに画像ごとの配列（image アイテムと同じ並び）
 			path: slides.map(() => [placeholderImage]),
 			alt: slides.map((i) => [args.alt ? `スライド ${i + 1}` : '']),
@@ -141,12 +131,12 @@ function PublishedCarousel(args: CarouselArgs) {
 						}
 						setError(null);
 						container.replaceChildren(block);
-						if (args.runtime) {
-							destroy = initCarousel({
-								root: container,
-								interval: args.interval,
-							}).destroy;
-						}
+						destroy = initBurgerEditorRuntime({
+							root: container,
+							carousel: {
+								patterns: [{ name: 'native', label: 'ブラウザ標準', module: native }],
+							},
+						}).destroy;
 					}),
 				(error_: unknown) => {
 					if (disposed) {
@@ -161,20 +151,7 @@ function PublishedCarousel(args: CarouselArgs) {
 			destroy();
 			container.replaceChildren();
 		};
-	}, [
-		args.autoplay,
-		args.loop,
-		args.perView,
-		args.arrows,
-		args.dots,
-		args.effect,
-		args.slides,
-		args.runtime,
-		args.interval,
-		args.node,
-		args.caption,
-		args.alt,
-	]);
+	}, [args.slidesPerView, args.slides, args.node, args.caption, args.alt]);
 
 	return (
 		<>
@@ -192,15 +169,8 @@ const meta = {
 		wrapper: 'none',
 	},
 	args: {
-		autoplay: false,
-		loop: false,
-		perView: 1,
-		arrows: true,
-		dots: true,
-		effect: 'slide',
+		slidesPerView: 1,
 		slides: 5,
-		runtime: true,
-		interval: 3000,
 		node: 'div',
 		caption: true,
 		alt: true,
@@ -211,12 +181,8 @@ const meta = {
 			control: 'inline-radio',
 			options: ['div', 'a', 'button'],
 		},
-		effect: {
-			control: 'inline-radio',
-			options: ['slide', 'fade'],
-		},
-		perView: {
-			control: { type: 'number', min: 1 },
+		slidesPerView: {
+			control: { type: 'number', min: 1, step: 0.1 },
 		},
 		slides: {
 			control: { type: 'number', min: 1 },
@@ -230,51 +196,19 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 
-export const CssOnly: Story = {
-	args: {
-		runtime: false,
-	},
-};
-
-export const Loop: Story = {
-	args: {
-		loop: true,
-	},
-};
-
-export const Autoplay: Story = {
-	args: {
-		autoplay: true,
-	},
-};
-
-export const Fade: Story = {
-	args: {
-		effect: 'fade',
-	},
-};
-
 export const ThreePerView: Story = {
 	args: {
-		perView: 3,
+		slidesPerView: 3,
 		slides: 7,
 	},
 };
 
 /**
- * プロジェクトの CSS で `--bge-carousel-*` の変数を書いたとき。CSS だけの矢印・ドット
- * （`CssOnly`）と、runtime が生成する矢印・ドット（`Loop`）に、同じ見た目が適用される
+ * プロジェクトの CSS で `--bge-carousel-*` の変数を書いたとき。`::scroll-button()` /
+ * `::scroll-marker` に対応したブラウザで、矢印とドットに適用される
  */
 export const Themed: Story = {
 	args: {
-		loop: true,
-		styles: THEMED_STYLES,
-	},
-};
-
-export const ThemedCssOnly: Story = {
-	args: {
-		runtime: false,
 		styles: THEMED_STYLES,
 	},
 };
@@ -284,7 +218,7 @@ export const ThemedCssOnly: Story = {
  */
 export const MaxPerViewOnNarrowScreen: Story = {
 	args: {
-		perView: 3,
+		slidesPerView: 3,
 		slides: 7,
 		styles: MAX_PER_VIEW_STYLES,
 	},

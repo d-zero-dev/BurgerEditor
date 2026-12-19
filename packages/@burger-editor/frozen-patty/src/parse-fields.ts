@@ -33,16 +33,30 @@ function parseField(field: string): FieldDefinition {
 		fieldName,
 		propName,
 		// eslint-disable-next-line prefer-const
+		type,
+		// eslint-disable-next-line prefer-const
 		...rest
-	] = field.split(':') as [string | null, string | null, ...string[]];
+	] = field.split(':') as [string | null, string | null, string | undefined, ...string[]];
 	if (rest.length > 0) {
 		throw new Error('Invalid field format.');
 	}
 	propName = propName?.trim() || '';
 	fieldName = fieldName?.trim() || propName || field;
 
+	if (type === undefined) {
+		return {
+			fieldName: camelCase(fieldName),
+			propName,
+		};
+	}
+	// 型の指定は、属性の値を文字列のまま読む `string` だけ。読み方の分からない
+	// 指定は、黙って変換せずに誤りとして知らせる
+	if (type.trim() !== 'string' || !propName) {
+		throw new Error(`Invalid field type "${type}".`);
+	}
 	return {
 		fieldName: camelCase(fieldName),
 		propName,
+		type: 'string',
 	};
 }

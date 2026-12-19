@@ -36,7 +36,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
-import { parseFrontMatter } from '@burger-editor/core';
+import { JavaScriptFrontMatterError, parseFrontMatter } from '@burger-editor/core';
 
 /**
  * Bidirectional map between disk filenames and logical paths.
@@ -289,7 +289,8 @@ export function deleteEntry(state: ResolverState, id: string): ResolverState {
  */
 export interface ResolverInvalidEntry {
 	readonly file: string;
-	readonly reason: 'missing-key' | 'invalid-type' | 'empty-path';
+	readonly reason:
+		'missing-key' | 'invalid-type' | 'empty-path' | 'javascript-front-matter';
 	readonly message: string;
 }
 
@@ -334,7 +335,7 @@ export interface LoadResolverStateOptions {
  * @param pathKey Front Matter key to read as the logical path (e.g. `'path'`, `'slug'`)
  * @param options lenient / strict toggle
  * @throws {PathConflictError} if any logical path is claimed by more than one file (always; this is structural ambiguity, not dirt)
- * @throws {Error} if `strict: true` and a file is missing the `pathKey` or its value is not a non-empty string
+ * @throws {Error} if `strict: true` and a file is missing the `pathKey`, its value is not a non-empty string, or its Front Matter is JavaScript (`---js`)
  * @throws {Error} if `documentRoot` does not exist (propagates `fs.readdir` ENOENT)
  */
 export async function loadResolverState(
@@ -361,7 +362,16 @@ export async function loadResolverState(
 		// Matter problems are demoted to `invalid` in lenient mode.
 		const fileContent = await fs.readFile(filePath, 'utf8');
 
-		const parsed = parseFrontMatter(fileContent);
+		let parsed: ReturnType<typeof parseFrontMatter>;
+		try {
+			parsed = parseFrontMatter(fileContent);
+		} catch (error) {
+			if (!(error instanceof JavaScriptFrontMatterError)) throw error;
+			const msg = `Front matter is JavaScript (---js), which is not supported, in ${entry.name}`;
+			if (strict) throw new Error(msg, { cause: error });
+			invalid.push({ file: entry.name, reason: 'javascript-front-matter', message: msg });
+			continue;
+		}
 		const raw = parsed.data[pathKey];
 
 		if (raw === undefined) {

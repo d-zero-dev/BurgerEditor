@@ -4,6 +4,7 @@ export {
 	parseFrontMatter,
 	stringifyWithFrontMatter,
 	isFrontMatterChanged,
+	JavaScriptFrontMatterError,
 } from './front-matter.js';
 export {
 	isFullHtmlDocument,

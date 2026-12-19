@@ -574,6 +574,21 @@ describe('front matter handlers', () => {
 		expect(got.frontMatter).toEqual({ title: 'Test Page', description: 'desc' });
 	});
 
+	test('frontMatterSet keeps the quotes and dates written in the file', async () => {
+		const file = path.join(docRoot, 'about.html');
+		const original = await fs.readFile(file, 'utf8');
+		await fs.writeFile(
+			file,
+			original.replace("title: 'Test Page'\n", "title: 'Test Page'\ndate: 2026-01-15\n"),
+		);
+
+		await frontMatterSet(ctx, 'about.html', { description: '2026-02-01' }, true);
+
+		expect(await fs.readFile(file, 'utf8')).toMatch(
+			/^---\ntitle: 'Test Page'\ndate: 2026-01-15\ndescription: 2026-02-01\n---\n/,
+		);
+	});
+
 	test('frontMatterSet replaces entirely when merge=false', async () => {
 		await frontMatterSet(ctx, 'about.html', { description: 'desc' }, false);
 		const got = await frontMatterGet(ctx, 'about.html');
@@ -595,6 +610,39 @@ describe('front matter handlers', () => {
 		// File must be untouched on rejection.
 		const got = await frontMatterGet(ctx, 'about.html');
 		expect(got.frontMatter).toEqual({ title: 'Test Page' });
+	});
+
+	describe('JavaScript Front Matter (---js) is never executed', () => {
+		const probe = globalThis as { bgeCliProbe?: boolean };
+
+		afterEach(() => {
+			delete probe.bgeCliProbe;
+		});
+
+		test('pageGet rejects a page whose Front Matter is JavaScript', async () => {
+			await fs.writeFile(
+				path.join(docRoot, 'js.html'),
+				'---js\n{ title: (globalThis.bgeCliProbe = true, "A") }\n---\n<p>body</p>\n',
+				'utf8',
+			);
+
+			await expect(pageGet(ctx, 'js.html')).rejects.toThrow(
+				expect.objectContaining({ name: 'JavaScriptFrontMatterError' }),
+			);
+			expect(probe.bgeCliProbe).toBeUndefined();
+		});
+
+		test('frontMatterSet rejects JavaScript Front Matter following a YAML one, and leaves the file as is', async () => {
+			const source =
+				'---\ntitle: A\n---\n---js\n{ title: (globalThis.bgeCliProbe = true, "B") }\n---\n<p>body</p>\n';
+			await fs.writeFile(path.join(docRoot, 'js.html'), source, 'utf8');
+
+			await expect(
+				frontMatterSet(ctx, 'js.html', { description: 'desc' }, true),
+			).rejects.toThrow(expect.objectContaining({ name: 'JavaScriptFrontMatterError' }));
+			expect(probe.bgeCliProbe).toBeUndefined();
+			expect(await fs.readFile(path.join(docRoot, 'js.html'), 'utf8')).toBe(source);
+		});
 	});
 });
 
@@ -1074,6 +1122,24 @@ describe('a write that leaves a link or a slide without a name is refused', () =
 		await blockInsert(ctx, 'about.html', 0, { catalog: 'carousel' });
 
 		expect(await readBlocks(ctx, 'about.html')).toHaveLength(3);
+	});
+
+	test('blockInsert records the first carousel pattern of the project config', async () => {
+		ctx = {
+			...ctx,
+			config: makeConfig(docRoot, assetsRoot, {
+				itemOptions: {
+					carousel: {
+						patterns: [{ name: 'cards', label: 'Cards', module: () => () => {} }],
+					},
+				},
+			}),
+		};
+
+		await blockInsert(ctx, 'about.html', 0, { catalog: 'carousel' });
+
+		const saved = await fs.readFile(path.join(docRoot, 'about.html'), 'utf8');
+		expect(saved).toContain('data-bge-pattern="cards"');
 	});
 
 	test('pageCreate refuses a block that has an unnamed link, and does not create the page', async () => {

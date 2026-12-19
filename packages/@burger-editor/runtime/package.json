@@ -1,6 +1,6 @@
 {
 	"name": "@burger-editor/runtime",
-	"version": "4.0.0-alpha.81",
+	"version": "4.0.0-alpha.82",
 	"description": "Runtime library for BurgerEditor generated content in the browser",
 	"author": "D-ZERO",
 	"license": "MIT",
@@ -17,6 +17,10 @@
 		".": {
 			"import": "./dist/runtime.js",
 			"types": "./dist/index.d.ts"
+		},
+		"./carousel/native": {
+			"import": "./dist/carousel/native.js",
+			"types": "./dist/carousel/native.d.ts"
 		}
 	},
 	"files": [
@@ -29,11 +33,11 @@
 		"test:serve": "vite --config vite.config.test.ts"
 	},
 	"devDependencies": {
-		"@burger-editor/blocks": "4.0.0-alpha.81",
-		"@burger-editor/core": "4.0.0-alpha.81",
-		"@burger-editor/css": "4.0.0-alpha.81",
+		"@burger-editor/blocks": "4.0.0-alpha.82",
+		"@burger-editor/core": "4.0.0-alpha.82",
+		"@burger-editor/css": "4.0.0-alpha.82",
 		"typescript": "5.9.3",
-		"vite": "8.4.1",
+		"vite": "8.4.4",
 		"vite-plugin-dts": "5.1.2"
 	}
 }

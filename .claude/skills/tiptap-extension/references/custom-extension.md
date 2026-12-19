@@ -102,7 +102,7 @@ parseHTML: (element) => {
 
 ## 既存ノードと同名で上書きする場合の解決順
 
-`BgeWysiwygElement` は `[StarterKit, BgeWysiwygEditorKit, ...BgeWysiwygElement.extensions]` の順で拡張を渡す。`StarterKit` の `paragraph` と `ParagraphWithAlign` は両方とも登録され、`@tiptap/core` の `resolveExtensions` が次のように処理する。
+`BgeWysiwygElement` は `[BgeStarterKit, BgeWysiwygEditorKit, ...BgeWysiwygElement.extensions]` の順で拡張を渡す（`BgeStarterKit` は、リストの Tab の割り当てだけを差し替えた `StarterKit`。`tiptap-extentions/starter-kit.ts`）。`StarterKit` の `paragraph` と `ParagraphWithAlign` は両方とも登録され、`@tiptap/core` の `resolveExtensions` が次のように処理する。
 
 1. `addExtensions()` を展開して平坦化する（親の直後に子が並ぶ）
 2. `priority` の降順で安定ソートする。`Paragraph.extend()` は親の `priority: 1000` を継承するため、同値のまま登録順が保たれる

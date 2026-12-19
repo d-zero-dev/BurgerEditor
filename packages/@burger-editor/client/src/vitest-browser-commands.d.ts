@@ -1,4 +1,5 @@
-// scripts/vitest-media-commands.ts のコマンドの型（vitest.config.ts が client プロジェクトに登録する）
+// scripts/vitest-media-commands.ts のコマンドの型
+// （vitest.config.ts が client プロジェクトに登録する）
 import 'vitest/browser';
 
 declare module 'vitest/browser' {

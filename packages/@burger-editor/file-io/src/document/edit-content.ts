@@ -54,6 +54,9 @@ export interface SaveContentOptions {
  * @param editableArea
  * @param newFileContent
  * @param options
+ * @throws {Error} `JavaScriptFrontMatterError` of `@burger-editor/core` when the page's Front Matter is
+ * JavaScript (`---js`). It is not executed (see `parseFrontMatter` of
+ * `@burger-editor/core`)
  * @example
  * ```ts
  * // Show a page without creating it on disk when it doesn't exist yet
@@ -94,7 +97,6 @@ export async function loadContent(
 		return {
 			editableContent: parsed.content,
 			frontMatter: parsed.data,
-			originalFrontMatter: parsed.originalFrontMatter,
 			hasFrontMatter: parsed.hasFrontMatter,
 		};
 	}
@@ -107,7 +109,6 @@ export async function loadContent(
 	return {
 		editableContent: extraction.content,
 		frontMatter: parsed.data,
-		originalFrontMatter: parsed.originalFrontMatter,
 		hasFrontMatter: parsed.hasFrontMatter,
 	};
 }
@@ -116,16 +117,24 @@ export async function loadContent(
  * Write `newContent` into a page's editable area (or as the whole page when
  * `editableArea` is `null`), keeping the rest of the file and its Front
  * Matter, and format the result with Prettier.
+ *
+ * Front Matter is written with the quotes it has in the file on disk,
+ * so an untouched value is written back as it was (see
+ * `stringifyWithFrontMatter` of `@burger-editor/core`).
  * @param filePath
  * @param newContent
  * @param editableArea
  * @param frontMatterData
- * @param originalFrontMatter
  * @param options
+ * @throws {Error} `JavaScriptFrontMatterError` of `@burger-editor/core` when the page on disk, or the new
+ * content written with Front Matter, starts with JavaScript Front Matter
+ * (`---js`). It is not executed, and the file is not written
+ * @throws {Error} When the Front Matter data can't be written as YAML (see
+ * `stringifyWithFrontMatter` of `@burger-editor/core`). The file is not written
  * @example
  * ```ts
  * // Create the page from the template on its first save
- * await saveContent(filePath, '<h1>Home</h1>', '.content', undefined, undefined, {
+ * await saveContent(filePath, '<h1>Home</h1>', '.content', undefined, {
  * 	newFileContent: template,
  * });
  * ```
@@ -135,7 +144,6 @@ export async function saveContent(
 	newContent: string,
 	editableArea: string | null,
 	frontMatterData?: Record<string, unknown>,
-	originalFrontMatter?: string,
 	options: SaveContentOptions = {},
 ): Promise<void> {
 	const prettierConfig = await resolveConfig(filePath);
@@ -149,10 +157,18 @@ export async function saveContent(
 
 	if (editableArea === null) {
 		if (frontMatterData && Object.keys(frontMatterData).length > 0) {
+			// A missing file is a page created by this save (local's content API creates
+			// pages this way), so there is no original Front Matter to keep
+			const onDisk = await fs.readFile(filePath, 'utf8').catch((error: unknown) => {
+				if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
+					return null;
+				}
+				throw error;
+			});
 			finalContent = stringifyWithFrontMatter(
 				newContent,
 				frontMatterData,
-				originalFrontMatter,
+				onDisk === null ? undefined : parseFrontMatter(onDisk).originalFrontMatter,
 			);
 		}
 	} else {
@@ -173,11 +189,10 @@ export async function saveContent(
 		const parsed = parseFrontMatter(fileContent);
 		const html = updateHtmlContent(parsed.content, editableArea, newContent);
 		const finalFrontMatterData = frontMatterData ?? parsed.data;
-		const finalOriginalFrontMatter = originalFrontMatter ?? parsed.originalFrontMatter;
 		finalContent = stringifyWithFrontMatter(
 			html,
 			finalFrontMatterData,
-			finalOriginalFrontMatter,
+			parsed.originalFrontMatter,
 		);
 	}
 

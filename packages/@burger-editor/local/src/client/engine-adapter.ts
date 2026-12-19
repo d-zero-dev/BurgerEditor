@@ -1,5 +1,5 @@
-import type { EditorAdapter } from './agent-link.js';
 import type { UIState } from '../protocol/ws-messages.js';
+import type { EditorAdapter } from './agent-link.js';
 import type { BurgerEditorEngine } from '@burger-editor/core';
 
 /**

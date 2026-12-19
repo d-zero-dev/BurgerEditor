@@ -1,6 +1,6 @@
 {
 	"name": "@burger-editor/core",
-	"version": "4.0.0-alpha.81",
+	"version": "4.0.0-alpha.82",
 	"description": "BurgerEditor Editor Core",
 	"author": "D-ZERO",
 	"license": "(MIT OR Apache-2.0)",
@@ -32,9 +32,9 @@
 		"clean": "tsc --build --clean"
 	},
 	"dependencies": {
-		"@burger-editor/frozen-patty": "4.0.0-alpha.81",
-		"@burger-editor/utils": "4.0.0-alpha.81",
-		"gray-matter": "^4.0.3",
-		"jaco": "^5.0.0"
+		"@burger-editor/frozen-patty": "4.0.0-alpha.82",
+		"@burger-editor/utils": "4.0.0-alpha.82",
+		"jaco": "^5.0.0",
+		"js-yaml": "^5.6.0"
 	}
 }

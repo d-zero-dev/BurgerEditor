@@ -4,6 +4,8 @@ import { createItem } from '@burger-editor/core';
 
 import { fillMediaQueries, fillWrapper, WRAPPER_KEYS } from '../image/definition.js';
 
+import { templateDefaults } from './defaults.js';
+import { CAROUSEL_EDITABLE_PROPS, carouselPatternsOf } from './patterns.js';
 import {
 	assertSlidesNamed,
 	defaultSlide,
@@ -11,6 +13,7 @@ import {
 	IMAGE_KEYS,
 	normalizeCarousel,
 	SLIDE_KEYS,
+	toAtLeastOne,
 	toSlideImageValues,
 	unnamedSlidesMessage,
 } from './slides.js';
@@ -18,13 +21,16 @@ import style from './style.css';
 import template from './template.html';
 
 export type CarouselData = {
-	// 全体の設定
+	// 全体の設定（`CarouselProps` と同じ名前と意味）。`pattern` は、保存のたびに
+	// `normalizeItemData` が空を設定の先頭のパターン名で埋める。frozen-patty は数字や
+	// `true` に見える属性値を数や真偽値として読むので、`pattern` と `accessibleName` は
+	// 読み戻すと文字列以外のこともある（`normalizeCarousel` が文字列に戻す）
+	pattern: string;
 	autoplay: boolean;
-	loop: boolean;
-	perView: number;
-	arrows: boolean;
-	dots: boolean;
-	effect: 'slide' | 'fade';
+	loop: 'none' | 'infinite' | 'rewind';
+	slidesPerView: number;
+	slidesPerMove: number;
+	accessibleName: string;
 
 	// スライドごとの値（すべて同じ長さの配列）。値の意味は image アイテムと同じ。
 	// 画像の値（path から media まで）は、スライドの `<picture data-bge-list>` の
@@ -54,8 +60,7 @@ export type CarouselData = {
 	// 計算せず、id で指す方法はブロックの複製で重複する）。
 	// `toItemData` と、`toItemData` を通らないエージェント経由の保存（`validateItemData`）は
 	// 名前の無いスライドを拒むので、これらの保存では空にならない。一方、すでに保存された
-	// HTML や、`slideLabel` を書き直さない `item_update` では、空や古いまま残り得る。
-	// `@burger-editor/runtime` は実行時にキャプション・alt から読み直して上書きする
+	// HTML や、`slideLabel` を書き直さない `item_update` では、空や古いまま残り得る
 	slideLabel?: string[];
 };
 
@@ -63,15 +68,15 @@ export type CarouselData = {
  * carouselアイテムの定義（Editorを含まない）。`index.tsx` がEditorを合成する。
  */
 export const carouselDefinition: ItemSeed<string, CarouselData> = {
-	// 全体の設定（自動再生・ループ・表示枚数・矢印・ドット・効果）は、ラッパーの
+	// 全体の設定（パターン・自動再生・ループ・移動枚数・アクセシブルネーム）は、ラッパーの
 	// `data-bge-*` 属性として保存する。`style.css` は scroll snap による横並びと、
-	// 対応ブラウザでの標準の矢印・ドット（`::scroll-button()` / `::scroll-marker`）を
-	// 持つ。表示枚数は属性値を CSS の計算に使えない（型付き `attr()` は Baseline では
+	// パターンが `native` のときの標準の矢印・ドット（`::scroll-button()` /
+	// `::scroll-marker`）を持つ。表示枚数は属性値を CSS の計算に使えない（型付き `attr()` は Baseline では
 	// ない。https://webstatus.dev/features/attr）ため、`data-bge-*` 属性ではなくラッパーの `style` の `--per-view` だけに
 	// 保存する（2 か所に持つと、`toItemData` を通らないエージェント経由の保存で
 	// 食い違う）。
-	// 自動再生・ループ・フェードと、未対応ブラウザの矢印・ドットは
-	// `@burger-editor/runtime` が属性を読んで補う。
+	// 公開ページの動作はカルーセルのパターンが決め、`@burger-editor/runtime` が
+	// 属性を読んでパターンに渡す。
 	//
 	// 既定値の正は `template.html` ひとつだけ。足すスライドの初期値や、未指定の
 	// 全体設定は、`defaults.ts` がテンプレートを読んで導く（コードに値を写さない）
@@ -79,8 +84,12 @@ export const carouselDefinition: ItemSeed<string, CarouselData> = {
 	name: 'carousel',
 	template,
 	style,
-	toEditorState(data) {
-		return normalizeCarousel(data);
+	toEditorState(data, config) {
+		const state = normalizeCarousel(data);
+		// 保存 HTML にパターン名が無い（空の）ときは、保存したときと同じく設定の先頭で始める
+		return state.pattern === ''
+			? { ...state, pattern: carouselPatternsOf(config).defaultPattern }
+			: state;
 	},
 	// 画面の保存・ブラウザ中継・エージェントの書き込みのどれでも、HTML にする直前に
 	// かかる。冪等で、変えるものが無ければ同じオブジェクトを返し、throw しない
@@ -92,6 +101,56 @@ export const carouselDefinition: ItemSeed<string, CarouselData> = {
 			}
 			(next as Record<string, unknown>)[key] = value;
 		};
+		// パターン名を必ず記録する。空なら設定の先頭のパターン。登録済みのパターンなら、
+		// その `useProps` に無い設定をテンプレートの値に戻す（パターンを切り替えた後に、
+		// 使われない値を保存 HTML に残さない）。未登録のパターンでは戻さない（登録漏れや
+		// 一時的な削除で、保存済みの値を失わない）
+		// 書き込みは現在の値と合わせてから届く（`Item.import`）ので、`pattern` を持たない
+		// 部分データは、パターンが分からないものとして触らない。戻すのも、データにあるキーだけ
+		if ('pattern' in data) {
+			const { patterns, defaultPattern, fallback } = carouselPatternsOf(config);
+			const saved: unknown = data.pattern;
+			const pattern =
+				saved === undefined || saved === null || saved === ''
+					? defaultPattern
+					: String(saved);
+			if (saved !== pattern) {
+				set('pattern', pattern);
+			}
+			// 設定が使えないときは、組み込みの useProps で戻さない（設定の誤りで、
+			// 作成者の値を黙って失わない）
+			const selected = fallback
+				? undefined
+				: patterns.find((entry) => entry.name === pattern);
+			if (selected) {
+				const defaults = templateDefaults();
+				for (const key of CAROUSEL_EDITABLE_PROPS) {
+					if (
+						key in data &&
+						!selected.useProps.includes(key) &&
+						data[key] !== defaults[key]
+					) {
+						set(key, defaults[key]);
+					}
+				}
+			}
+		}
+		// 枚数を編集状態と同じ規則で数に整える。エージェントの書き込みは toItemData を
+		// 通らないので、数でない値（文字列など）が `style` の `--per-view` に入るのを防ぐ
+		const defaults = templateDefaults();
+		for (const [key, integer] of [
+			['slidesPerView', false],
+			['slidesPerMove', true],
+		] as const) {
+			// useProps で戻した後の値（`next`）を整える。元の `data` を読むと、戻した値を
+			// 上書きしてしまう
+			if (key in next) {
+				const count = toAtLeastOne(next[key], defaults[key], integer);
+				if (count !== next[key]) {
+					set(key, count);
+				}
+			}
+		}
 		// 画像の値をスライドごとの配列に揃える（平らな配列やスカラーのままだと、
 		// frozen-patty が内側の <picture> を空にして <img> を失う）
 		for (const key of IMAGE_KEYS) {

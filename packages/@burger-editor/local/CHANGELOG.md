@@ -3,6 +3,25 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [4.0.0-alpha.82](https://github.com/d-zero-dev/BurgerEditor/compare/v4.0.0-alpha.81...v4.0.0-alpha.82) (2026-12-19)
+
+### Bug Fixes
+
+* **deps:** update dependency @hono/node-server to ^2.1.13 ([03f8544](https://github.com/d-zero-dev/BurgerEditor/commit/03f854408a1f0ade426830837861cc55fe4eac32))
+* **deps:** update dependency hono to ^5.0.2 ([b8911fa](https://github.com/d-zero-dev/BurgerEditor/commit/b8911fadeb0b3e9926f3b2e4de1fa58aef60f82c))
+* **deps:** update dependency hono to v5 ([8cccdf7](https://github.com/d-zero-dev/BurgerEditor/commit/8cccdf767348aba1a753188ec42cab3785940e48))
+* **deps:** update dependency prettier to ^3.10.2 ([200b477](https://github.com/d-zero-dev/BurgerEditor/commit/200b4770c8aa5deecaa130a78d4c00b66d57d9e6))
+* **deps:** update dependency prettier to ^3.10.3 ([aed2611](https://github.com/d-zero-dev/BurgerEditor/commit/aed2611f1238147fcc72e6dd14afc3a7d89d2e04))
+* **deps:** update dependency ws to ^8.23.2 ([a94f8a1](https://github.com/d-zero-dev/BurgerEditor/commit/a94f8a1aa09e91c0ebfc5d506bdfbcbf5b6e0ce3))
+* **deps:** update hono-zod ([2bc0238](https://github.com/d-zero-dev/BurgerEditor/commit/2bc02382a92675550eae8d27b7cc0adb467637a1))
+* **local:** answer 422 with the reason for JavaScript front matter ([ebc6433](https://github.com/d-zero-dev/BurgerEditor/commit/ebc6433a50d05374c4b46aa1a80c4fbcb57096a2))
+* **local:** save the front matter as written in the file ([3703b9b](https://github.com/d-zero-dev/BurgerEditor/commit/3703b9bc04cf160086c11f2c4ad510730f4979c3))
+
+### Features
+
+* **local:** send the resolved carousel patterns in /config.json ([fb1e246](https://github.com/d-zero-dev/BurgerEditor/commit/fb1e2466a2f8f02d08200a7c6427854f963e3192))
+
+
 # [4.0.0-alpha.81](https://github.com/d-zero-dev/BurgerEditor/compare/v4.0.0-alpha.80...v4.0.0-alpha.81) (2026-12-08)
 
 ### Bug Fixes

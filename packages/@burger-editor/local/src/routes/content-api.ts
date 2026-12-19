@@ -4,6 +4,7 @@ import type { ResolverState } from '../model/virtual-path-resolver.js';
 import path from 'node:path';
 
 import { computeContentHash } from '@burger-editor/cli';
+import { JavaScriptFrontMatterError } from '@burger-editor/core';
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
 import { z } from 'zod';
@@ -53,7 +54,6 @@ const apiSchema = z.object({
 	path: z.string().refine(isSafeLogicalPath, { message: LOGICAL_PATH_INVALID_MESSAGE }),
 	content: z.string(),
 	frontMatter: z.record(z.string(), z.unknown()).optional(),
-	originalFrontMatter: z.string().optional(),
 	createIfMissing: z.boolean().optional(),
 	/** The saving tab's Agent Hub session (its `welcome` `sessionId`), when it has one. */
 	sessionId: z.string().optional(),
@@ -225,7 +225,6 @@ export function createContentApi(ctx: AppContext) {
 						data.content,
 						config.editableArea,
 						data.frontMatter,
-						data.originalFrontMatter,
 						data.createIfMissing ? { newFileContent: config.newFileContent } : {},
 					);
 				} catch (error) {
@@ -234,6 +233,9 @@ export function createContentApi(ctx: AppContext) {
 					}
 					if (error instanceof FileNotFoundError) {
 						return c.json({ error: error.message }, 404);
+					}
+					if (error instanceof JavaScriptFrontMatterError) {
+						return c.json({ error: error.message }, 422);
 					}
 					throw error;
 				}

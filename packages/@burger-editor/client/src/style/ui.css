@@ -184,8 +184,8 @@
 	}
 
 	:where(textarea) {
-		field-sizing: content;
 		max-block-size: 50vh;
+		field-sizing: content;
 	}
 
 	:where(button) {

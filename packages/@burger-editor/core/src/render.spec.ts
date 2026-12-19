@@ -83,3 +83,30 @@ test('render は、seed の normalizeItemData を config つきで通してか�
 		'abc:(max-width: 599px)',
 	);
 });
+
+test('render は、テンプレートの値と合わせたデータを normalizeItemData に渡す', async () => {
+	const seen: unknown[] = [];
+	await render(
+		{
+			name: 'text',
+			containerProps: { type: 'grid', columns: 1 },
+			items: [[{ name: 'text', data: { text: 'abc' } }]],
+		},
+		{
+			items: {
+				text: {
+					version: '1.0.0',
+					style: '',
+					name: 'text',
+					template: '<div data-bge="text, :kind" data-bge-kind="plain">text</div>',
+					normalizeItemData: (data) => {
+						seen.push(data);
+						return data;
+					},
+				},
+			},
+		},
+	);
+
+	expect(seen).toStrictEqual([{ text: 'abc', kind: 'plain' }]);
+});
