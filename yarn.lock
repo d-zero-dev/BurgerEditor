@@ -9309,12 +9309,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"cronstrue@npm:3.66.0":
-  version: 3.66.0
-  resolution: "cronstrue@npm:3.66.0"
+"cronstrue@npm:3.67.0":
+  version: 3.67.0
+  resolution: "cronstrue@npm:3.67.0"
   bin:
     cronstrue: bin/cli.js
-  checksum: 10c0/0a194b7a4f48d3537f263560713f81172acd24e945502d8094be0a87cc7ff880062338f3d84afb0a806ebc2a16d0ab4107ebbf1ad56329b7022076ff10ce71d0
+  checksum: 10c0/ee590ce603e27e9382a6e2005bd3a20692fba51f622d8d84bd5aa5377b41779f90f0aa5fe30b79860de3f27960b6c91a3fdc07264bcf2b7886b936ce02fda5bb
   languageName: node
   linkType: hard
 
@@ -16784,9 +16784,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"renovate@npm:45.39.1":
-  version: 45.39.1
-  resolution: "renovate@npm:45.39.1"
+"renovate@npm:45.39.3":
+  version: 45.39.3
+  resolution: "renovate@npm:45.39.3"
   dependencies:
     "@aws-sdk/client-codecommit": "npm:3.1176.0"
     "@aws-sdk/client-ec2": "npm:3.1176.0"
@@ -16842,7 +16842,7 @@ __metadata:
     commander: "npm:15.1.0"
     common-tags: "npm:1.8.2"
     croner: "npm:11.1.0"
-    cronstrue: "npm:3.66.0"
+    cronstrue: "npm:3.67.0"
     deepmerge: "npm:4.3.1"
     dequal: "npm:2.0.3"
     detect-indent: "npm:7.0.2"
@@ -16903,7 +16903,7 @@ __metadata:
     slugify: "npm:1.6.9"
     source-map-support: "npm:0.5.21"
     strip-json-comments: "npm:5.1.0"
-    tar: "npm:8.1.5"
+    tar: "npm:8.1.7"
     toml-eslint-parser: "npm:1.0.3"
     upath: "npm:3.0.8"
     url-join: "npm:6.0.0"
@@ -16920,7 +16920,7 @@ __metadata:
   bin:
     renovate: dist/renovate.js
     renovate-config-validator: dist/config-validator.js
-  checksum: 10c0/d33687dffba56d25540e316d19b28ae8d9e427859daaed9050c381d43b6ca5a5244e76c1fa1804b55225237892bea6413dff824a9400e402e6001cff938928b1
+  checksum: 10c0/ee84ea5e13aa72c8317e43f61059dd28ccb78d21b68987f725f4173100ea19d52d700623544c571def4541ce0555063f99410a95466e97479105e0e4eba3956c
   languageName: node
   linkType: hard
 
@@ -17334,7 +17334,7 @@ __metadata:
     pixelmatch: "npm:8.0.0"
     playwright: "npm:1.66.0"
     pngjs: "npm:7.0.0"
-    renovate: "npm:45.39.1"
+    renovate: "npm:45.39.3"
     typescript: "npm:5.9.3"
     vitest: "npm:5.1.2"
   languageName: unknown
@@ -18394,10 +18394,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"tar@npm:8.1.5":
-  version: 8.1.5
-  resolution: "tar@npm:8.1.5"
-  checksum: 10c0/82bb85f64fbf0669313030750f86dc94a59810e8a2c29509e57662d20157aaa3b8bcda23d051ec6584ac6f2f1ee63c5ab90f9f7637c50cfaab2109a906197116
+"tar@npm:8.1.7":
+  version: 8.1.7
+  resolution: "tar@npm:8.1.7"
+  checksum: 10c0/58a86ff76dc84a473b10fda1b42e1c52cf7813e48740ae864fe0468946f02cdab782a6cd1915d421b3a1ab23b3248bf62915ebcf22a843d50c17a8c4f117aa66
   languageName: node
   linkType: hard
 
