@@ -30,14 +30,14 @@
 	"dependencies": {
 		"@burger-editor/utils": "4.0.0-alpha.81",
 		"@tabler/icons": "^3.59.0",
-		"@tiptap/core": "^3.35.2",
-		"@tiptap/extension-image": "^3.35.2",
-		"@tiptap/extension-paragraph": "^3.35.2",
-		"@tiptap/extension-subscript": "^3.35.2",
-		"@tiptap/extension-superscript": "^3.35.2",
-		"@tiptap/extension-table": "^3.35.2",
-		"@tiptap/pm": "^3.35.2",
-		"@tiptap/starter-kit": "^3.35.2"
+		"@tiptap/core": "^3.35.3",
+		"@tiptap/extension-image": "^3.35.3",
+		"@tiptap/extension-paragraph": "^3.35.3",
+		"@tiptap/extension-subscript": "^3.35.3",
+		"@tiptap/extension-superscript": "^3.35.3",
+		"@tiptap/extension-table": "^3.35.3",
+		"@tiptap/pm": "^3.35.3",
+		"@tiptap/starter-kit": "^3.35.3"
 	},
 	"devDependencies": {
 		"rollup": "5.0.2",
