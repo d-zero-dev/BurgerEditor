@@ -1191,7 +1191,7 @@ __metadata:
     "@burger-editor/migrator": "npm:4.0.0-alpha.81"
     "@burger-editor/utils": "npm:4.0.0-alpha.81"
     "@rolldown/plugin-babel": "npm:0.3.2"
-    "@tabler/icons-react": "npm:^3.59.0"
+    "@tabler/icons-react": "npm:^3.60.0"
     "@testing-library/dom": "npm:10.4.2"
     "@testing-library/react": "npm:16.3.3"
     "@types/babel__core": "npm:7.20.5"
@@ -1401,7 +1401,7 @@ __metadata:
     "@burger-editor/local": "npm:4.0.0-alpha.81"
     "@burger-editor/runtime": "npm:4.0.0-alpha.81"
     "@storybook/react-vite": "npm:11.0.7"
-    "@tabler/icons-react": "npm:3.59.0"
+    "@tabler/icons-react": "npm:3.60.0"
     "@testing-library/dom": "npm:10.4.2"
     "@testing-library/react": "npm:16.3.3"
     "@types/react": "npm:19.3.4"
@@ -6129,18 +6129,25 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@tabler/icons-react@npm:3.59.0, @tabler/icons-react@npm:^3.59.0":
-  version: 3.59.0
-  resolution: "@tabler/icons-react@npm:3.59.0"
+"@tabler/icons-react@npm:3.60.0, @tabler/icons-react@npm:^3.60.0":
+  version: 3.60.0
+  resolution: "@tabler/icons-react@npm:3.60.0"
   dependencies:
-    "@tabler/icons": "npm:3.59.0"
+    "@tabler/icons": "npm:3.60.0"
   peerDependencies:
     react: ">= 16"
-  checksum: 10c0/6daed704e2b47cf6e74b57978f0f003849d9ff31c08cdb583247607b38f95b9071d4a8fd4df39f5a8a109e35b31ef3e3269b3ac4bf195e0ed2a02cca92620372
+  checksum: 10c0/c7237475905dd63c4a6e376a830f8621622a53adcad96352151ec04f96a6071800cac1585ec248b5b7ff7eccb1beed7f7394067f86c8df75d44b695f4f902026
   languageName: node
   linkType: hard
 
-"@tabler/icons@npm:3.59.0, @tabler/icons@npm:^3.59.0":
+"@tabler/icons@npm:3.60.0":
+  version: 3.60.0
+  resolution: "@tabler/icons@npm:3.60.0"
+  checksum: 10c0/1936ff4fe95b515022783f318abd621a17236410de9d8057984cd50e1a9f010efd9265d56e15ed949e9cb883e3e5a8820be225c6852628b2578d4071029fbf91
+  languageName: node
+  linkType: hard
+
+"@tabler/icons@npm:^3.59.0":
   version: 3.59.0
   resolution: "@tabler/icons@npm:3.59.0"
   checksum: 10c0/8cd7403dff9ef9c252c9be145fb0665b0d5224803c9ecf64ba3c48ba206be62d3683038d870ee9f09a3cb000f325fd18c743fa9fcffa8a4afcfe6801db6f17cc
