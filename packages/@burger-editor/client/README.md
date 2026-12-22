@@ -7,10 +7,14 @@ BurgerEditor をブラウザ上の DOM に組み込むための UI レイヤー�
 ## Installation
 
 ```sh
-yarn add @burger-editor/client @burger-editor/core @burger-editor/blocks react@19.3.0 react-dom@19.3.0
+yarn add @burger-editor/client @burger-editor/core @burger-editor/blocks react@19.3.1 react-dom@19.3.1
 ```
 
 `react`と`react-dom`は peerDependencies のため、利用側でインストールする（client は React を同梱しない）。アプリのバンドルには React が 1 つだけ含まれるようにする。標準アイテムを使う場合、`items`は`@burger-editor/blocks/editor`から import する（`@burger-editor/blocks`のルートは`Editor`を含まない）。
+
+## 対応ブラウザ
+
+タブ（`Tabs`）の矢印キーと Home/End の移動は[`focusgroup`属性](https://open-ui.org/components/scoped-focusgroup.explainer/)（Chrome 150 以降）で実現しています。未対応のブラウザでは、タブごとに Tab で止まり、押下で選びます。
 
 ## Related Packages
 
