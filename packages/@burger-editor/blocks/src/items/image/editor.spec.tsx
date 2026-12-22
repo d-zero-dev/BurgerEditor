@@ -615,6 +615,84 @@ function MediaHarness({
 }
 
 /**
+ * 読み込みの成否を手で起こせる `Image` に差し替える
+ */
+function stubDeferredImage() {
+	const pending: { readonly image: EventTarget; readonly src: string }[] = [];
+	class DeferredImage extends EventTarget {
+		naturalHeight = 200;
+		naturalWidth = 300;
+
+		set src(value: string) {
+			pending.push({ image: this, src: value });
+		}
+	}
+	vi.stubGlobal('Image', DeferredImage);
+	/**
+	 * 読み込み中の画像を終わらせる
+	 * @param type - 起こすイベント
+	 * @param only - 指定すると、この src の画像だけを終わらせる
+	 */
+	const settleImages = (type: 'error' | 'load', only?: string) =>
+		act(async () => {
+			const matched = pending.filter(({ src }) => !only || src === only);
+			for (const entry of matched) {
+				pending.splice(pending.indexOf(entry), 1);
+				entry.image.dispatchEvent(new Event(type));
+			}
+			await new Promise((resolve) => setTimeout(resolve, 0));
+		});
+	const fail = (only?: string) => settleImages('error', only);
+	const load = (only?: string) => settleImages('load', only);
+	return { pending, fail, load };
+}
+
+/**
+ * ファイル一覧の画像。url は `/img/<name>.png`
+ * @param name
+ */
+function fileOf(name: string): FileListResult['data'][number] {
+	return {
+		fileId: name,
+		name: `${name}.png`,
+		size: 1,
+		timestamp: 0,
+		url: `/img/${name}.png`,
+		sizes: {},
+	};
+}
+
+/**
+ * ファイル一覧の画像を選ぶ
+ * @param name - `fileOf` に渡した名前
+ */
+function chooseFile(name: string) {
+	invokeCommand(
+		narrowElement(
+			document.querySelector(`button[value="/img/${name}.png"]`)!,
+			HTMLButtonElement,
+			'一覧の画像',
+		),
+	);
+}
+
+/**
+ * 指定のファイルが並ぶ、最初から解決済みの一覧（`resolvedFileList` と同じ理由）
+ * @param files
+ */
+function listOf(...files: FileListResult['data']): Promise<FileListResult> {
+	const result: FileListResult = {
+		error: false,
+		data: files,
+		pagination: { current: 0, total: 1 },
+	};
+	return Object.assign(Promise.resolve(result), {
+		status: 'fulfilled',
+		value: result,
+	});
+}
+
+/**
  * label文字列からselect要素を型安全に取得する
  * @param label
  */
@@ -667,6 +745,220 @@ describe('画像2のメディアクエリーの既定値と選択', () => {
 		expect(latest?.path).toStrictEqual(['/img/pc.png', '']);
 		expect(latest?.media).toStrictEqual(['', '']);
 		expect(latest?.width?.[0]).toBe(300);
+	});
+
+	test('画像2のタブに移っても、保存する幅は画像1の幅を基準にしたままになる', async () => {
+		class SizedImage extends EventTarget {
+			naturalHeight = 200;
+			naturalWidth = 0;
+
+			set src(value: string) {
+				this.naturalWidth = value.includes('pc') ? 800 : 400;
+				queueMicrotask(() => {
+					this.dispatchEvent(new Event('load'));
+				});
+			}
+		}
+		vi.stubGlobal('Image', SizedImage);
+		let latest: ImageData | undefined;
+		render(<MediaHarness media={['', '']} onState={(s) => (latest = s)} />);
+		await settle();
+
+		invokeCommand(screen.getByRole('tab', { name: '画像2' }));
+		await settle();
+
+		expect(latest?.width).toStrictEqual([800, 400]);
+		expect(latest?.cssWidth).toBe('800px');
+		expect(latest?.cssWidthNumber).toBe(800);
+		expect(
+			narrowElement(
+				document.querySelector('input[name="bge-css-width-number"]')!,
+				HTMLInputElement,
+				'幅',
+			).max,
+		).toBe('800');
+	});
+
+	test('読み込みに失敗してからタブを移ると、画像2のタブにはエラーを出さず、戻ると読み直してまた出す', async () => {
+		const { fail } = stubDeferredImage();
+		render(<MediaHarness media={['', '']} path={['/img/pc.png', '']} />);
+		await fail();
+		expect(screen.getByRole('alert')).toBeTruthy();
+
+		invokeCommand(screen.getByRole('tab', { name: '画像2' }));
+		expect(screen.queryByRole('alert')).toBeNull();
+
+		invokeCommand(screen.getByRole('tab', { name: '画像1' }));
+		await fail();
+		expect(screen.getByRole('alert').textContent).toBe(
+			'画像を読み込めませんでした: /img/pc.png',
+		);
+	});
+
+	test('読み込みの失敗が届く前にタブを移ると、画像2のタブにはエラーを出さない', async () => {
+		const { pending, fail } = stubDeferredImage();
+		render(<MediaHarness media={['', '']} path={['/img/pc.png', '']} />);
+		expect(pending.length).toBeGreaterThan(0);
+
+		invokeCommand(screen.getByRole('tab', { name: '画像2' }));
+		await fail();
+
+		expect(screen.queryByRole('alert')).toBeNull();
+	});
+
+	test('画像2の読み込みに失敗すると、画像2のタブにエラーを出す', async () => {
+		const { fail } = stubDeferredImage();
+		render(<MediaHarness media={['', '']} path={['', '/img/sp.png']} />);
+		invokeCommand(screen.getByRole('tab', { name: '画像2' }));
+
+		await fail();
+
+		expect(screen.getByRole('alert').textContent).toBe(
+			'画像を読み込めませんでした: /img/sp.png',
+		);
+	});
+
+	test('ファイル一覧から選んだ画像の失敗は、読み込み中にタブを移っても、戻ると表示する', async () => {
+		const { fail } = stubDeferredImage();
+		const file = {
+			fileId: '1',
+			name: 'new.png',
+			size: 1,
+			timestamp: 0,
+			url: '/img/new.png',
+			sizes: {},
+		};
+		render(
+			<MediaHarness
+				media={['', '']}
+				engineOverrides={{ serverAPI: { getFileList: () => listOf(file) } }}
+			/>,
+		);
+		invokeCommand(screen.getByRole('tab', { name: '画像2' }));
+		await fail();
+
+		invokeCommand(
+			narrowElement(
+				document.querySelector('button[value="/img/new.png"]')!,
+				HTMLButtonElement,
+				'一覧の画像',
+			),
+		);
+		invokeCommand(screen.getByRole('tab', { name: '画像1' }));
+		await fail('/img/new.png');
+		expect(screen.queryByRole('alert')).toBeNull();
+
+		invokeCommand(screen.getByRole('tab', { name: '画像2' }));
+
+		expect(screen.getByRole('alert').textContent).toBe(
+			'画像を読み込めませんでした: /img/new.png',
+		);
+	});
+
+	test.each([
+		['別のタブにいる間に', ['画像1', '画像2'], ['画像1'], ['画像2']],
+		['同じタブで', [], [], []],
+	])(
+		'一覧で別の画像を選び直した後、%s前の画像の読み込みが失敗しても、エラーを出さない',
+		async (_, beforeReselect, leave, back) => {
+			const { fail } = stubDeferredImage();
+			render(
+				<MediaHarness
+					media={['', '']}
+					engineOverrides={{
+						serverAPI: { getFileList: () => listOf(fileOf('old'), fileOf('new')) },
+					}}
+				/>,
+			);
+			invokeCommand(screen.getByRole('tab', { name: '画像2' }));
+			chooseFile('old');
+			const open = (names: string[]) => {
+				for (const name of names) {
+					invokeCommand(screen.getByRole('tab', { name }));
+				}
+			};
+			open(beforeReselect);
+			chooseFile('new');
+			open(leave);
+
+			await fail('/img/old.png');
+			open(back);
+
+			expect(screen.queryByRole('alert')).toBeNull();
+		},
+	);
+
+	/**
+	 * ファイル一覧に指定の画像が並ぶエディタを描画して、最新の state を返す
+	 * @param files - 一覧に並べる画像の名前
+	 */
+	function renderWithFiles(...files: string[]) {
+		const latest: { state?: ImageData } = {};
+		render(
+			<MediaHarness
+				media={['', '']}
+				path={['/img/pc.png', '']}
+				engineOverrides={{
+					serverAPI: { getFileList: () => listOf(...files.map((name) => fileOf(name))) },
+				}}
+				onState={(s) => (latest.state = s)}
+			/>,
+		);
+		return latest;
+	}
+
+	test('後から選んだ画像が先に読み込めたら、前の画像が後で読み込めても上書きされない', async () => {
+		const { load } = stubDeferredImage();
+		const latest = renderWithFiles('old', 'new');
+		chooseFile('old');
+		chooseFile('new');
+
+		await load('/img/new.png');
+		await load('/img/old.png');
+
+		expect(latest.state?.path?.[0]).toBe('/img/new.png');
+	});
+
+	test('読み込み中に保存済みの画像を選び直したら、保存済みの画像のままになる', async () => {
+		const { load } = stubDeferredImage();
+		const latest = renderWithFiles('pc', 'new');
+		chooseFile('new');
+		chooseFile('pc');
+
+		await load('/img/pc.png');
+		await load('/img/new.png');
+
+		expect(latest.state?.path?.[0]).toBe('/img/pc.png');
+	});
+
+	test('読み込み中にタブを往復しても、一覧で選んだ画像が入る', async () => {
+		const { load } = stubDeferredImage();
+		const latest = renderWithFiles('new');
+		chooseFile('new');
+		invokeCommand(screen.getByRole('tab', { name: '画像2' }));
+		invokeCommand(screen.getByRole('tab', { name: '画像1' }));
+
+		await load('/img/new.png');
+		await load('/img/pc.png');
+
+		expect(latest.state?.path?.[0]).toBe('/img/new.png');
+	});
+
+	test('前の画像の読み込みが終わっても、後から選んだ画像を読み込む間はサイズの欄を無効のままにする', async () => {
+		const { fail, load } = stubDeferredImage();
+		renderWithFiles('old', 'new');
+		chooseFile('old');
+		chooseFile('new');
+		const fieldset = narrowElement(
+			screen.getByRole('group', { name: '画像のサイズ' }),
+			HTMLFieldSetElement,
+		);
+
+		await fail('/img/old.png');
+		expect(fieldset.disabled).toBe(true);
+
+		await load('/img/new.png');
+		expect(fieldset.disabled).toBe(false);
 	});
 
 	test('実際の矢印キーで画像2のタブへ移ると、パネルが画像2に切り替わる', async () => {
