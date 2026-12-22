@@ -14,6 +14,8 @@ export class InsertionPoint {
 
 	constructor(engine: BurgerEditorEngine) {
 		this.el = document.createElement('div');
+		// UI層のCSSがこの値でマーカーを選ぶ（clientのEditableAreaViewが注入する、
+		// 展開アニメーション用のinterpolate-size）
 		this.el.dataset.bgeComponent = 'insert-point';
 		this.#engine = engine;
 	}

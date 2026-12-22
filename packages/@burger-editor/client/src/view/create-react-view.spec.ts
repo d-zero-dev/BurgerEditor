@@ -1,8 +1,8 @@
-import type { BurgerEditorEngine, EditableAreaHostContext } from '@burger-editor/core';
+import type { EditableAreaHostContext } from '@burger-editor/core';
 
-import { UIStateStore } from '@burger-editor/core';
+import { BurgerEditorEngine, UIStateStore } from '@burger-editor/core';
 import { act } from 'react';
-import { test, expect, afterEach, vi } from 'vitest';
+import { test, expect, afterEach, onTestFinished, vi } from 'vitest';
 
 import { suppressConsoleErrors } from '../testing/suppress-console-error.js';
 
@@ -157,4 +157,59 @@ test('destroy()を複数エリアぶん呼んでもすべてのマウント要�
 
 	expect(mainContext.engine.viewArea.children.length).toBe(0);
 	expect(mainContext.engine.el.children.length).toBe(0);
+});
+
+test('エンジンが挿入したブロックは、途中の高さを通って展開される', async () => {
+	document.body.innerHTML = '<div id="engine-root"></div>';
+	const engine = await BurgerEditorEngine.new({
+		root: '#engine-root',
+		config: {
+			classList: [],
+			stylesheets: [],
+			sampleImagePath: '/img/sample.png',
+			sampleFilePath: '/pdf/sample.pdf',
+			googleMapsApiKey: null,
+		},
+		items: {
+			box: {
+				name: 'box',
+				version: '1.0.0',
+				template: '<div style="height: 200px"></div>',
+				style: '',
+			},
+		},
+		catalog: {},
+		generalCSS: '',
+		initialContents: '',
+		view: createReactView(),
+	});
+	onTestFinished(() => {
+		act(() => engine[Symbol.dispose]());
+	});
+	const { containerElement } = engine.content;
+
+	engine.content.insertionPoint.set(null, false);
+	const added = engine.addBlock({ name: 'box', containerProps: {}, items: [['box']] });
+	const animation = await vi.waitFor(() => {
+		const [running] = containerElement.getAnimations({ subtree: true });
+		if (!running) {
+			throw new Error('展開アニメーションがまだ始まっていない');
+		}
+		return running;
+	});
+	animation.pause();
+	animation.currentTime = 200;
+	const marker = containerElement.firstElementChild!;
+	const halfwayHeight = marker.getBoundingClientRect().height;
+	const blockHeight = marker.firstElementChild!.getBoundingClientRect().height;
+	animation.finish();
+	await added;
+
+	// マーカーの目印（core）と、補間を許可するCSS（EditableAreaView）が指す値が
+	// ずれると補間されず、途中の高さは0かブロックの高さのどちらかになる
+	expect(blockHeight).toBeGreaterThanOrEqual(200);
+	expect(halfwayHeight).toBeGreaterThan(0);
+	expect(halfwayHeight).toBeLessThan(blockHeight);
+	expect(engine.getLiveBlocks()).toHaveLength(1);
+	expect(marker.isConnected).toBe(false);
 });

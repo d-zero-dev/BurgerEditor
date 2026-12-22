@@ -7,8 +7,10 @@ import type {
 import { UIStateStore } from '@burger-editor/core';
 import { cleanup, fireEvent } from '@testing-library/react';
 import { act } from 'react';
-import { test, expect, afterEach, beforeEach, vi } from 'vitest';
+import { test, expect, afterEach, beforeEach, onTestFinished, vi } from 'vitest';
+import { commands } from 'vitest/browser';
 
+import { animateInsertion } from '../animate-insertion.js';
 import { BLOCK_SWAP_VIEW_TRANSITION_CSS } from '../block-swap-view-transition-css.js';
 import { createMockEngine as createBaseMockEngine } from '../testing/create-mock-engine.js';
 import { renderWithEngine } from '../testing/render-with-engine.js';
@@ -106,6 +108,18 @@ function renderView(
 	return { ...utils, host: host as unknown as EditableAreaHost };
 }
 
+/**
+ * 高さ200pxのブロックを包んだ挿入マーカーを置く
+ * @param containerElement - マーカーを置く要素
+ */
+function mountInsertPoint(containerElement: HTMLElement) {
+	const marker = document.createElement('div');
+	marker.dataset.bgeComponent = 'insert-point';
+	marker.innerHTML = '<div style="height: 200px"></div>';
+	containerElement.append(marker);
+	return marker;
+}
+
 test('iframe文書内にコンテンツコンテナを構築してhostを解決する', () => {
 	const engine = createMockEngine();
 	const { host, container } = renderView(engine, 'main', '<p>hello</p>');
@@ -148,6 +162,70 @@ test('iframe文書にブロック入れ替え用のView Transitionスタイル�
 		.join('\n');
 
 	expect(styleText).toContain(BLOCK_SWAP_VIEW_TRANSITION_CSS);
+});
+
+test('挿入マーカーは途中の高さを通って中身の高さまで伸びる', async () => {
+	const { host } = renderView(createMockEngine());
+	const marker = mountInsertPoint(host.containerElement);
+
+	const inserted = host.animateInsertion!(marker);
+	const animation = marker.getAnimations().at(0)!;
+	animation.pause();
+	animation.currentTime = 200;
+	const halfwayHeight = marker.getBoundingClientRect().height;
+	animation.finish();
+	await inserted;
+
+	// easeは、時間の半分で進行度が約0.802になる。補間されないと、途中の高さは
+	// 0か200のどちらかになる
+	expect(halfwayHeight).toBeCloseTo(160.5, 0);
+	expect(marker.getBoundingClientRect().height).toBe(200);
+});
+
+test('補間を許可しない文書では、挿入マーカーは途中の高さを通らずに伸びて完了する', async () => {
+	const marker = mountInsertPoint(document.body);
+	onTestFinished(() => marker.remove());
+
+	const inserted = animateInsertion(marker);
+	const animation = marker.getAnimations().at(0)!;
+	animation.pause();
+	const heightAt = (currentTime: number) => {
+		animation.currentTime = currentTime;
+		return marker.getBoundingClientRect().height;
+	};
+
+	// 補間できない値は、進行度0.5（easeでは約117ms）で切り替わる
+	expect(heightAt(100)).toBe(0);
+	expect(heightAt(200)).toBe(200);
+
+	animation.finish();
+	await expect(inserted).resolves.toBeUndefined();
+});
+
+test('prefers-reduced-motion: reduceでは挿入マーカーがすぐ中身の高さになる', async () => {
+	await commands.emulateMedia({ reducedMotion: 'reduce' });
+	onTestFinished(async () => {
+		await commands.emulateMedia({ reducedMotion: null });
+	});
+	const { host } = renderView(createMockEngine());
+	const marker = mountInsertPoint(host.containerElement);
+
+	const inserted = host.animateInsertion!(marker);
+	expect(marker.getAnimations()).toEqual([]);
+	expect(marker.getBoundingClientRect().height).toBe(200);
+
+	await expect(inserted).resolves.toBeUndefined();
+});
+
+test('autoへの補間の許可は挿入マーカーの外に広がらない', () => {
+	const { host } = renderView(createMockEngine());
+	const marker = mountInsertPoint(host.containerElement);
+
+	const interpolateSize = (el: Element) =>
+		getComputedStyle(el).getPropertyValue('interpolate-size');
+
+	expect(interpolateSize(marker)).toBe('allow-keywords');
+	expect(interpolateSize(host.containerElement)).toBe('numeric-only');
 });
 
 test('再レンダリングしてもiframe要素の同一性が保たれる', () => {
