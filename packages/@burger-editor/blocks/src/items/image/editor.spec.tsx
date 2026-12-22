@@ -13,6 +13,7 @@ import { narrowElement } from '@burger-editor/utils';
 import { render, screen, fireEvent, act, cleanup } from '@testing-library/react';
 import { useState } from 'react';
 import { test, expect, describe, beforeEach, afterEach, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
 
 import { ImageEditor } from './editor.js';
 
@@ -233,6 +234,21 @@ describe('ImageEditor', () => {
 		const mediaInput = getInput('メディアクエリー');
 		expect(mediaInput.disabled).toBe(true);
 		expect(screen.queryByLabelText('メディアクエリーの候補')).toBeNull();
+	});
+
+	test('タブパネルは選択中のタブを aria-labelledby で指し、Tab で止まれる', () => {
+		render(<Harness engine={createMockEngine()} />);
+
+		const panel = screen.getByRole('tabpanel');
+		const first = screen.getByRole('tab', { name: '画像1' });
+		const second = screen.getByRole('tab', { name: '画像2' });
+		expect(screen.getByRole('tablist', { name: '画像の切り替え' })).toBeTruthy();
+		expect(panel.getAttribute('aria-labelledby')).toBe(first.id);
+		expect(panel.tabIndex).toBe(0);
+
+		invokeCommand(second);
+
+		expect(panel.getAttribute('aria-labelledby')).toBe(second.id);
 	});
 
 	test('タブ2ではalt欄が無効化され、画像1で編集する旨の注記が表示される', () => {
@@ -653,6 +669,18 @@ describe('画像2のメディアクエリーの既定値と選択', () => {
 		expect(latest?.width?.[0]).toBe(300);
 	});
 
+	test('実際の矢印キーで画像2のタブへ移ると、パネルが画像2に切り替わる', async () => {
+		vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', false);
+		render(<MediaHarness media={['', '']} />);
+		screen.getByRole('tab', { name: '画像1' }).focus();
+
+		await userEvent.keyboard('{ArrowRight}');
+
+		await expect
+			.poll(() => screen.queryByRole('tabpanel', { name: '画像2' }))
+			.not.toBeNull();
+	});
+
 	test('画像2を読み込んだとき、メディアクエリーが空なら (max-width: 767px) が選択欄と state に入る', async () => {
 		let latest: ImageData | undefined;
 		render(<MediaHarness media={['', '']} onState={(s) => (latest = s)} />);
@@ -925,6 +953,31 @@ describe('画像2のメディアクエリーの既定値と選択', () => {
 		const note = screen.getByText(/先に画像を選択/);
 		expect(select.getAttribute('aria-describedby')).toBe(note.id);
 		expect(getInput('メディアクエリー').getAttribute('aria-describedby')).toBe(note.id);
+	});
+
+	test('画像2のタブを押し直しても、フォーカスが戻っても、選んだ「その他」は保たれる', async () => {
+		render(
+			<MediaHarness
+				media={['', '(max-width: 767px)']}
+				mediaQueries={['(max-width: 767px)']}
+			/>,
+		);
+		await settle();
+		const tab = screen.getByRole('tab', { name: '画像2' });
+		invokeCommand(tab);
+		await settle();
+		fireEvent.change(getSelect('メディアクエリーの候補'), {
+			target: { value: '__bge-other__' },
+		});
+
+		invokeCommand(tab);
+		act(() => {
+			tab.focus();
+		});
+		await settle();
+
+		expect(getSelect('メディアクエリーの候補').value).toBe('__bge-other__');
+		expect(getInput('メディアクエリー').disabled).toBe(false);
 	});
 
 	test('「その他」で空にしたまま欄を離れると、その場で既定値（候補の先頭）に戻る', async () => {

@@ -83,6 +83,7 @@ export function ImageEditor({ state, setState, slideName }: ImageEditorProps) {
 	// 同一documentに複数のimageアイテムエディタが同時に開いてもhtmlFor/
 	// aria-*の参照先が混線しないよう、ハードコードIDではなくuseIdで一意化する
 	const uid = useId();
+	const createTabId = (index: number) => `${uid}-tab-${index}`;
 	const [currentIndex, setCurrentIndex] = useState(0);
 	const currentIndexRef = useRef(0);
 	const [fieldsetDisabled, setFieldsetDisabled] = useState(false);
@@ -272,13 +273,17 @@ export function ImageEditor({ state, setState, slideName }: ImageEditorProps) {
 						current={currentIndex}
 						onChange={selectTab}
 						contentId={`${uid}-tabs-content`}
+						label="画像の切り替え"
+						createTabId={createTabId}
 						createLabel={tabLabel}
 					/>
 
+					{/* パネルの先頭はフォーカスできないプレビューなので、パネル自体を Tab で止める */}
 					<div
 						id={`${uid}-tabs-content`}
 						role="tabpanel"
-						aria-label={tabLabel(currentIndex)}>
+						aria-labelledby={createTabId(currentIndex)}
+						tabIndex={0}>
 						<Preview path={currentPath} />
 						{loadError ? <p role="alert">{loadError}</p> : null}
 						<div>
