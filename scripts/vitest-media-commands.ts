@@ -24,6 +24,6 @@ const emulateMedia: BrowserCommand<[features: MediaFeatures]> = async (
 };
 
 /**
- * ブラウザで動く Vitest プロジェクト（blocks / runtime）に登録するコマンド
+ * ブラウザで動く Vitest プロジェクト（blocks / client / runtime）に登録するコマンド
  */
 export const mediaCommands = { emulateMedia };
