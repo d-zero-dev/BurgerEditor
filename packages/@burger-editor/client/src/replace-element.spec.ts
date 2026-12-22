@@ -58,6 +58,6 @@ test('prefers-reduced-motion: reduce では View Transition がすぐ終わる',
 	await replaceElement(elA, elB);
 	const elapsed = performance.now() - started;
 
-	// Issue #1106 の手動計測（reduce 時 ~34ms）に余裕を持たせた上限
+	// 手動計測（reduce 時 ~34ms）に余裕を持たせた上限
 	expect(elapsed).toBeLessThan(200);
 });
