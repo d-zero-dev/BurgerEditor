@@ -71,7 +71,7 @@
 		"@d-zero/textlint-config": "5.1.4",
 		"@d-zero/tsconfig": "2.0.1",
 		"@markuplint/jsx-parser": "4.18.4",
-		"@markuplint/react-spec": "5.10.0",
+		"@markuplint/react-spec": "5.11.0",
 		"@vitest/browser": "5.1.2",
 		"@vitest/browser-playwright": "5.1.2",
 		"eslint-plugin-react-hooks": "7.1.1",
@@ -83,7 +83,7 @@
 		"pixelmatch": "8.0.0",
 		"playwright": "1.66.1",
 		"pngjs": "7.0.0",
-		"renovate": "45.43.4",
+		"renovate": "45.43.8",
 		"typescript": "5.9.3",
 		"vitest": "5.1.2"
 	},
