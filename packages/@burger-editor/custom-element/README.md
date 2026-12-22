@@ -58,7 +58,7 @@ editor.editor.chain().focus().toggleBold().run(); // TipTap への直接アク�
 | `list-indent` / `list-outdent` | リストの字下げ・字上げ |
 | `h3` / `h4` / `h5` / `h6`      | 見出しレベル切替       |
 
-指定順がそのまま表示順になる。完全な一覧は型定義参照。
+書式ボタンは指定したものだけを表示する（モード切り替えは常に表示する）。並び順は固定で、指定順には左右されない（矢印キーの移動もこの並び順）。完全な一覧は型定義参照。
 
 ### `value`プロパティ
 
@@ -133,6 +133,8 @@ defineBgeWysiwygEditorElement({
 ## ブラウザサポート
 
 ツールバーが Invoker Commands API（`command`/`commandfor`）を使用するため、対応ブラウザが下限（ポリフィルなし）。対応状況はhttps://caniuse.com/mdn-api_commandeventを参照。
+
+ツールバーの矢印キー移動は[`focusgroup`属性](https://open-ui.org/components/scoped-focusgroup.explainer/)（Chrome 150 以降）で実現しています。未対応のブラウザでは、ボタンごとに Tab で止まります。
 
 ## License
 

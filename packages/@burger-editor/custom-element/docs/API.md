@@ -203,6 +203,13 @@ editorElement.syncWysiwygToTextarea();
 
 ## キーボード操作
 
+ツールバーは`role="toolbar"`（名前は「書式」）で、`focusgroup`属性により Tab では 1 回だけ止まります。[`focusgroup`](https://open-ui.org/components/scoped-focusgroup.explainer/)に未対応のブラウザ（Chrome 150 より前など）では矢印キーで移動せず、ボタンごとに Tab で止まります。
+
+- 左右の矢印キーで、ボタンの間を移動します。`disabled`のボタンは飛ばします。端から反対の端へは回りません。上下の矢印キーでは移動しません
+- Home と End で、最初と最後のボタンへ移動します
+- Tab で次の操作部品へ出ます。Shift+Tab で戻ると、最後にフォーカスしていたボタンに戻ります
+- `experimental.textOnlyMode`のモード切り替えのセレクトボックスは矢印キーの移動に含まず、Tab で止まります
+
 リストの中の Tab/Shift+Tab は本文を変えず、ブラウザの標準どおりフォーカスを前後の操作部品へ移します（キーボードだけで操作する利用者が、エディタの中に取り残されないようにするため）。リスト項目の字下げ・字上げは、次のどちらかで行います。
 
 - `Mod-]`（字下げ）と`Mod-[`（字上げ）。`Mod`は macOS では Command、それ以外では Ctrl

@@ -313,6 +313,8 @@ syncCustomButton();
 this.querySelector('[data-bge-toolbar-group]').append(customButton);
 ```
 
+ツールバーの 1 つ目の`[data-bge-toolbar-group]`に足したボタン（上の例）は、矢印キーの移動に自動で加わり、`focusgroup`対応ブラウザでは Tab で個別に止まりません。`<select>`や入力欄のように矢印キーを自分で使う部品を足すときは、`focusgroup="none"`を付けた要素で包みます。包んだ部品は Tab で止まり、その後ろにあるボタン（HTML Mode など）も、別の Tab の停止位置になります。
+
 ### 例2: カスタムモードインジケーターの追加
 
 ```typescript

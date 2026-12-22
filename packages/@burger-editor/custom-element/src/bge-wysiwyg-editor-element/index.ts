@@ -122,6 +122,7 @@ const TOOLBAR_BUTTON_ACCESSIBLE_NAMES: Readonly<Record<string, string>> = {
 	'align-end': '右寄せ',
 } as const;
 
+const TOOLBAR_ACCESSIBLE_NAME = '書式';
 const MODE_SELECTOR_ACCESSIBLE_NAME = '編集モード';
 
 /**
@@ -338,12 +339,15 @@ export class BgeWysiwygEditorElement extends HTMLElement {
 			// Default commands
 			BgeWysiwygEditorElement.defaultCommands;
 
+		// ツールバーの Tab 停止と矢印キー移動は focusgroup 属性に任せる。未対応の
+		// ブラウザでは、ボタンごとに Tab で止まるだけで操作はできるので、
+		// roving tabindex のスクリプトで補わない
 		setPlainInnerHTML.call(
 			this,
 			`
 			<fieldset>
 				<legend>${label}</legend>
-				<div data-bge-toolbar>
+				<div data-bge-toolbar role="toolbar" aria-label="${TOOLBAR_ACCESSIBLE_NAME}" focusgroup="toolbar">
 					<div data-bge-toolbar-group>
 						${commands.includes('bold') ? renderIconToolbarButton(this.id, toggleCommand, 'bold', IconBold) : ''}
 						${commands.includes('italic') ? renderIconToolbarButton(this.id, toggleCommand, 'italic', IconItalic) : ''}
@@ -371,7 +375,10 @@ export class BgeWysiwygEditorElement extends HTMLElement {
 						${commands.includes('align-center') ? renderIconToolbarButton(this.id, toggleCommand, 'align-center', IconAlignCenter) : ''}
 						${commands.includes('align-end') ? renderIconToolbarButton(this.id, toggleCommand, 'align-end', IconAlignRight) : ''}
 					</div>
-					<div data-bge-toolbar-group>
+					<div data-bge-toolbar-group ${
+						// select は矢印キーを自分で使うので、ツールバーの矢印キー移動から外して Tab で止める
+						BgeWysiwygEditorElement.experimentalTextOnlyMode ? 'focusgroup="none"' : ''
+					}>
 						${
 							BgeWysiwygEditorElement.experimentalTextOnlyMode
 								? `<select data-bge-mode-selector aria-label="${MODE_SELECTOR_ACCESSIBLE_NAME}">
