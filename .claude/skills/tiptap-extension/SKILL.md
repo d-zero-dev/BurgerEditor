@@ -12,7 +12,7 @@ when_to_use: '@burger-editor/custom-element の Wysiwyg に新しい書式（Mar
 
 ## 最重要事項
 
-- ボタン追加は **6 箇所の同期** が必要: `EditorNode` 型 / `BgeWysiwygElement` の操作メソッド / `getCurrentEditorState` / `BUTTON_TO_STATE_KEY_MAP` / テンプレートのボタン HTML / `bindToggle()` の case。1 つでも漏れるとボタンが表示されない・動かない・状態が更新されない（症状は [references/pitfalls.md](references/pitfalls.md)）
+- ボタン追加は **7 箇所の同期** が必要: `EditorNode` 型 / `BgeWysiwygElement` の操作メソッド / `getCurrentEditorState` / `BUTTON_TO_STATE_KEY_MAP` / `TOOLBAR_BUTTON_ACCESSIBLE_NAMES` / テンプレートのボタン / `bindToggle()` の case。1 つでも漏れるとボタンが表示されない・動かない・状態が更新されない・要素の初期化が失敗する（症状は [references/pitfalls.md](references/pitfalls.md)）
 - **公式拡張を優先する**。独自の属性・挙動が必要なときだけカスタム拡張を書く
 - 依存は **バージョン固定** で追加する（`^` / `~` 禁止）
 - Vitest は型チェックしない。型の整合は `yarn build` で確認する
@@ -85,21 +85,23 @@ yarn workspace @burger-editor/custom-element add @tiptap/extension-xxx@<他の @
 
 - [ ] `@tabler/icons/outline/<icon>.svg?raw` からアイコンをインポートする
 - [ ] `BUTTON_TO_STATE_KEY_MAP` に `'kebab-case ボタン名': 'camelCaseStateKey'` を追加する
-- [ ] テンプレートにボタンを追加する。起動は Invoker Commands で宣言済みの `toggleCommand` 変数を使う（`this.id` は未指定時に自動採番される）
+- [ ] `TOOLBAR_BUTTON_ACCESSIBLE_NAMES` に `'kebab-case ボタン名': '操作名'` を追加する（無いと `renderIconToolbarButton()` が例外を投げる）
+- [ ] テンプレートに `renderIconToolbarButton()` でボタンを追加する。起動は Invoker Commands で宣言済みの `toggleCommand` 変数を使う（`this.id` は未指定時に自動採番される）
 
   ```ts
-  ${commands.includes('subscript') ? `<button type="button" ${toggleCommand} data-bge-toolbar-button="subscript">${IconSubscript}</button>` : ''}
+  ${commands.includes('subscript') ? renderIconToolbarButton(this.id, toggleCommand, 'subscript', IconSubscript) : ''}
   ```
 
+- [ ] 押下状態を持たないボタン（押すたびに 1 回作用する操作）は、`NON_TOGGLE_BUTTONS` にも追加する（無いと `aria-pressed` が付き、トグルボタンとして読まれる）
 - [ ] `bindToggle()` の `switch` に `case '<ボタン名>'` を追加し、手順 3 のメソッドを呼ぶ
 - [ ] 既定で表示する場合のみ `static defaultCommands` に追加する
 - `updateButtonState()` はマップ経由で状態を反映するため編集不要
-- `bindToggle()` に `case 'h1'` が無いのは既知の不具合（別 issue）。ここでは直さない
 
 ### 6. テストを追加する
 
 - `packages/@burger-editor/custom-element/src/bge-wysiwyg-element/index.spec.ts`: `expectHTML` で要素・属性が保持されること、不正な属性値が除去されること、HTML ⇔ Wysiwyg 切替ができること（構造変更として検出されないこと）
 - ボタンを足した場合は `packages/@burger-editor/custom-element/src/bge-wysiwyg-editor-element/index.button-state.spec.ts` にボタンの存在・状態・kebab→camel マッピングのテストを追加し、ボタン総数を数えているテスト名・アサーションを更新する
+- `static defaultCommands` に足した場合は `packages/@burger-editor/custom-element/src/bge-wysiwyg-editor-element/index.toolbar-accessible-name.spec.ts` の `EXPECTED_TOOLBAR_BUTTON_NAMES` にも操作名を追加する（既定のボタンを全件照合する）
 
 テスト例は [references/custom-extension.md](references/custom-extension.md#テスト例)。
 
@@ -129,5 +131,5 @@ subscript / superscript（公式拡張）と段落整列（カスタム拡張）
 - `packages/@burger-editor/custom-element/src/bge-wysiwyg-element/types.ts` — `EditorNode`
 - `packages/@burger-editor/custom-element/src/bge-wysiwyg-element/index.ts` — `toggleSubscript()` / `toggleAlign()`
 - `packages/@burger-editor/custom-element/src/utils/get-current-editor-state.ts` — `getCurrentEditorState`
-- `packages/@burger-editor/custom-element/src/bge-wysiwyg-editor-element/index.ts` — `BUTTON_TO_STATE_KEY_MAP` / テンプレート / `bindToggle()` / `defaultCommands`
+- `packages/@burger-editor/custom-element/src/bge-wysiwyg-editor-element/index.ts` — `BUTTON_TO_STATE_KEY_MAP` / `TOOLBAR_BUTTON_ACCESSIBLE_NAMES` / テンプレート / `bindToggle()` / `defaultCommands`
 - `packages/@burger-editor/custom-element/src/bge-wysiwyg-element/index.spec.ts` / `packages/@burger-editor/custom-element/src/bge-wysiwyg-editor-element/index.button-state.spec.ts` — テスト

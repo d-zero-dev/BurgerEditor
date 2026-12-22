@@ -5,6 +5,7 @@
 ## 目次
 
 - [ツールバーボタンが表示されない](#ツールバーボタンが表示されない)
+- [ツールバー全体が出ず、要素の初期化が例外になる](#ツールバー全体が出ず要素の初期化が例外になる)
 - [ボタンを押しても何も起きない](#ボタンを押しても何も起きない)
 - [ボタンの disabled / aria-pressed が更新されない](#ボタンの-disabled--aria-pressed-が更新されない)
 - [型エラーで build が落ちる](#型エラーで-build-が落ちる)
@@ -16,15 +17,18 @@
 
 ## ツールバーボタンが表示されない
 
-- 表示可否は `src/bge-wysiwyg-editor-element/index.ts` のテンプレート内 `commands.includes('xxx')` 分岐で決まる。分岐（ボタン HTML）自体が無いと、どの指定でも表示されない
+- 表示可否は `src/bge-wysiwyg-editor-element/index.ts` のテンプレート内 `commands.includes('xxx')` 分岐で決まる。分岐（`renderIconToolbarButton()` の呼び出し）自体が無いと、どの指定でも表示されない
 - `commands` 属性が指定されている場合は、その値に含まれるボタンだけが出る。`static defaultCommands` は `commands` 属性が無いときにだけ使われる
 - `commands` 属性の値は `trim()` と `toLowerCase()` を通る。ボタン名は小文字の kebab-case にする
+
+## ツールバー全体が出ず、要素の初期化が例外になる
+
+- `TOOLBAR_BUTTON_ACCESSIBLE_NAMES` にボタン名が無いと、`renderIconToolbarButton()` が `Missing accessible name for toolbar button: <name>` を投げる
 
 ## ボタンを押しても何も起きない
 
 - `bindToggle()` の `switch` に該当ボタン名の `case` が無い。`default` が無いので無言で何もしない
-- ボタン HTML に `${toggleCommand}`（`command="--wysiwyg-toggle"` と `commandfor`）が付いていない。click ハンドラは使わない規約のため、Invoker Commands が無いと起動しない
-- 既知の例: テンプレートには `h1` ボタンがあるが `bindToggle()` に `case 'h1'` が無い（別 issue で扱う既知の不具合）
+- `renderIconToolbarButton()` に `toggleCommand` を渡していない（`command="--wysiwyg-toggle"` と `commandfor` が付かず、起動しない）。click ハンドラは使わない規約のため、Invoker Commands が必要
 
 ## ボタンの disabled / aria-pressed が更新されない
 
