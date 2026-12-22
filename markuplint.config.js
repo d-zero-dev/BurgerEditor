@@ -23,12 +23,27 @@ export default {
 	},
 	nodeRules: [
 		{
-			// ReactのonDoubleClickをreact-specが未収載のため許可
+			// ReactのonDoubleClickをreact-specが未収載のため許可。focusgroupstartは
+			// markuplintの仕様データが未収載のため許可
 			selector: 'button',
 			rules: {
 				'invalid-attr': {
 					options: {
-						allowAttrs: [{ name: 'onDoubleClick', value: 'Any' }],
+						allowAttrs: [
+							{ name: 'onDoubleClick', value: 'Any' },
+							{ name: 'focusgroupstart', value: 'Any' },
+						],
+					},
+				},
+			},
+		},
+		{
+			// focusgroupはmarkuplintの仕様データが未収載のため許可
+			selector: '[role="tablist"]',
+			rules: {
+				'invalid-attr': {
+					options: {
+						allowAttrs: [{ name: 'focusgroup', value: 'Any' }],
 					},
 				},
 			},
