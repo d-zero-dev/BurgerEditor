@@ -14,7 +14,11 @@ yarn add @burger-editor/client @burger-editor/core @burger-editor/blocks react@1
 
 ## 対応ブラウザ
 
+管理画面（このパッケージの UI）は、最新の Chrome 安定版だけを対象にしています。
+
 タブ（`Tabs`）の矢印キーと Home/End の移動は[`focusgroup`属性](https://open-ui.org/components/scoped-focusgroup.explainer/)（Chrome 150 以降）で実現しています。未対応のブラウザでは、タブごとに Tab で止まり、押下で選びます。
+
+ブロックを挿入するときの展開アニメーションは[`interpolate-size`プロパティ](https://developer.mozilla.org/docs/Web/CSS/Reference/Properties/interpolate-size)（Chrome 129 以降）で実現しています。未対応のブラウザでは、途中の高さを通らず、少し遅れて一度に表示されます。挿入の結果は変わりません。
 
 ## Related Packages
 
