@@ -272,21 +272,6 @@ export default class BlockConfigDialog extends EditorDialog {
 			}
 		}
 	}
-	/**
-	 * 編集完了時に実行する
-	 */
-	override complete() {
-		const currentBlock = BgE.editor.getCurrentBlock();
-		if (currentBlock) {
-			currentBlock.importOptions(this.#exportOption());
-			currentBlock.importCustomClassList(this.#exportCustomClassList());
-			currentBlock.importId(this.#exportId());
-			currentBlock.importGridInfo(this.#exportGridInfo());
-			currentBlock.importScheduledPublishing(this.#exportScheduledPublishing());
-		}
-
-		this.close();
-	}
 
 	#importScheduledPublishing(scheduledPublishing: IScheduledPublishing) {
 		for (const [mode, datetime] of [
@@ -343,6 +328,22 @@ export default class BlockConfigDialog extends EditorDialog {
 			this.#importGridInfo(currentBlock.exportGridInfo());
 			this.#importScheduledPublishing(currentBlock.exportScheduledPublishing());
 		}
+	}
+
+	/**
+	 * 編集完了時に実行する
+	 */
+	override complete() {
+		const currentBlock = BgE.editor.getCurrentBlock();
+		if (currentBlock) {
+			currentBlock.importOptions(this.#exportOption());
+			currentBlock.importCustomClassList(this.#exportCustomClassList());
+			currentBlock.importId(this.#exportId());
+			currentBlock.importGridInfo(this.#exportGridInfo());
+			currentBlock.importScheduledPublishing(this.#exportScheduledPublishing());
+		}
+
+		this.close();
 	}
 
 	/**
