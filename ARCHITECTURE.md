@@ -74,25 +74,25 @@ graph TD
     storybook --> runtime
 ```
 
-| パッケージ       | 実行環境      | 何があるか                                                                                              |
-| ---------------- | ------------- | ------------------------------------------------------------------------------------------------------- |
-| `utils`          | 共通          | 日付・Markdown 変換などの汎用関数                                                                       |
-| `frozen-patty`   | 共通          | `data-*`属性で HTML とデータを相互変換する（テンプレートエンジンなし）                                  |
-| `core`           | ブラウザ/Node | エディタエンジン`BurgerEditorEngine`、ブロック・アイテムのモデル、UI 状態ストア、コマンドバス           |
-| `custom-element` | ブラウザ      | TipTap による`<bge-wysiwyg>` / `<bge-wysiwyg-editor>`                                                   |
-| `client`         | ブラウザ      | `core`の UI を React で実装したもの。`client/ui`でアイテムエディタ用の部品を公開                        |
-| `blocks`         | ブラウザ/Node | 標準アイテムとカタログ。ルートエントリ（Node でも読める）と`blocks/editor`（ブラウザ専用）の 2 つの入口 |
-| `migrator`       | ブラウザ/Node | v3 のコンテンツを v4 へ移行する                                                                         |
-| `legacy`         | 共通          | v3 互換のための定義                                                                                     |
-| `inspector`      | Node          | 保存済み HTML の検査・CSS 変数の検索                                                                    |
-| `file-io`        | Node          | 設定ファイルの解決、ページの読み書き、仮想パスの解決、Node で`core`を動かすための DOM                   |
-| `cli`            | Node          | AI エージェント向けの JSON 出力 CLI と、エージェント向けツールの定義                                    |
-| `local`          | Node+ブラウザ | ローカルファイルを編集する CMS（`bge`コマンド）と、ブラウザへ編集を届ける Agent Hub                     |
-| `mcp-server`     | Node          | MCP サーバー（`bge-mcp-server`）。v3 互換ツールと`cli`のエージェント向けツールを登録する                |
-| `css`            | 配布物        | `blocks`の CSS をまとめて配布する                                                                       |
-| `runtime`        | ブラウザ      | 公開ページ側で動くランタイム（画像モーダル・カルーセル）。他のどのパッケージにも依存しない              |
-| `build`          | Node          | 設定から公開ページの runtime の初期化コードを生成する Vite・esbuild のプラグイン                        |
-| `storybook`      | 開発用        | 管理画面 UI と公開ページ表示のカタログ（private。他のパッケージから依存されない末端）                   |
+| パッケージ       | 実行環境      | 何があるか                                                                                                                     |
+| ---------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `utils`          | 共通          | 日付・Markdown 変換などの汎用関数                                                                                              |
+| `frozen-patty`   | 共通          | `data-*`属性で HTML とデータを相互変換する（テンプレートエンジンなし）                                                         |
+| `core`           | ブラウザ/Node | エディタエンジン`BurgerEditorEngine`、ブロック・アイテムのモデル、UI 状態ストア、コマンドバス                                  |
+| `custom-element` | ブラウザ      | TipTap による`<bge-wysiwyg>` / `<bge-wysiwyg-editor>`                                                                          |
+| `client`         | ブラウザ      | `core`の UI を React で実装したもの。`client/ui`でアイテムエディタ用の部品を公開                                               |
+| `blocks`         | ブラウザ/Node | 標準アイテムとカタログ。ルートエントリ（Node でも読める）と`blocks/editor`（ブラウザ専用）の 2 つの入口                        |
+| `migrator`       | ブラウザ/Node | v3 のコンテンツを v4 へ移行する                                                                                                |
+| `legacy`         | 共通          | v3 互換のための定義                                                                                                            |
+| `inspector`      | Node          | 保存済み HTML の検査・CSS 変数の検索                                                                                           |
+| `file-io`        | Node          | 設定ファイルの解決、ページの読み書き、仮想パスの解決、Node で`core`を動かすための DOM                                          |
+| `cli`            | Node          | AI エージェント向けの JSON 出力 CLI と、エージェント向けツールの定義                                                           |
+| `local`          | Node+ブラウザ | ローカルファイルを編集する CMS（`bge`コマンド）と、ブラウザへ編集を届ける Agent Hub                                            |
+| `mcp-server`     | Node          | MCP サーバー（`bge-mcp-server`）。v3 互換ツールと`cli`のエージェント向けツールを登録する                                       |
+| `css`            | 配布物        | `blocks`の CSS をまとめて配布する                                                                                              |
+| `runtime`        | ブラウザ      | 公開ページ側で動くランタイム（画像モーダル・カルーセル・アイテムに入ったブロック構造の除去）。他のどのパッケージにも依存しない |
+| `build`          | Node          | 設定から公開ページの runtime の初期化コードを生成する Vite・esbuild のプラグイン                                               |
+| `storybook`      | 開発用        | 管理画面 UI と公開ページ表示のカタログ（private。他のパッケージから依存されない末端）                                          |
 
 ## 境界と所有権
 
@@ -130,6 +130,7 @@ graph TD
 
 - **`local`のブラウザバンドルには`core`が 2 つ入っている。** `client`の dist に inline されたものと、直接 import されたもの。`BurgerBlock`/`Item`の登録表はモジュール単位の状態なので、片方からもう片方のブロックは見えない。ブラウザ側コードは稼働中のブロックに対して、`core`の関数ではなくエンジンのメソッド（`engine.getLiveBlocks()`/`engine.applyLiveBlockOp()`）を呼ぶ。コマンドバスの`receiverId`の連番も、同じ理由でモジュールのコピーごとにしか一意でない。
 - **1 つの document に複数のエンジンを置ける。** document 全体で固定の ID は使わず、エンジンごとの ID（`engine.commandBus.receiverId`、ダイアログの`useId()`）を使う。逆に、`<bge-wysiwyg-editor>`の`classList`・テキスト編集モードの設定・Google Maps の script・ブロックのクリップボード（`sessionStorage`）は、意図して document 単位で共有している。
+- **ブロック構造（コンテナ・グループ・アイテム）は入れ子にならない。** 公開ページの CSS（`blocks`の`general.css`）は子孫結合子で選ぶので、アイテムの中のブロック構造には外側のブロックの CSS が当たる。公開ページでは`runtime`の`guardStructure()`が、後から入った新しいものだけを取り除く（ページにあった内容を含むものは残して知らせる）。保存済みの HTML の入れ子は残り、ソース編集とエージェントの書き込みは入れ子を検査しない。
 - **クリックイベントは使わない。** `onClick`・`addEventListener('click')`・`click()`は ESLint で禁止している。ボタンの動作は Invoker Commands（`command`/`commandfor`）で宣言する。エンジンを動かすコマンドはエンジンのコマンドバスを、表示だけを変えるコマンドはコンポーネント自身を指し、`useCommand()`で受け取る。
 - **`engine`は props で渡さない。** 配下のコンポーネントは`useEngine()`で読む。アイテムの`Editor`の props も`{ state, setState, item }`だけ。
 - **`createItem()`の戻り値はスプレッドできない。** テスト用の getter（`_`）が throw する。合成するときは、`createItem()`に通す前の素の定義オブジェクトを使う。
