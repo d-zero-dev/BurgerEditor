@@ -1,9 +1,11 @@
+import type { StructureGuard } from './structure-guard.js';
 import type { BurgerEditorRuntime, BurgerEditorRuntimeConfig } from './types.js';
 
 import { setupCarousels } from './carousel/index.js';
 import { resolvePatterns } from './carousel/patterns.js';
 import { setupImageModals } from './image-modal/index.js';
 import { claim, managedByAnother, runtimesOf } from './registry.js';
+import { guardStructure } from './structure-guard.js';
 
 /**
  * Sets up the BurgerEditor content in `root` and returns a handle that undoes it.
@@ -11,10 +13,19 @@ import { claim, managedByAnother, runtimesOf } from './registry.js';
  * Everything runs synchronously, in this order: the configuration is checked, `root`
  * must be connected, and `root` is claimed in the page's shared registry (another
  * runtime, in this bundle or another, may not manage the same range, an ancestor or
- * a descendant). Only then is anything set up: each carousel with its pattern, and
- * the image modals. If a setup throws or does not return a function, the setups that
- * ran before it are undone, `root` is released and the error is rethrown. What the
+ * a descendant). Only then is `root` watched (while the document is loading, from
+ * `DOMContentLoaded` on) and anything set up: each carousel with its pattern, and the
+ * image modals. If a setup throws or does not return a function, the setups that ran
+ * before it are undone, `root` is released and the error is rethrown. What the
  * failing setup changed itself is not undone: it has no cleanup.
+ *
+ * Until `destroy()`, a block structure (an element with `data-bge-container`,
+ * `data-bge-container-frame`, `data-bge-group` or `data-bge-item`, or one of these
+ * attributes added to an element) that is put into an item of `root` is removed and
+ * reported with `console.error`: the CSS of the page does not expect one there. What
+ * was nested when the watch started stays, and a structure that holds content the
+ * page had, such as a block a script moves into an item, is left and only reported.
+ * See the README for what is kept and what is not guaranteed.
  *
  * `root` must stay where it is while the runtime runs. A runtime whose root is
  * detached without `destroy()` is not seen when another runtime claims a range, so
@@ -66,6 +77,7 @@ export function initBurgerEditorRuntime(
 	const carousels = new WeakSet<Element>();
 	const buttons = new WeakSet<Element>();
 	let release: (() => void) | null = null;
+	let guard: StructureGuard | null = null;
 
 	const setupIn = (scope: Document | Element | ShadowRoot) => {
 		setupCarousels(scope, patterns, carousels, cleanups);
@@ -77,10 +89,17 @@ export function initBurgerEditorRuntime(
 	const runtime: BurgerEditorRuntime = Object.freeze({
 		root,
 		init(element: Element) {
+			// First: a script may add content and call init() before the observer is
+			// told of it
+			guard?.flush();
 			if (!release) {
 				throw new Error('[BurgerEditor] The runtime is destroyed');
 			}
 			if (!root.contains(element)) {
+				// A block structure in an item, which the guard removed and reported
+				if (guard?.took(element)) {
+					return;
+				}
 				throw new Error('[BurgerEditor] The element is outside the root of the runtime');
 			}
 			if (managedByAnother(element, runtime)) {
@@ -88,6 +107,7 @@ export function initBurgerEditorRuntime(
 					'[BurgerEditor] Another runtime manages this element, an ancestor or a descendant of it',
 				);
 			}
+			guard?.accept(element);
 			setupIn(element);
 		},
 		destroy() {
@@ -96,12 +116,14 @@ export function initBurgerEditorRuntime(
 			}
 			const releaseRoot = release;
 			release = null;
-			// Every cleanup runs even if one throws, and the root is released in any
-			// case, so a broken pattern cannot keep the range owned
+			// Stopping the watch and every cleanup run even if one of them throws, and
+			// the root is released in any case, so a broken pattern cannot keep the
+			// range owned
 			let failure: { error: unknown } | null = null;
-			for (const cleanup of cleanups.splice(0).toReversed()) {
+			const steps = [() => guard?.stop(), ...cleanups.splice(0).toReversed()];
+			for (const step of steps) {
 				try {
-					cleanup();
+					step();
 				} catch (error) {
 					failure ??= { error };
 				}
@@ -115,6 +137,8 @@ export function initBurgerEditorRuntime(
 
 	release = claim(root, runtime);
 	try {
+		// Before the setups: it takes what the page saved, and watches what they add
+		guard = guardStructure(root);
 		setupIn(root);
 	} catch (error) {
 		runtime.destroy();

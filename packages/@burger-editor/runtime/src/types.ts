@@ -169,15 +169,21 @@ export interface BurgerEditorRuntime {
 
 	/**
 	 * Sets up what is in `element` (and `element` itself) that this runtime has not
-	 * set up yet, skipping what it has. `element` must be in `root`
-	 * @throws {Error} when `element` is outside `root`, or the runtime is destroyed
+	 * set up yet, skipping what it has. `element` must be in `root`. Changes to
+	 * `root` that the watch of block structures has not handled yet are handled
+	 * first. An element the watch removed, then or earlier, is skipped: nothing is
+	 * set up in it. Block structures nested in the items of `element` are kept, as
+	 * content the page saved
+	 * @throws {Error} when `element` is outside `root`, another runtime manages it,
+	 * or the runtime is destroyed
 	 */
 	init(element: Element): void;
 
 	/**
-	 * Undoes everything this runtime set up, synchronously, and releases `root` so
-	 * another runtime may manage it. It works after `root` is detached. Calling it
-	 * again does nothing
+	 * Undoes everything this runtime set up and stops watching `root`,
+	 * synchronously, and releases `root` so another runtime may manage it. The block
+	 * structures it removed are not put back. It works after `root` is detached.
+	 * Calling it again does nothing
 	 */
 	destroy(): void;
 }
