@@ -1,37 +1,37 @@
 # `@burger-editor/file-io`
 
-Node 側のファイル I/O 集約パッケージ。`@burger-editor/local`（ブラウザ UI 付き CMS サーバー）と`@burger-editor/cli`/`@burger-editor/mcp-server`（AI エージェント向け非対話レイヤー）が**共有**して使う。
+Node.jsで、BurgerEditorの設定ファイルを読み込み、ページのファイルを読み書きするための共通パッケージ。`@burger-editor/local`（ブラウザの編集画面が付いたCMSサーバー）と、`@burger-editor/cli`・`@burger-editor/mcp-server`（AIエージェント向けのCLIとMCPサーバー）が共通で使う。
 
-## Installation
+## インストール
 
 ```sh
 yarn add @burger-editor/file-io
 ```
 
-`@burger-editor/core`と`@burger-editor/blocks`は依存として一緒にインストールされる。
+`@burger-editor/core`と`@burger-editor/blocks`は、依存パッケージとして一緒にインストールされる。
 
-## Related Packages
+## 関連パッケージ
 
-| パッケージ                                    | 関係                                                      | 使い分け                                       |
-| --------------------------------------------- | --------------------------------------------------------- | ---------------------------------------------- |
-| [`@burger-editor/core`](../core/)             | ブロック仕様の定義元（依存）                              | file-io 単独不可                               |
-| [`@burger-editor/blocks`](../blocks/)         | 標準カタログ（依存）                                      | file-io 単独不可                               |
-| [`@burger-editor/local`](../local/)           | ブラウザ UI 付き CMS サーバー。file-io を利用             | 通常の編集はこちら経由（file-io は内包される） |
-| [`@burger-editor/cli`](../cli/)               | AI エージェント／スクリプト向け CLI。file-io を利用       | スクリプト経由のバッチ編集はこちら経由         |
-| [`@burger-editor/mcp-server`](../mcp-server/) | MCP プロトコル経由の操作。file-io を利用                  | AI エージェント統合はこちら経由                |
-| [`@burger-editor/build`](../build/)           | 公開ページの runtime を設定から組み立てる。file-io を利用 | Vite・esbuild のビルドはこちら経由             |
+| パッケージ                                    | 関係                                                                        | 使い分け                                              |
+| --------------------------------------------- | --------------------------------------------------------------------------- | ----------------------------------------------------- |
+| [`@burger-editor/core`](../core/)             | ブロックの仕様を定義している。`file-io`が依存する                           | `file-io`の動作に必要である                           |
+| [`@burger-editor/blocks`](../blocks/)         | 標準のカタログを提供する。`file-io`が依存する                               | `file-io`の動作に必要である                           |
+| [`@burger-editor/local`](../local/)           | ブラウザの編集画面が付いたCMSサーバー。`file-io`を使う                      | 通常の編集に使う。`file-io`も一緒にインストールされる |
+| [`@burger-editor/cli`](../cli/)               | AIエージェントとスクリプト向けのCLI。`file-io`を使う                        | スクリプトで一括編集するときに使う                    |
+| [`@burger-editor/mcp-server`](../mcp-server/) | MCPプロトコルで操作するサーバー。`file-io`を使う                            | AIエージェントと連携するときに使う                    |
+| [`@burger-editor/build`](../build/)           | 公開ページ用のランタイムの初期化コードを、設定から生成する。`file-io`を使う | Viteやesbuildでビルドするときに使う                   |
 
 ## 提供する機能
 
-| 機能                                                                                                      | エントリ                                                                                                        |
-| --------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `burgereditor.config.*`ローダー（cosmiconfig ラッパー、親ディレクトリへ walk-up。ファイルの直接指定も可） | `resolveConfig(searchFrom?, { configPath? })` / `clearConfigCache()`                                            |
-| ページ HTML の読み書き（Front Matter + editableArea + prettier）                                          | `loadContent(...)` / `saveContent(...)` / `FileNotFoundError` / `NoEditableAreaError`                           |
-| ディスク上のディレクトリツリーから HTML ファイルツリーを構築                                              | `generateFileTree(dir)` / `buildFileTreeFromLogicalPaths(input)`                                                |
-| 仮想（論理）パス ↔ 実ファイル名のリゾルバ（`virtualTree.enabled: true`時）                                | `loadResolverState(documentRoot, pathKey)`他、`registerEntry` / `setLogicalPath` / `toDiskPath` / `listEntries` |
-| ユーザー入力（実パス / 仮想パス / 末尾スラッシュ等）を documentRoot 配下の絶対パスに正規化                | `resolvePathInput(input, config, resolverState)`                                                                |
-| jsdom-backed DOM の **遅延** インストール（`@burger-editor/core`を Node から使えるようにする）            | side-effect import + `ensureDom()`                                                                              |
-| CSS 文字列を読み込んだ独立した jsdom 文書（`core`のスタイルオプション検出を Node で動かす）               | `createStylesheetDocument(cssTexts)`                                                                            |
+| 機能                                                                                                                                                   | API                                                                                                            |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| `burgereditor.config.*`の読み込み（cosmiconfigで、`package.json`がある祖先のディレクトリまでさかのぼって探索する。ファイルを直接指定することもできる） | `resolveConfig(searchFrom?, { configPath? })`・`clearConfigCache()`・`ConfigFileError`                         |
+| ページのHTMLの読み書き（Front Matterと編集可能領域を扱い、Prettierで整形する）                                                                         | `loadContent(...)`・`saveContent(...)`・`FileNotFoundError`                                                    |
+| HTMLファイルのツリーの作成（ディスクのディレクトリか、論理パスの一覧から作成する）                                                                     | `generateFileTree(dir)`・`buildFileTreeFromLogicalPaths(input)`                                                |
+| 論理パスと実際のファイル名の相互変換（`virtualTree.enabled: true`のとき）                                                                              | `loadResolverState(documentRoot, pathKey)`・`registerEntry`・`setLogicalPath`・`toDiskPath`・`listEntries`など |
+| ユーザーが入力したパス（実際のファイルのパス、論理パス、末尾が`/`のパスなど）を、`documentRoot`の中の絶対パスに変換                                    | `resolvePathInput(input, config, resolverState)`                                                               |
+| jsdomによるDOMの提供（`@burger-editor/core`をNode.jsで使えるようにする）                                                                               | このパッケージをインポートするだけで有効になる                                                                 |
+| CSSの文字列を読み込んだ、独立したjsdomのdocumentの作成（`core`のスタイルオプションの検出をNode.jsで使えるようにする）                                  | `createStylesheetDocument(cssTexts)`                                                                           |
 
 ## 使用例
 
@@ -42,12 +42,18 @@ import { resolveConfig } from '@burger-editor/file-io';
 
 const { config, configPath } = await resolveConfig();
 // config: BurgerEditorConfig（documentRoot, editableArea, catalog, virtualTree, ...）
-// configPath: 解決された burgereditor.config.{js,mjs,ts,cjs} の絶対パス、なければ null
+// configPath: string | null（読み込んだburgereditor.config.{js,mjs,ts,cjs}の絶対パス。見つからなければnull）
 ```
 
-JavaScript と TypeScript（`.js`・`.mjs`・`.cjs`・`.ts`・`.mts`・`.cts`）の設定ファイルは、変更されていれば同じプロセスの中でも読み直す（`clearConfigCache()`の後の`resolveConfig()`）。設定ファイルから import した別のファイルは読み直さない。
+JavaScriptとTypeScriptの設定ファイル（`.js`・`.mjs`・`.cjs`・`.ts`・`.mts`・`.cts`）は、同じプロセスの中で再読み込みできる。`clearConfigCache()`を呼び出してから`resolveConfig()`を呼び出すと、ファイルが変更されていれば再読み込みする。設定ファイルからインポートした別のファイルは、再読み込みしない。
 
-見つかった設定ファイルが使えないとき（指定したファイルが無い、読み込みで例外が起きた、設定の値が受け付けられない）は、`ConfigFileError`を投げる。`configPath`がそのファイルの絶対パスで、メッセージと`cause`は元のエラーのもの。
+次の場合は`ConfigFileError`をスローする。
+
+- 指定したファイルが存在しない
+- 設定ファイルの読み込み中に例外が発生した
+- 設定の値が正しくない
+
+`ConfigFileError`の`configPath`は、その設定ファイルの絶対パスである。メッセージは元のエラーと同じで、元のエラーは`cause`で参照できる。
 
 ### ページの読み書き
 
@@ -57,104 +63,112 @@ import { NoEditableAreaError } from '@burger-editor/core';
 
 const result = await loadContent(filePath, '.content', '<div class="content"></div>');
 if (result instanceof NoEditableAreaError) {
-	// editableArea セレクタが一致しなかった
+	// editableAreaのセレクタに一致する要素がなかった
 } else {
 	// result: { editableContent, frontMatter, hasFrontMatter }
-	// Front Matter の値は、ディスク上のファイルに書かれていた綴りのまま書き戻す
+	// 変更していないFront Matterの値は、ファイルに書かれていた表記のまま書き込む
 	await saveContent(filePath, '<p>updated</p>', '.content', result.frontMatter);
 }
 ```
 
-### 仮想ツリー
+### 仮想ファイルツリー
 
 ```ts
 import { loadResolverState, toDiskPath } from '@burger-editor/file-io';
 
 const { state, invalid } = await loadResolverState(documentRoot, 'path');
 // state.diskToLogical: Map<'42.html', 'foo/bar/about.html'>
-// state.logicalToDisk: 逆引き Map
-// invalid: ResolverInvalidEntry[] — Front Matter 不備でスキップされた一覧
+// state.logicalToDisk: Map<'foo/bar/about.html', '42.html'>
+// invalid: ResolverInvalidEntry[]（Front Matterに問題があり、スキップしたファイルの一覧）
 
-const diskFile = toDiskPath(state, 'foo/bar/about.html'); // → '42.html' or null
+const diskFile = toDiskPath(state, 'foo/bar/about.html'); // → '42.html'（登録されていなければnull）
 ```
 
-#### lenient（既定）/ strict モード
+#### 問題のあるファイルの扱い（`strict`）
 
-v4.0.0-alpha.68 以降、`loadResolverState`は **lenient（寛容）モード** をデフォルトとします。Front Matter の`pathKey`が無い/文字列でない/空/正規化後に空、または Front Matter が JavaScript（`---js`）、のいずれかに該当するファイルは`state`に登録せず、`invalid`配列に降格して残りを処理します。
+`v4.0.0-alpha.68`以降の`loadResolverState`は、Front Matterに問題があるファイルを、デフォルトではスキップする。スキップしたファイルは`state`に登録せず、理由と一緒に`invalid`に追加して、残りのファイルの処理を続行する。
+
+| `reason`                  | 意味                                                                                       |
+| ------------------------- | ------------------------------------------------------------------------------------------ |
+| `missing-key`             | Front Matterに`pathKey`で指定したキーがない                                                |
+| `invalid-type`            | `pathKey`の値が文字列でない（数値など）                                                    |
+| `empty-path`              | `pathKey`の値が空文字列か、`/`だけである（先頭の`/`を取り除くと空になる）                  |
+| `javascript-front-matter` | Front MatterがJavaScriptで書かれている（`---js`・`---javascript`）。実行せずにスキップする |
+
+`{ strict: true }`を渡すと、問題のあるファイルが1つでもあれば例外をスローする。
 
 ```ts
-// Lenient (既定): CLI / MCP agent セッション向け
+// デフォルト：CLIやMCPサーバーのように、問題のあるファイルがあっても処理を続行する
 const { state, invalid } = await loadResolverState(documentRoot, 'path');
 // invalid = [
 //   { file: '1.html', reason: 'missing-key', message: '...' },
 //   ...
 // ]
 
-// Strict: local server boot のように、壊れていたら止めたい用途
+// strict：ローカルサーバーの起動時のように、問題のあるファイルがあれば停止する
 const { state } = await loadResolverState(documentRoot, 'path', { strict: true });
-// 不備があれば throw — invalid は常に空
+// 問題があれば例外をスローするので、invalidは常に空になる
 ```
 
-| reason                    | 意味                                                                    |
-| ------------------------- | ----------------------------------------------------------------------- |
-| `missing-key`             | Front Matter に`pathKey`がない                                          |
-| `invalid-type`            | `pathKey`の値が文字列でない（数値など）                                 |
-| `empty-path`              | 空文字列、または`/`のみで normalize すると空になる                      |
-| `javascript-front-matter` | Front Matter が JavaScript（`---js`/`---javascript`）。実行せずに除ける |
+次の場合は、`strict`の値に関係なく、常に例外をスローする。
 
-**I/O エラー（EACCES, EBUSY, EIO 等）は strict / lenient どちらでも常に伝搬** します。Front Matter 不備（dirt）だけが lenient で`invalid`に降格され、ファイルシステムの障害は silent mask されません。
+- ファイルの読み込みに失敗した場合（`EACCES`・`EBUSY`・`EIO`など）。Front Matterの問題ではなく、ファイルシステムの障害だからである
+- 複数のファイルが同じ論理パスを指定している場合（`PathConflictError`）。論理パスがどのファイルを指すのかを特定できないためである
 
-**`PathConflictError`（同じ logical path を主張するファイルが複数）も常に throw** します。構造的曖昧性は dirt ではないため。
-
-### パス正規化
+### パスの変換
 
 ```ts
 import { resolvePathInput } from '@burger-editor/file-io';
 
 resolvePathInput('about.html', config, null); // → <documentRoot>/about.html
-resolvePathInput('/about.html', config, null); // → <documentRoot>/about.html（web-style）
+resolvePathInput('/about.html', config, null); // → <documentRoot>/about.html
 resolvePathInput('/foo/', config, null); // → <documentRoot>/foo/index.html
-resolvePathInput('foo/bar.html', config, state); // virtualTree 有効時は state を引いて実ファイル名へ
+resolvePathInput('foo/bar.html', config, state); // virtualTreeが有効なら、stateを参照して実際のファイルのパスを返す
 ```
 
-## 重要な設計判断
+## 設計判断
 
-### Shared by local / cli / mcp-server
+### `local`・`cli`・`mcp-server`で共有する
 
-fs を触る全パッケージの共通フロントエンド。**同じ config / 同じパス解釈 / 同じ Front Matter パーサ**を共有することで、ブラウザ UI 経由の編集と AI エージェント経由の編集が必ず一致する。
+`local`・`cli`・`mcp-server`は、すべて`file-io`でページのファイルを読み書きする。設定・パスの解釈・Front Matterの解析が共通なので、ブラウザの編集画面で編集した場合と、AIエージェントが編集した場合の結果は必ず一致する。
 
-### 遅延 DOM インストール
+### DOMは最初に使うときに作成する
 
-`./index.js`を import すると`globalThis.document`/`DOMParser`等の**アクセサだけ**が置かれる。最初のアクセスで初めて JSDOM を構築するため、DOM 不要な CLI コマンド（`catalog-list`等）は JSDOM コストを払わない。vitest の`jsdom`環境下では`globalThis.document`が既に存在するため shim は no-op。
+このパッケージをインポートした時点では、`globalThis`に`document`や`DOMParser`などのアクセサだけを定義する。アクセサが最初に参照されたときに、jsdomを読み込んでDOMを作成する。このため、DOMを使わないCLIのコマンド（`catalog-list`など）では、jsdomの読み込みに時間がかからない。
 
-### cosmiconfig `searchStrategy: 'project'`
+Vitestの`jsdom`環境のように、`globalThis.document`がすでに存在する場合は何もしない。
 
-サブディレクトリから CLI/MCP を起動しても、プロジェクトルートの設定が見つかる（cosmiconfig v9+ の挙動）。
+### 設定ファイルは`package.json`がある祖先のディレクトリまで探索する
 
-### 設定ファイルの直接指定（`configPath` / `BGE_CONFIG`）
+cosmiconfigの`searchStrategy`に`'project'`を指定している（cosmiconfig v9以降のオプション）。CLIやMCPサーバーをサブディレクトリで起動しても、プロジェクトのルートにある設定ファイルが見つかる。
 
-1 つのリポジトリに本体サイトと子サイトの設定が並ぶケースのために、探索をせずに設定ファイルを直接読める（使い方と優先順位は`resolveConfig`の JSDoc を参照）。
+### 設定ファイルを直接指定できる（`configPath`・`BGE_CONFIG`）
 
-- `BGE_CONFIG`は各エントリポイントではなく`resolveConfig`自身が読む。local/cli/mcp-server のどれから起動しても同じ設定ファイルに解決される
-- 指定したファイルが存在しない場合は reject する。探索で見つからない場合のように既定値へは落とさない（既定値だと`documentRoot`がカレントディレクトリになり、指定した意図と食い違うため）
+1つのリポジトリに本体のサイトと子サイトの設定がある場合などのために、探索をせずに設定ファイルを直接読み込める。使い方と優先順位は、`resolveConfig`のJSDocを参照。
 
-### Leading `/`は documentRoot 直下
+- `BGE_CONFIG`は、各パッケージのエントリーポイントではなく、`resolveConfig`が読み込む。`local`・`cli`・`mcp-server`のいずれから起動しても、同じ設定ファイルを使う
+- 指定したファイルが存在しない場合はrejectする。探索で見つからなかった場合とは違い、デフォルト値は使わない。デフォルト値では`documentRoot`がカレントディレクトリになり、設定ファイルを指定した意図と異なるためである
 
-`resolvePathInput('/about.html', ...)`は OS ルートではなく documentRoot 直下を返す。AI エージェントが`/about.html`と書いたとき「about ページ」を意図することがほぼ確実なため。
+### 先頭の`/`は`documentRoot`を表す
 
-### `loadContent` / `saveContent`の挙動
+`resolvePathInput('/about.html', ...)`は、OSのルートではなく、`documentRoot`の直下にある`about.html`のパスを返す。AIエージェントが`/about.html`と書くときは、ほぼ確実に、プロジェクトの`about.html`を指すためである。
 
-- `loadContent`はファイル不在時`newFileContent`で新規作成する。表示するだけでファイルを作りたくない場合（例: `local`でページを開いたとき）は`{ createMissingFile: false }`を渡す。不在を作成ではなくエラーとして扱いたいケース（例: `pageConcat`の source path）では呼び出し前に`fs.access`で確認する
-- `saveContent`は外部削除を`FileNotFoundError`で検知（race）。`{ newFileContent }`を渡すと、不在のファイルをそのテンプレートから作成して保存する（例: `local`で開いたページの初回保存）
-- editableArea セレクタ不一致時は`NoEditableAreaError`。**フルドキュメント / fragment 共通の挙動**
+### `loadContent`と`saveContent`の動作
 
-## メンテナンス責任
+- `loadContent`は、ファイルがなければ`newFileContent`の内容で作成する
+  - 表示するだけでファイルを作成したくない場合は、`{ createMissingFile: false }`を渡す（例：`local`でページを開くとき）
+  - ファイルがないことをエラーとして扱いたい場合は、呼び出す前に`fs.access`で確認する（例：`cli`の`pageConcat`が、`source`のページを読み込むとき）
+- `editableArea`を指定した`saveContent`は、ファイルがなければ`FileNotFoundError`をスローする。読み込んでから保存するまでの間に、ファイルが削除されたことを検出するためである
+  - `{ newFileContent }`を渡すと、それをテンプレートにしてファイルを作成し、保存する（例：`local`で開いたページを初めて保存するとき）
+- `editableArea`のセレクタに一致する要素がない場合は、`NoEditableAreaError`になる。`loadContent`は戻り値として返し、`saveContent`は例外としてスローする。ファイルがHTML文書全体でも断片でも、動作は同じである
 
-- 設定スキーマ（`BurgerEditorConfig`）の追加 → `src/types.ts`を更新し、`local/src/types.ts`の`LocalKeys`も明示追加
-- 新 fs 操作の追加 → 必ず`edit-content.spec.ts`か新規 spec でカバー
-- DOMParser/jsdom の差し替え検討時は dom-shim のテストを起点に互換性確認
-- `loadResolverState`のエラー分類（`missing-key`/`invalid-type`/`empty-path`/`javascript-front-matter`）を追加・変更する場合、`ResolverInvalidEntry.reason`の union 型と test を両方更新
+## 開発者向けの注意
 
-## License
+- 設定の項目を追加するときは、`src/types.ts`の`BurgerEditorConfig`を更新する。`local`でも使う項目は、`local/src/types.ts`の`LocalKeys`にも追加する
+- ファイルを読み書きする処理を追加するときは、`edit-content.spec.ts`か新しいspecファイルに、必ずテストを追加する
+- `DOMParser`やjsdomを別の実装に置き換えるときは、`dom-shim`のテストで互換性を確認する
+- `loadResolverState`のエラーの種類（`missing-key`・`invalid-type`・`empty-path`・`javascript-front-matter`）を追加・変更するときは、`ResolverInvalidEntry.reason`のユニオン型とテストの両方を更新する
+
+## ライセンス
 
 Dual Licensed under MIT OR Apache-2.0
