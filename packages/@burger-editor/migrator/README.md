@@ -1,22 +1,22 @@
 # `@burger-editor/migrator`
 
-BurgerEditor のバージョン間でコンテンツを移行するツール。現状 v3 → v4 をサポート。
+BurgerEditorのバージョン間でコンテンツを移行するためのパッケージ。現在は、v3のブロックのHTMLを生成する`createBlock`を提供している。
 
-## Installation
+## インストール
 
 ```sh
 yarn add @burger-editor/migrator
 ```
 
-## Related Packages
+## 関連パッケージ
 
-| パッケージ                              | 関係                                        | 使い分け                                       |
-| --------------------------------------- | ------------------------------------------- | ---------------------------------------------- |
-| [`@burger-editor/legacy`](../legacy/)   | v3 ブロックテンプレートの定義元（内部依存） | 単体で利用可（migrator が引き込む）            |
-| [`@burger-editor/core`](../core/)       | `itemImport`を利用（内部依存）              | 単体で利用可                                   |
-| [`@burger-editor/file-io`](../file-io/) | 生成 HTML を実ファイルに書き出すときに併用  | 移行スクリプトでファイル出力するなら追加で必要 |
+| パッケージ                              | 関係                                                         | 使い分け                                                       |
+| --------------------------------------- | ------------------------------------------------------------ | -------------------------------------------------------------- |
+| [`@burger-editor/legacy`](../legacy/)   | v3のブロックテンプレートを定義している。`migrator`が依存する | 単体でも使える。`migrator`と一緒にインストールされる           |
+| [`@burger-editor/core`](../core/)       | `migrator`が`itemImport`を使うために依存する                 | 単体でも使える                                                 |
+| [`@burger-editor/file-io`](../file-io/) | 生成したHTMLをファイルに書き込むときに併用する               | 移行スクリプトでファイルに書き込む場合は、別にインストールする |
 
-## Usage
+## 使い方
 
 ```ts
 import { createBlock } from '@burger-editor/migrator/v3';
@@ -24,25 +24,26 @@ import { createBlock } from '@burger-editor/migrator/v3';
 const html = createBlock('title', [{ titleH2: 'タイトル' }]);
 ```
 
-`createBlock(blockName, data)`は v3 のブロックテンプレートとアイテムデータから v4 互換 HTML を生成する。内部実装は`@burger-editor/legacy`の v3 テンプレートと`@burger-editor/core`の`itemImport`を組み合わせる。
+`createBlock(blockName, data)`は、v3のブロックテンプレートとアイテムのデータから、v3のブロックのHTML（`data-bgb`属性が付いたHTML）を生成する。`@burger-editor/legacy`にあるv3のテンプレートに、`@burger-editor/core`の`itemImport`でデータを反映する。
 
 ### パラメータ
 
-| パラメータ  | 型                                                 | 説明                                                                                                        |
-| ----------- | -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `blockName` | `@burger-editor/legacy/v3`の`blocks` export のキー | v3 のブロックテンプレート名。**キャメルケース + 末尾の番号**（例: `'textImage1'`、`'image-text3'`ではない） |
-| `data`      | `readonly ItemData[]`                              | アイテムごとのデータ配列（テンプレート内のアイテム数と順序に対応）                                          |
+| パラメータ  | 型                                         | 説明                                                                                              |
+| ----------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| `blockName` | `@burger-editor/legacy/v3`の`blocks`のキー | v3のブロックテンプレートの名前。キャメルケースで書く（例：`'image-text3'`ではなく`'imageText3'`） |
+| `data`      | `readonly ItemData[]`                      | アイテムのデータの配列。テンプレートにあるアイテムと同じ数、同じ順序で並べる                      |
 
-**戻り値**: `string` — 生成された v4 互換 HTML ブロック  
-**エラー**: 存在しない`blockName`を渡すと`Error('Block <blockName> not found')`を throw
+戻り値は、生成したブロックのHTML（`string`）である。存在しない`blockName`を渡すと、`Error('Block <blockName> not found')`をスローする。
 
 ### 命名規則
 
-`blockName`がキャメルケース + 末尾番号（`textImage1`/`imageText3`）なのは、v3 の元 HTML テンプレートファイル名（`text-image1.html`/`image-text3.html`）にそのまま対応しているため。v3 → v4 移行スクリプトで「v3 のテンプレート参照」と「migrator への入力」が 1 対 1 で対応するように設計されている。v4 のブロック名（kebab-case）とは別系統である点に注意。
+`blockName`は、v3のHTMLテンプレートのファイル名をキャメルケースにしたものである。たとえば、`text-image1.html`は`textImage1`、`image-text3.html`は`imageText3`になる。v3のテンプレートの名前と1対1で対応するので、移行スクリプトでは、v3のテンプレートの名前から`blockName`を決められる。
+
+v4のブロック名（ケバブケース）とは別の名前なので、混同しないように注意する。
 
 ## 使用例
 
-### `textImage1`（テキスト + 画像、単一カラム）
+### `textImage1`（画像右寄せ、テキストの回り込みなし）
 
 ```ts
 import { createBlock } from '@burger-editor/migrator/v3';
@@ -63,7 +64,7 @@ const html = createBlock('textImage1', [
 ]);
 ```
 
-### `imageText3`（3 カラム画像+テキスト）
+### `imageText3`（画像3列、テキスト付き）
 
 ```ts
 import { createBlock } from '@burger-editor/migrator/v3';
@@ -110,22 +111,22 @@ const html = createBlock('imageText3', [
 
 ## 主要な`blockName`
 
-利用頻度の高いものを抜粋。完全な一覧は`@burger-editor/legacy/v3`の`blocks` export を参照。
+よく使うものを次の表に示す。すべての一覧は、`@burger-editor/legacy/v3`の`blocks`を参照。
 
-| `blockName`  | v3 での用途                   |
-| ------------ | ----------------------------- |
-| `title`      | 大見出し（h2）                |
-| `wysiwyg`    | リッチテキスト                |
-| `image1`     | 単一画像                      |
-| `textImage1` | テキスト + 画像（単一カラム） |
-| `imageText3` | 3 カラム画像+テキストカード   |
-| `button`     | ボタン                        |
+| `blockName`  | v3での用途                           |
+| ------------ | ------------------------------------ |
+| `title`      | 大見出し（h2）                       |
+| `wysiwyg`    | リッチテキスト                       |
+| `image1`     | 画像1列                              |
+| `textImage1` | 画像右寄せ（テキストの回り込みなし） |
+| `imageText3` | 画像3列（テキスト付き）              |
+| `button`     | ボタン                               |
 
 ## 対応バージョン
 
-- **v3 → v4**: 完全サポート
-- 将来のバージョン間移行: 計画中
+- v3：ブロックのHTMLの生成に対応している。v3のページをv4のブロックに変換する機能はない
+- 将来のバージョン間の移行：計画中
 
-## License
+## ライセンス
 
 Dual Licensed under MIT OR Apache-2.0
