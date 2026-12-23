@@ -4,6 +4,8 @@ paths:
   - 'packages/@burger-editor/local/src/routes/**'
   - 'packages/@burger-editor/local/src/agent/**'
   - 'packages/@burger-editor/local/src/commands/**'
+  - 'packages/@burger-editor/local/src/helpers/{front-matter,html-detection,no-editable-area-error,edit-content}.ts'
+  - 'packages/@burger-editor/local/src/model/{file-tree,virtual-path-resolver,get-user-config}.ts'
   - 'packages/@burger-editor/local/src/create-local-server*.ts'
   - 'packages/@burger-editor/local/src/index*.ts'
   - 'packages/@burger-editor/local/src/__tests__/fixtures.ts'

@@ -13,3 +13,9 @@ paths:
 - AIエージェント向けツールは、`cli`の`agent-tools/tools/`に定義して`agentTools`に追加する。`mcp-server`と`local`は、それを登録するだけである
 - `BlockOp`の型は`core`で定義する。`cli`の`blockOpSchema`は検証するだけである
 - `cli`が標準出力に出力するのは、1行のJSONだけにする。ログと警告は標準エラー出力に出力する
+- `cli`にサブコマンドを追加するときは、`src/handlers.ts`に処理を実装し、`src/bin.ts`の`commands`に登録する
+- `cli`が出力するJSONの形の変更は、破壊的変更として扱う（`git`スキルの「破壊的変更と振る舞いの変更」）
+- `file-io`に設定の項目を追加するときは、`src/types.ts`の`BurgerEditorConfig`を更新する。`local`でも使う項目は、`local/src/types.ts`の`LocalKeys`にも追加する
+- `file-io`にファイルを読み書きする処理を追加するときは、`edit-content.spec.ts`か新しいspecファイルに、必ずテストを追加する
+- `DOMParser`やjsdomを別の実装に置き換えるときは、`file-io`の`dom-shim.spec.ts`で互換性を確認する
+- `loadResolverState`のエラーの種類を追加または変更するときは、`ResolverInvalidEntry.reason`のユニオン型とテストの両方を更新する
