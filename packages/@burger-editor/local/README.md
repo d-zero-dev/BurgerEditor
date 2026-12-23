@@ -658,15 +658,6 @@ export default {
 };
 ```
 
-## 開発者向けの注意
-
-次のファイルは、互換性のために残している再エクスポートである。実装は`@burger-editor/core`か`@burger-editor/file-io`にあるので、修正はそちらで行う。
-
-- `src/helpers/{front-matter,html-detection,no-editable-area-error,edit-content}.ts`
-- `src/model/{file-tree,virtual-path-resolver}.ts`
-
-`src/model/get-user-config.ts`は、`@burger-editor/file-io`の`resolveConfig()`を呼び出し、`host`の検査と`configDir`の追加だけを行う。設定の解決を修正するときは、`resolveConfig()`を修正する。
-
 ## ライセンス
 
 Dual Licensed under MIT OR Apache-2.0
