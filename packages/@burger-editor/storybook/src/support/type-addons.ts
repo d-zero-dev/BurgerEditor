@@ -1,44 +1,81 @@
-import type { IBurgerTypeModuleConstructorOption } from '@bge/admin/BgE/BurgerTypeModule.js';
-
 import type { CkeditorStub } from './ckeditor-stub.js';
 import type { GoogleMapsStub } from './google-maps-stub.js';
-
+import type { IBurgerTypeModuleConstructorOption } from '@bge/admin/BgE/BurgerTypeModule.js';
 import type { IBurgerTypeContentData } from '@bge/admin/BgE.js';
 
 import * as BgE from '@bge/admin/BgE.js';
 
 import { gallery, table } from './row-addons.js';
 
+/**
+ * `bge-` で始まる `name` の入力欄を返す。
+ * @param root
+ * @param name `bge-` を除いた名前
+ * @returns 入力欄。見つからなければ `null`
+ */
 function field(root: Element, name: string) {
 	return root.querySelector<HTMLInputElement | HTMLTextAreaElement>(
 		`[name="bge-${name}"]`,
 	);
 }
 
+/**
+ * 入力欄の値を返す。
+ * @param root
+ * @param name `bge-` を除いた名前
+ * @returns 値。入力欄がなければ空文字
+ */
 function value(root: Element, name: string) {
 	return field(root, name)?.value ?? '';
 }
 
+/**
+ * 入力欄に値を入れる。入力欄がなければ何もしない。
+ * @param root
+ * @param name `bge-` を除いた名前
+ * @param next
+ */
 function setValue(root: Element, name: string, next: string) {
 	const input = field(root, name);
 	if (input) input.value = next;
 }
 
+/**
+ * チェックボックスの状態を変える。入力欄がなければ何もしない。
+ * @param root
+ * @param name `bge-` を除いた名前
+ * @param checked
+ */
 function setChecked(root: Element, name: string, checked: boolean) {
 	const input = field(root, name);
 	if (input instanceof HTMLInputElement) input.checked = checked;
 }
 
+/**
+ * `target` の指定の有無から、リンクの `target` と `rel` の値を決める。
+ * @param data 書き換えるデータ
+ */
 function setLinkTarget(data: IBurgerTypeContentData) {
 	data.target = data.target ? '_blank' : '';
 	data.rel = data.target ? 'noopener noreferrer' : null;
 }
 
+/**
+ * ポップアップを使わないときに、リンクの `href` を外す。
+ * @param data
+ * @param node リンクを含む要素
+ */
 function removePopupLink(data: IBurgerTypeContentData, node: Element) {
 	if (data.popup) return;
 	for (const link of node.querySelectorAll('a')) link.removeAttribute('href');
 }
 
+/**
+ * 画像を読み込み、寸法・`srcset`・遅延読み込みの値を決める。
+ * 画像がないときと読み込めないときは、寸法を `auto` にする。
+ * @param data 書き換えるデータ
+ * @returns 値が決まると解決する Promise
+ */
 function setImageDimensions(data: IBurgerTypeContentData) {
 	return new Promise<void>((resolve) => {
 		const image = new Image();
@@ -84,6 +121,13 @@ const image: IBurgerTypeModuleConstructorOption = {
 	change: (data, type) => removePopupLink(data, type.el),
 };
 
+/**
+ * 古い版のデータの `type` を `kind` に移す設定を作る。
+ * @param version この版より古いデータを移行する
+ * @param prefix `type` の値から取り除く接頭辞
+ * @param fallback `kind` が空のときの値
+ * @returns 移行の処理だけを持つ設定
+ */
 function migrateKind(
 	version: string,
 	prefix: string,

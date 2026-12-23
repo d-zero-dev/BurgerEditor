@@ -2,10 +2,21 @@ import type { IBurgerTypeModuleConstructorOption } from '@bge/admin/BgE/BurgerTy
 
 import { Util } from '@bge/admin/BgE.js';
 
+/**
+ * イベントの発生元を含む行を返す。
+ * @param event
+ * @returns 行。見つからなければ `null`
+ */
 function rowFrom(event: Event) {
 	return (event.target as Element | null)?.closest<HTMLTableRowElement>('tr') ?? null;
 }
 
+/**
+ * 確認のうえで行を削除する。最後の 1 行は削除しない。
+ * @param row
+ * @param afterRemove 行を取り除いた後に呼ぶ関数
+ * @returns 常に `false`
+ */
 function removeRow(row: HTMLTableRowElement | null, afterRemove = () => {}) {
 	if (!row) return false;
 	if (row.parentElement?.children.length === 1) {
@@ -28,6 +39,11 @@ function removeRow(row: HTMLTableRowElement | null, afterRemove = () => {}) {
 	return false;
 }
 
+/**
+ * 行と次の行の間で、入力欄の値を入れ替える。
+ * @param row
+ * @param selectors 入れ替える入力欄のセレクター
+ */
 function swapValues(row: HTMLTableRowElement | null, selectors: string[]) {
 	const next = row?.nextElementSibling;
 	if (!row || next?.tagName !== 'TR') {
@@ -61,6 +77,11 @@ export const gallery: IBurgerTypeModuleConstructorOption = {
 const inputRows = '[data-bge-table-input] tr';
 const tableBody = '[data-bge-table-input] tbody';
 
+/**
+ * 行の見出しと本文の入力欄に、行番号つきの `name` を付ける。
+ * @param row
+ * @param index 行番号（0 から）
+ */
 function nameRow(row: Element, index: number) {
 	for (const [part, field] of [
 		['th', 'title'],
@@ -71,6 +92,10 @@ function nameRow(row: Element, index: number) {
 	}
 }
 
+/**
+ * すべての行の `name` を、並び順に付け直す。
+ * @param root
+ */
 function renumber(root: Element) {
 	for (const [index, row] of [...root.querySelectorAll(inputRows)].entries()) {
 		nameRow(row, index);
