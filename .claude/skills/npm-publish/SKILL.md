@@ -51,6 +51,12 @@ gh pr checks <number> --repo d-zero-dev/BurgerEditor
 - Release PR には push しない。内容を変えたいときは、系列のブランチに修正を入れれば、未承認の Release PR は自動で作り直される
 - 承認済み（1件でも Approve がある）Release PR は凍結されている。後続の変更は次の Release PR に入る
 - 破壊的変更を示すコミット（`!`・`BREAKING CHANGE:`）が入っていないかを、変更履歴で確かめる。v4（alpha の間）は許される。v3 は**ヒットがあってはならない**（v3.x でメジャーを切らない）
+- 前回の版（Release PR の差分で、`lerna.json` の変更前の版）より後の `Behavior change` の段落を集め、リリース内容の一部としてユーザーに示す（付け方は `git` スキルの「破壊的変更と振る舞いの変更」）。Release PR の本文と変更履歴には載らない
+
+  ```bash
+  git fetch origin release/<系列> tag v<前回の版>
+  git log v<前回の版>..origin/release/<系列> --grep='^Behavior change'
+  ```
 
 # 4. マージ
 
