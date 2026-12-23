@@ -15,7 +15,6 @@ export function importContainerProps(containerProps?: Partial<ContainerProps>): 
 		columns = null,
 		float = null,
 		frameSemantics = 'div',
-		repeatMinInlineSize = null,
 	}: Partial<ContainerProps> = containerProps ?? {};
 	const options = new Set<string>();
 
@@ -46,9 +45,6 @@ export function importContainerProps(containerProps?: Partial<ContainerProps>): 
 	}
 	if (frameSemantics && frameSemantics !== 'div') {
 		options.add(frameSemantics);
-	}
-	if (repeatMinInlineSize) {
-		options.add(`--${repeatMinInlineSize}`);
 	}
 
 	const query = [type, ...options].join(':');
