@@ -162,13 +162,6 @@ cosmiconfigの`searchStrategy`に`'project'`を指定している（cosmiconfig 
   - `{ newFileContent }`を渡すと、それをテンプレートにしてファイルを作成し、保存する（例：`local`で開いたページを初めて保存するとき）
 - `editableArea`のセレクタに一致する要素がない場合は、`NoEditableAreaError`になる。`loadContent`は戻り値として返し、`saveContent`は例外としてスローする。ファイルがHTML文書全体でも断片でも、動作は同じである
 
-## 開発者向けの注意
-
-- 設定の項目を追加するときは、`src/types.ts`の`BurgerEditorConfig`を更新する。`local`でも使う項目は、`local/src/types.ts`の`LocalKeys`にも追加する
-- ファイルを読み書きする処理を追加するときは、`edit-content.spec.ts`か新しいspecファイルに、必ずテストを追加する
-- `DOMParser`やjsdomを別の実装に置き換えるときは、`dom-shim`のテストで互換性を確認する
-- `loadResolverState`のエラーの種類（`missing-key`・`invalid-type`・`empty-path`・`javascript-front-matter`）を追加・変更するときは、`ResolverInvalidEntry.reason`のユニオン型とテストの両方を更新する
-
 ## ライセンス
 
 Dual Licensed under MIT OR Apache-2.0
