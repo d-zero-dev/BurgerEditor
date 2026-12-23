@@ -14,7 +14,6 @@ import {
 	duplicateBlock,
 	editorStylesheetTexts,
 	getCustomProperties,
-	getRepeatMinInlineSizeVariants,
 	insertBlock,
 	itemExport,
 	listBlocks,
@@ -1240,25 +1239,21 @@ export async function styleOptionsList(ctx: CliContext, containerType?: Containe
 }
 
 /**
- * List the container layout options. Everything is fixed by `core` except
- * the grid wrap-width presets, which are read from the same stylesheets as
- * `styleOptionsList` (`getRepeatMinInlineSizeVariants()`); each preset is
- * a value for `containerProps.repeatMinInlineSize`.
- * @param ctx
+ * List the container layout options, all fixed by `core`. The wrap width of an
+ * auto-fit / auto-fill grid is a style option, so it is listed by
+ * `styleOptionsList` (`_grid_repeat-min-inline-size`).
  * @example
  * ```ts
- * const { gridOptions } = await containerOptionsList(ctx);
- * gridOptions.repeatMinInlineSizeVariants; // ['small', 'medium', 'large']
+ * const { gridOptions } = containerOptionsList();
+ * gridOptions.autoRepeat; // ['auto-fit', 'auto-fill']
  * ```
  */
-export async function containerOptionsList(ctx: CliContext) {
-	const presets = await scanEditorStylesheets(ctx, getRepeatMinInlineSizeVariants);
+export function containerOptionsList() {
 	return {
 		types: [...CONTAINER_TYPES],
 		gridOptions: {
 			columns: [1, 2, 3, 4, 5],
 			autoRepeat: ['auto-fit', 'auto-fill'],
-			repeatMinInlineSizeVariants: presets ? [...presets.properties.keys()] : [],
 		},
 		inlineOptions: {
 			justify: ['center', 'start', 'end', 'between', 'around', 'evenly'],

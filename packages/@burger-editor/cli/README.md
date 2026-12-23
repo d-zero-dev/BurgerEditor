@@ -193,7 +193,7 @@ npx @burger-editor/cli block-insert about.html 0 --dry-run --spec '{...}'
 | `item-list`              | 標準アイテム名一覧                                                                                                                                                                                               |
 | `item-schema <name>`     | アイテムの template + データキー一覧（`fields` / テンプレート由来の`dataKeys`、後述）                                                                                                                            |
 | `style-options-list`     | ブロックオプションダイアログが出す`--bge-options-<軸>--<バリアント>`一覧（組み込みの`generalCSS`と`stylesheets`から、エディタと同じ規則で検出）。`--container-type grid`などで、そのコンテナ種別で使える軸に絞る |
-| `container-options-list` | コンテナレイアウト選択肢（grid/inline/float）。grid の折り返し幅プリセット（`repeatMinInlineSize`の値）は CSS から読む                                                                                           |
+| `container-options-list` | コンテナレイアウト選択肢（grid/inline/float）。grid の折り返し基準幅は`style-options-list`の`_grid_repeat-min-inline-size`軸                                                                                     |
 | `config-resolve`         | 解決済み config の要約                                                                                                                                                                                           |
 
 ### CLI サブコマンドを持たないツール

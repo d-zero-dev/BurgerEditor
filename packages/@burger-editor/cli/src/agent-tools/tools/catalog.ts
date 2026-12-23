@@ -64,12 +64,12 @@ export const styleOptionsListTool = defineAgentTool({
 export const containerOptionsListTool = defineAgentTool({
 	name: 'container_options_list',
 	description:
-		'List container layout options (grid/inline/float). `gridOptions.repeatMinInlineSizeVariants` ' +
-		'comes from the project stylesheets and is the value for ' +
-		'`containerProps.repeatMinInlineSize`. Read-only.',
+		'List container layout options (grid/inline/float). The wrap width of an auto-fit / ' +
+		'auto-fill grid is a style option: see `_grid_repeat-min-inline-size` in ' +
+		'style_options_list and set it in `spec.style`. Read-only.',
 	input: z.object({}),
 	annotations: { readOnlyHint: true },
-	async run(ctx) {
-		return await h.containerOptionsList(ctx);
+	run() {
+		return Promise.resolve(h.containerOptionsList());
 	},
 });
