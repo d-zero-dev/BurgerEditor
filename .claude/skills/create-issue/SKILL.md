@@ -19,7 +19,10 @@ Issueにする問題：$ARGUMENTS
    - 本文に「未調査」「原因不明」「要調査」と書かない。書く必要があるなら、調査に戻る
    - 機能の要望や改善では、原因の特定の代わりに、現在のコードの動作と、変更する場所を確認する
 3. 主張の根拠になる一次情報を、セッションで使える検索・取得ツールで調査する。仕様書（WHATWGのHTMLとDOM、Invoker Commands、WAI-ARIA）、依存ライブラリの公式ドキュメント（TipTapとProseMirror、ReactとReact Compiler、Hono、MCPの仕様）、`ARCHITECTURE.md`の不変条件が該当する。ブログ記事や要約は一次情報ではない。機能の要望や改善では、一次情報は必須である。バグでは、期待する振る舞いが仕様で決まっている場合に必須である
-4. ラベルを選択する。`gh label list --limit 100`を実行し、存在するラベルから選択する。記憶に頼ってラベル名を書かない。このリポジトリには種別のラベル（`bug`、`enhancement`、`documentation`など）だけがあり、領域のラベルはない。該当する種別のラベルを1つ付ける
+4. ラベルを選択する。`gh label list --limit 100`を実行し、存在するラベルから選択する。記憶に頼ってラベル名を書かない。次のラベルを付ける
+   - 種別：`bug`、`enhancement`、`documentation`、`test coverage`などから1つ
+   - 領域：説明が`Area:`で始まるラベル（`blocks`、`editor`、`local`など）のうち、該当するものをすべて
+   - 重要度：種別が`bug`のときだけ、説明が`Severity:`で始まるラベル（`severity: medium`など）から1つ
 5. 次の構成で本文を書く
 
    ```markdown
