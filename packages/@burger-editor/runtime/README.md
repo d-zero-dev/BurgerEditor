@@ -1,16 +1,22 @@
 # `@burger-editor/runtime`
 
-BurgerEditor で生成された HTML を、公開ページで動かすブラウザ用ランタイム。カルーセルを、カルーセルごとに保存されたパターンで初期化し、画像のポップアップ（Invoker Commands API ベースのモーダル）を付ける。アイテムの中に後から入った新しいブロック構造は取り除く。
+BurgerEditorで生成したHTMLを、公開ページで動作させるブラウザ用のランタイム。次の処理を行う。
 
-## Installation
+- カルーセルを、カルーセルごとに保存されたパターンで初期化する
+- 画像のポップアップ（Invoker Commands APIを使うモーダル）を追加する
+- アイテムの中に後から追加された、新しいブロック構造を削除する
+
+## インストール
 
 ```sh
 yarn add @burger-editor/runtime
 ```
 
-## Usage
+## 使い方
 
-Vite か esbuild でビルドするなら、[`@burger-editor/build`](../build/README.md)のプラグインが、BurgerEditor の設定からパターンの import と初期化のコードを生成する。公開ページのエントリーに`import 'virtual:burger-editor/runtime';`を書くだけでよい。プラグインを使わないときは、次のように自分で初期化する。
+ビルドにViteかesbuildを使う場合は、[`@burger-editor/build`](../build/README.md)のプラグインを使う。プラグインが、BurgerEditorの設定から、パターンのインポートと初期化のコードを生成する。公開ページのエントリーポイントには、`import 'virtual:burger-editor/runtime';`を書くだけでよい。
+
+プラグインを使わない場合は、次のように自分で初期化する。
 
 ```ts
 import { initBurgerEditorRuntime } from '@burger-editor/runtime';
@@ -30,67 +36,83 @@ if (document.readyState === 'loading') {
 }
 ```
 
-`initBurgerEditorRuntime()`は、`root`の監視を始め（[アイテムに入ったブロック構造](#アイテムに入ったブロック構造)）、`root`の中のカルーセルと画像のポップアップを同期的に初期化して、ランタイムのハンドルを返す。DOM ができる前に呼ぶと何も見つからないので、読み込み中なら`DOMContentLoaded`を待つ。
+`initBurgerEditorRuntime()`は、`root`の監視を開始し（[アイテムの中に追加されたブロック構造](#アイテムの中に追加されたブロック構造)を参照）、`root`の中のカルーセルと画像のポップアップを同期的に初期化して、ランタイムのハンドルを返す。DOMが構築される前に呼び出すと、初期化の対象が見つからない。documentの読み込み中は、`DOMContentLoaded`を待ってから呼び出す。
 
-| オプション          | 値                                                        | 既定値                                   |
-| ------------------- | --------------------------------------------------------- | ---------------------------------------- |
-| `root`              | `Document`・`Element`・`ShadowRoot`                       | `document`                               |
-| `carousel.patterns` | カルーセルのパターンの配列（後述）                        | 実装のない`native`だけ                   |
-| `imageModal`        | `false`で無効。`{ closeButtonLabel, closedby, selector }` | `true`（`closeButtonLabel`は`'閉じる'`） |
+| オプション          | 値                                                                                | デフォルト値                             |
+| ------------------- | --------------------------------------------------------------------------------- | ---------------------------------------- |
+| `root`              | `Document`・`Element`・`ShadowRoot`                                               | `document`                               |
+| `carousel.patterns` | カルーセルのパターンの配列（[カルーセルのパターン](#カルーセルのパターン)を参照） | 実装のない`native`だけ                   |
+| `imageModal`        | `false`で無効。`{ closeButtonLabel, closedby, selector }`                         | `true`（`closeButtonLabel`は`'閉じる'`） |
 
-ハンドルは次のものを持つ。
+ハンドルには、次のプロパティとメソッドがある。
 
-- `root`: 管理する範囲。ハンドルはこの参照で見分ける
-- `init(element)`: 後から`root`に足した内容を初期化する。初期化済みのものは飛ばす。`root`の外の要素を渡すと例外になる。まだ処理していない監視の通知を先に処理する。監視が取り除いた要素（とその中の要素）を渡したときは、何もしない
-- `destroy()`: 初期化したものをすべて同期的に戻し、監視を止め、`root`を手放す。取り除いたブロック構造は戻さない。`root`を DOM から外した後でも使える
+- `root`：管理する範囲。ハンドルは、この参照で識別する
+- `init(element)`：後から`root`に追加した内容を初期化する
+  - 初期化済みのものは処理しない
+  - まだ処理していない監視の通知がある場合は、先に処理する
+  - `root`の外の要素を渡すと、例外をスローする。ただし、監視によって削除された要素と、その中の要素を渡した場合は、何もしない
+- `destroy()`：監視を停止し、初期化したものをすべて同期的に元に戻して、`root`の管理を終了する。削除したブロック構造は元に戻さない。`root`をDOMから外した後でも呼び出せる
 
-`getRuntimes()`は、この document で動いているランタイムのハンドルを配列で返す。別のバンドルが初期化したものと、この document の`ShadowRoot`を管理するものも含む。iframe の中のものは含まない。
+`getRuntimes()`は、このdocumentで動作しているランタイムのハンドルを、配列で返す。別のバンドルが初期化したランタイムと、このdocumentの`ShadowRoot`を管理するランタイムも含む。iframeの中のランタイムは含まない。
 
 ### 管理する範囲
 
-- 同じ範囲、またはその祖先・子孫を、2 つのランタイムが管理することはできない。後から呼んだ`initBurgerEditorRuntime()`は、何も変更せずに例外を投げる。別々のバンドルに入ったランタイムどうしでも同じ（document に置く共有レジストリで判定する）。共有レジストリの形式が違う版のランタイムが同じページにあると、`initBurgerEditorRuntime()`と`getRuntimes()`は例外を投げる
-- `ShadowRoot`は、document とは別の範囲になる。document のランタイムは`ShadowRoot`の中を初期化しない。`ShadowRoot`の中で使う CSS は、利用者が用意する
-- document につながっていない`root`は、例外になる。初期化した`root`を DOM の別の場所へ移すときは、移す前に`destroy()`し、移した後に初期化し直す
+- 同じ範囲、またはその祖先・子孫を、2つのランタイムが管理することはできない。後から呼び出した`initBurgerEditorRuntime()`は、何も変更せずに例外をスローする
+- 範囲の重複は、documentに置く共有レジストリで判定する。そのため、別々のバンドルに含まれるランタイム同士でも、同じように例外をスローする
+- 共有レジストリの形式が異なるバージョンのランタイムが同じページにあると、`initBurgerEditorRuntime()`と`getRuntimes()`は例外をスローする
+- `ShadowRoot`は、documentとは別の範囲として扱う。documentを管理するランタイムは、`ShadowRoot`の中を初期化しない。`ShadowRoot`の中で使うCSSは、自分で用意する
+- documentに接続されていない`root`を渡すと、例外をスローする。初期化した`root`をDOMの別の場所に移すときは、移す前に`destroy()`を呼び出し、移した後でもう一度初期化する
 
-## アイテムに入ったブロック構造
+## アイテムの中に追加されたブロック構造
 
-公開ページの CSS は、コンテナ・グループ・アイテムが入れ子にならないことを前提にしている。アイテムの中にブロック構造が入ると、外側のブロックの CSS が当たり、列や並びが崩れる。ランタイムは`destroy()`するまで`root`を監視し、後からアイテム（`[data-bge-item]`）の中に入った新しいブロック構造を取り除いて、`console.error`で知らせる。監視を無効にするオプションはない。
+ブロック構造とは、`data-bge-container`・`data-bge-container-frame`・`data-bge-group`・`data-bge-item`のいずれかの属性がある要素を指す。
 
-ブロック構造は、`data-bge-container`・`data-bge-container-frame`・`data-bge-group`・`data-bge-item`のいずれかを持つ要素を指す。
+公開ページのCSSは、コンテナ・グループ・アイテムが入れ子にならないことを前提としている。アイテムの中にブロック構造があると、外側のブロックのCSSが適用され、列や並びが崩れる。
 
-- そういう要素が、アイテムの中に新しく追加された場合は、中身ごと取り除く。それを包む要素と、隣の内容は残る
-- アイテムの中の要素に、これらの属性が追加された場合は、その属性だけを取り除く。要素は残る。値の変更は対象にしない
+ランタイムは、`destroy()`を呼び出すまで`root`を監視する。アイテム（`[data-bge-item]`）の中に、後から新しいブロック構造が追加されると、削除して`console.error`で報告する。監視を無効にするオプションはない。
 
-次のものは取り除かない。
+- アイテムの中にブロック構造が新しく追加された場合は、その要素を中身も含めて削除する。その要素を囲む要素と、隣の内容は残す
+- アイテムの中の要素に、上の属性が追加された場合は、その属性だけを削除し、要素は残す。属性の値の変更は対象外
 
-- ページにあった内容を含む構造。スクリプトがアイテムの中へ移したブロックや、元からあった内容を包んだ新しい構造（`innerHTML`で書き直したものも含む）は、そのまま残して`console.error`で知らせる。表示していた内容を消さないため。残した構造には、外側のブロックの CSS が当たる
-- 監視を始めた時点で入れ子になっていたものと、`init()`に渡した内容が、そのときに持っていた入れ子。スクリプトがアイテムの中で動かしても、`innerHTML`などで同じ場所に作り直しても残る。文字を変えて作り直したものや、その代わりに入れた構造は、区別できないので残して知らせる。複製して足したものや、`innerHTML +=`などで足した新しいブロックは、取り除く
-- アイテムの外に追加されたブロックや、アイテムを含めて追加された内容の中の入れ子。後でアイテムの中で動かしても残る
-- `root`の外のもの。document のランタイムは`ShadowRoot`の中を監視しない
+### 削除しないもの
 
-事後の監視なので、次のことは保証しない。
+- ページにもともとあった内容を含むブロック構造。スクリプトがアイテムの中に移したブロックや、もともとあった内容を新しい構造で囲んだもの（`innerHTML`で書き換えたものも含む）が該当する。表示していた内容が消えないように、そのまま残して`console.error`で報告する。残したブロック構造には、外側のブロックのCSSが適用される
+- 監視を開始した時点か、`init()`に内容を渡した時点で、すでに入れ子になっていたブロック構造
+  - スクリプトがアイテムの中で移動した場合や、`innerHTML`などで同じ場所に再生成した場合も残す
+  - 文字を変更して再生成したものや、代わりに追加された構造は、もともとあったものと区別できないので、残して`console.error`で報告する
+  - 複製して追加したものや、`innerHTML +=`などで追加した新しいブロックは削除する
+- アイテムの外に追加されたブロックと、追加された時点でその中にあった入れ子のブロック構造。後でスクリプトがアイテムの中に移動しても残す
+- `root`の外にあるもの。documentを管理するランタイムは、`ShadowRoot`の中を監視しない
 
-- 挿入する前に止めることはできない。次の描画より前に取り除くが、挿入してから取り除くまでの間に行われたこと（スクリプトの実行や値の読み取りなど）は戻らない
-- 取り除いた直後に同じ要素が入れ直されたときや、1 つのタスクで取り除いた回数が 1000 回に達したとき（構造を作り直すスクリプトがある場合など）は、取り除くのをやめて残し、知らせる。取り除き続けると、ページが固まるため
-- React などが管理する DOM に、ブロック構造を作って入れる仕組みとは衝突する
-- 公開ページで`bge-import`の中へ（または`bge-import`と置き換えて）HTML を読み込むスクリプトは、読み込んだブロックが取り除かれる。`bge-import`を含むコンテナごと置き換えるか、公開前に取り込んでおけば、影響を受けない
+### 監視の制限
 
-document の読み込み中に初期化したときは、パーサーが足す内容を取り除かないように、`DOMContentLoaded`から監視を始める。
+ランタイムは、変更された後に通知を受け取って処理する。そのため、次の制限がある。
+
+- 挿入される前に防ぐことはできない。次の描画より前に削除するが、挿入から削除までの間に行われたこと（スクリプトの実行や、値の読み取りなど）は元に戻らない
+- 次の場合は、それ以上削除せずに残し、`console.error`で報告する。削除を繰り返すと、ページが応答しなくなるため
+  - 削除した直後に、同じ要素がもう一度追加された場合
+  - 1つのタスクの中で、削除した回数が1000回に達した場合（ブロック構造を再生成するスクリプトがある場合など）
+- Reactなどが管理するDOMに、ブロック構造を生成して追加する仕組みとは競合する
+- 公開ページで、`bge-import`の中にHTMLを読み込むスクリプトや、`bge-import`をHTMLで置き換えるスクリプトを使うと、読み込んだブロックが削除される。`bge-import`を含むコンテナ全体を置き換えるか、公開前に取り込んでおけば、影響を受けない
+
+documentの読み込み中に初期化した場合は、`DOMContentLoaded`から監視を開始する。パーサーが追加する内容を削除しないようにするためである。
 
 ## カルーセルのパターン
 
-カルーセルごとの動作は、パターンが決める。ランタイムは、各カルーセルのラッパーの`data-bge-pattern`の名前で、`carousel.patterns`からパターンを選ぶ。属性が無い（空の）カルーセルは、`carousel.patterns`の先頭のパターンになる。ただし、同梱の CSS の矢印とドットは`data-bge-pattern="native"`のカルーセルにだけ当たるので、属性の無い HTML では、`native`で動いても CSS の矢印とドットは出ない（[`@burger-editor/css`の`docs/carousel.md`](../css/docs/carousel.md)）。
+カルーセルの動作は、パターンで決まる。ランタイムは、カルーセルのラッパーの`data-bge-pattern`にある名前で、`carousel.patterns`からパターンを選択する。`data-bge-pattern`がないか空のカルーセルには、`carousel.patterns`の先頭のパターンを使う。
 
-`carousel.patterns`は、BurgerEditor の設定の`itemOptions.carousel.patterns`と同じ形。ランタイムが実行するのは、`module`に渡した関数だけ（モジュール指定子から import を生成するのは`@burger-editor/build`）。モジュール指定子（文字列の`module`）を import せず、組み込みのパターンを名前から探すこともしない。
+ただし、`@burger-editor/css`の矢印とドットは、`data-bge-pattern="native"`のカルーセルにのみ適用される。`data-bge-pattern`がないHTMLでは、`native`のパターンで動作しても、CSSの矢印とドットは表示されない（[`@burger-editor/css`の`docs/carousel.md`](../css/docs/carousel.md)を参照）。
 
-- 組み込みのパターンは、個別のエントリーから import する。現在の組み込みは`native`（`@burger-editor/runtime/carousel/native`）だけで、DOM を変更せず、矢印とドットを`@burger-editor/css`の`::scroll-button()`/`::scroll-marker`に任せる
-- 登録されていない名前と、実装（関数）のないパターンは、開発・本番を問わず`console.warn`で知らせ、登録された`native`の実装で動かす。`native`の実装も無ければ、HTML と CSS だけで表示する
-- `carousel.patterns`を省略すると、実装のない`native`だけになる。そのため、`native`を渡さないと、カルーセルごとに警告が出る
-- 空の配列、名前の重複は、例外になる
+`carousel.patterns`の形式は、BurgerEditorの設定の`itemOptions.carousel.patterns`と同じ。ランタイムが実行するのは、`module`に渡した関数だけである。文字列の`module`（モジュール指定子）はインポートせず、組み込みのパターンを名前から検索することもない。モジュール指定子からインポートのコードを生成するのは、`@burger-editor/build`である。
+
+- 組み込みのパターンは、パターンごとのエントリーポイントからインポートする。現在の組み込みは`native`（`@burger-editor/runtime/carousel/native`）だけ。`native`はDOMを変更せず、矢印とドットは`@burger-editor/css`の`::scroll-button()`と`::scroll-marker`で表示する
+- 登録されていない名前のカルーセルと、実装（関数）のないパターンのカルーセルは、登録された`native`の実装で動作する。このとき、開発環境か本番環境かに関係なく、`console.warn`で警告する。`native`の実装もない場合は、HTMLとCSSだけで表示する
+- `carousel.patterns`を省略すると、実装のない`native`だけが登録される。そのため、`native`の実装を渡さないと、カルーセルごとに警告が出力される
+- 空の配列を渡した場合と、名前が重複している場合は、例外をスローする
 
 ### パターンを書く
 
-パターンは、カルーセル 1 つ（`[data-bgi="carousel"]`の要素）を同期的に初期化し、後始末の関数を返す関数。後始末が無くても空の関数を返す。`Promise`は返さない。
+パターンは、1つのカルーセル（`[data-bgi="carousel"]`の要素）を同期的に初期化し、クリーンアップ関数を返す関数である。クリーンアップが必要ない場合も、空の関数を返す。`Promise`は返さない。
 
 ```ts
 import type { CarouselPatternSetup } from '@burger-editor/runtime';
@@ -102,60 +124,84 @@ const cards: CarouselPatternSetup = ({ element, props }) => {
 };
 ```
 
-`props`は、保存 HTML から読んだ値（`pattern`・`autoplay`・`loop`・`slidesPerView`・`slidesPerMove`・`accessibleName`）。型に合わない値は既定値になる。`loop`は保存された値のまま渡すので、対応しない値を受け取ったときの動作はパターンが決める。`slidesPerView`は保存された値で、レイアウトで実際に表示される枚数は、`@burger-editor/css`が計算したラッパーの`--bge-carousel-per-view`を計算済みスタイルから読む。
+`props`は、保存済みのHTMLから読み取った値（`pattern`・`autoplay`・`loop`・`slidesPerView`・`slidesPerMove`・`accessibleName`）で、型に合わない値はデフォルト値になる。次の2つは、使い方に注意する。
 
-カルーセルの探索、パターンの選択、二重の初期化の防止はランタイムが行うので、パターンは行わない。
+- `loop`は、保存された値のまま渡される。対応していない値を受け取ったときの動作は、パターンで決める
+- `slidesPerView`は、保存された値である。レイアウトで実際に表示される枚数は、ラッパーの計算済みスタイルの`--bge-carousel-per-view`（`@burger-editor/css`が計算した値）から読み取る
 
-## `4.0.0-alpha.81`までの版からの移行
+カルーセルの検索、パターンの選択、二重の初期化の防止は、ランタイムが行う。パターンには書かない。
 
-- `autoInit()`は無くなった。上の「Usage」のとおり、`DOMContentLoaded`を待って`initBurgerEditorRuntime()`を呼ぶ
-- `initCarousel()`と`initImageModal()`は無くなった。`initBurgerEditorRuntime()`の`carousel`と`imageModal`で設定する。戻り値のハンドルの`destroy()`で、両方を戻せる
-- カルーセルの矢印・ドット・再生ボタンの生成、ループ、自動再生、フェードは無くなった。アクセシビリティのための変更（外枠の`role="group"`と`aria-roledescription`、スライドの`aria-roledescription`と`aria-labelledby`（キャプションか`alt`を指す名前）、`data-bge-slide-label`の読み直し、フェードで表示中以外のスライドに付ける`inert`）も無くなった。組み込みの`native`は DOM を変更しない。これらが必要なら、それを行うパターンを`carousel.patterns`に渡す
-- 同じ範囲（またはその祖先・子孫）で`initBurgerEditorRuntime()`を 2 回呼ぶと、2 回目は例外になる（以前は初期化済みのカルーセルを飛ばした）。後から足した内容は、最初のハンドルの`init()`で初期化する
-- `@burger-editor/css`から、生成していた部品のためのルールが無くなった。プロジェクトの CSS が`[data-bge-carousel-button]`・`[data-bge-carousel-markers]`・`[data-bge-carousel-text]`・`[data-bge-carousel-state]`・`[data-bge-carousel-fade]`・`[data-bge-carousel-current]`・`[data-bge-carousel-controls]`や、グリッドの`play`領域を参照していた場合、それらは一致しなくなる
-- `initBurgerEditorRuntime()`の`carousel: false`と、`carousel`の`interval`・`previousLabel`・`nextLabel`・`markerLabel`・`playLabel`・`pauseLabel`・`selector`・`root`は無くなった。範囲はトップレベルの`root`で指定する
-- 画像のポップアップは、`root`の中だけを初期化する（以前の`initImageModal()`は document 全体を初期化した）
-- アイテムの中に後から入った新しいブロック構造を取り除くようになった（[アイテムに入ったブロック構造](#アイテムに入ったブロック構造)）。アイテムの中に HTML を読み込んでブロックを作るスクリプトは、作ったブロックが取り除かれる
+## `4.0.0-alpha.81`以前のバージョンからの移行
+
+- `autoInit()`を削除した。[使い方](#使い方)の例のように、`DOMContentLoaded`を待って`initBurgerEditorRuntime()`を呼び出す
+- `initCarousel()`と`initImageModal()`を削除した。代わりに、`initBurgerEditorRuntime()`の`carousel`と`imageModal`で設定する。戻り値のハンドルの`destroy()`で、両方の初期化を元に戻せる
+- カルーセルの次の機能を削除した。組み込みの`native`はDOMを変更しない。これらが必要な場合は、その処理を行うパターンを`carousel.patterns`に渡す
+  - 矢印・ドット・再生ボタンの生成
+  - ループ、自動再生、フェード
+  - アクセシビリティのための変更
+    - ラッパーの`role="group"`と`aria-roledescription`
+    - スライドの`aria-roledescription`と`aria-labelledby`（キャプションか`alt`を、スライドの名前として参照する）
+    - `data-bge-slide-label`の更新（現在のキャプションか`alt`から再設定する）
+    - フェードで、表示中のスライド以外に付ける`inert`
+- 同じ範囲（またはその祖先・子孫）で`initBurgerEditorRuntime()`を2回呼び出すと、2回目は例外をスローする。以前は、初期化済みのカルーセルを処理しないだけだった。後から追加した内容は、最初のハンドルの`init()`で初期化する
+- `@burger-editor/css`から、ランタイムが生成していた要素のためのルールを削除した。プロジェクトのCSSで次のものを参照している場合、その指定は適用されなくなる
+  - `[data-bge-carousel-button]`・`[data-bge-carousel-markers]`・`[data-bge-carousel-text]`・`[data-bge-carousel-state]`・`[data-bge-carousel-fade]`・`[data-bge-carousel-current]`・`[data-bge-carousel-controls]`
+  - グリッドの`play`領域
+- `initBurgerEditorRuntime()`の`carousel: false`と、`carousel`の`interval`・`previousLabel`・`nextLabel`・`markerLabel`・`playLabel`・`pauseLabel`・`selector`・`root`を削除した。範囲は、トップレベルの`root`で指定する
+- 画像のポップアップは、`root`の中だけを初期化する。以前の`initImageModal()`は、document全体を初期化していた
+- アイテムの中に後から追加された、新しいブロック構造を削除するようになった（[アイテムの中に追加されたブロック構造](#アイテムの中に追加されたブロック構造)を参照）。アイテムの中にHTMLを読み込んでブロックを作成するスクリプトを使うと、作成したブロックが削除される
 
 ## ブラウザサポート
 
-`@burger-editor/runtime`が動かす公開ページの機能と、使う Web API の Baseline（2026-12 時点。最新は各リンク先の web-features を参照）は次のとおり。BurgerEditor は対象ブラウザを宣言せず、サイトが決める。**ここに書くのは、機能ごとの Baseline と、未対応のブラウザでの挙動**で、各ブラウザで動かして確かめた結果ではない。未対応の挙動は、HTML の仕様（未知の属性は無視される、ボタンの`command`は未対応なら何も起こさない）から導いたもの。
+`@burger-editor/runtime`が公開ページで使うWeb APIについて、Baselineと、未対応のブラウザでの動作をまとめる。Baselineは2026年12月時点の状態で、最新の状態は各リンク先のweb-featuresを参照。
 
-| 機能                                                                                                                                         | 使う場所                                       | Baseline                 | 未対応のブラウザでの挙動                                                                                                                                                                                                              |
-| -------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [Invoker Commands API](https://web-platform-dx.github.io/web-features-explorer/features/invoker-commands/)（`button[command]`/`commandfor`） | 画像のポップアップの開閉                       | Newly available（2025）  | 画像のボタンは普通のボタンで、押しても何も起こらず、ポップアップは開かない（画像は拡大されない）。ページの他の部分は壊れない                                                                                                          |
-| [`dialog[closedby]`](https://web-platform-dx.github.io/web-features-explorer/features/dialog-closedby/)                                      | 画像のポップアップを閉じる操作の制限           | Limited availability     | 属性は無視され、モーダルの`dialog`の既定（`closerequest`）になる。下の表を参照                                                                                                                                                        |
-| `<dialog>`/`showModal()`                                                                                                                     | 画像のポップアップ本体                         | Widely available（2022） | 古いブラウザを対象にしないかぎり、`dialog`全体の polyfill は要らない。`dialog`を知らないブラウザでは、runtime が足した`dialog`（複製した画像と閉じるボタン）が非表示にならず、ページ内に表示される。公開 CSS に`dialog`のルールは無い |
-| ES モジュールと最新の構文                                                                                                                    | 配布物（`vite.config.ts`の`target: 'esnext'`） | —                        | 配布物は構文を下げていない。古いブラウザを対象にするなら、サイトのビルドで変換する                                                                                                                                                    |
+BurgerEditorは対象ブラウザを定めていない。対象ブラウザは、サイトごとに決める。未対応のブラウザでの動作は、HTMLの仕様から推定したもので、各ブラウザで動作を確認した結果ではない。HTMLの仕様では、未知の属性は無視される。そのため、`command`に対応していないブラウザでは、ボタンを押しても何も起こらない。
 
-カルーセルの表示は CSS が担う。[`@burger-editor/css`のブラウザサポート](../css/docs/browser-support.md)を参照。
+| 機能                                                                                                                                                    | 使う場所                                             | Baseline                 | 未対応のブラウザでの動作                                                                                                                                                                                                                                |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Invoker Commands API](https://web-platform-dx.github.io/web-features-explorer/features/invoker-commands/)（`button`の`command`属性と`commandfor`属性） | 画像のポップアップの開閉                             | Newly available（2025）  | 画像のボタンは通常のボタンになり、押しても何も起こらない。ポップアップは開かず、画像は拡大されない。ページのほかの部分には影響しない                                                                                                                    |
+| [`dialog[closedby]`](https://web-platform-dx.github.io/web-features-explorer/features/dialog-closedby/)                                                 | 画像のポップアップを閉じる操作の制限                 | Newly available（2026）  | 属性は無視され、モーダルの`dialog`のデフォルト（`closerequest`）の動作になる。[画像のポップアップを閉じる操作](#画像のポップアップを閉じる操作)の表を参照                                                                                               |
+| `<dialog>`と`showModal()`                                                                                                                               | 画像のポップアップ本体                               | Widely available（2022） | `dialog`に対応していないブラウザでは、ランタイムが追加した`dialog`（複製した画像と閉じるボタン）が非表示にならず、ページの中に表示される。公開ページのCSSに、`dialog`のルールはない。古いブラウザを対象にしない限り、`dialog`全体のポリフィルは必要ない |
+| ESモジュールと最新の構文                                                                                                                                | 配布ファイル（`vite.config.ts`の`target: 'esnext'`） | 該当なし                 | 配布ファイルの構文は、古いブラウザ向けに変換していない。古いブラウザを対象にする場合は、サイトのビルドで変換する                                                                                                                                        |
+
+カルーセルの表示には、CSSを使う。CSSのブラウザサポートは、[`@burger-editor/css`のブラウザサポート](../css/docs/browser-support.md)を参照。
 
 ### 画像のポップアップを閉じる操作
 
-`closedby`は`imageModal.closedby`で指定する（既定は`any`）。
+`dialog`の`closedby`属性は、`imageModal.closedby`で指定する。デフォルト値は`any`。
 
-| `closedby`       | Esc        | 背景のクリック | 閉じるボタン |
-| ---------------- | ---------- | -------------- | ------------ |
-| `any`（対応）    | 閉じる     | 閉じる         | 閉じる       |
-| `any`（未対応）  | 閉じる     | **閉じない**   | 閉じる       |
-| `closerequest`   | 閉じる     | 閉じない       | 閉じる       |
-| `none`（対応）   | 閉じない   | 閉じない       | 閉じる       |
-| `none`（未対応） | **閉じる** | 閉じない       | 閉じる       |
+| `closedby`       | Esc      | 背景のクリック | 閉じるボタン |
+| ---------------- | -------- | -------------- | ------------ |
+| `any`（対応）    | 閉じる   | 閉じる         | 閉じる       |
+| `any`（未対応）  | 閉じる   | 閉じない       | 閉じる       |
+| `closerequest`   | 閉じる   | 閉じない       | 閉じる       |
+| `none`（対応）   | 閉じない | 閉じない       | 閉じる       |
+| `none`（未対応） | 閉じる   | 閉じない       | 閉じる       |
 
-閉じるボタンは Invoker Commands API で閉じるので、ポップアップが開いている（Invoker Commands API に対応している）ときは必ず使える。`closedby="none"`の「Esc でも閉じない」は、未対応のブラウザでは保証できない。
+「対応」と「未対応」は、ブラウザが`closedby`に対応しているかどうかを示す。「未対応」の行は仕様から推定したもので、ブラウザで動作を確認した結果ではない。`closedby="none"`の「Escでも閉じない」動作は、未対応のブラウザでは保証できない。
 
-### polyfill を使うとき
+閉じるボタンは、Invoker Commands APIで動作する。ポップアップを開けるのはInvoker Commands APIに対応したブラウザだけなので、開いているポップアップの閉じるボタンは必ず使える。
 
-runtime は polyfill を同梱せず、読み込みもしない。古いブラウザも対象にするサイトは、必要な機能だけを、**そのブラウザのときだけ**、**runtime の初期化より前に**読み込む。クリックのときに処理する polyfill なら順序は必須ではないが、確実にするため前に読み込む。polyfill に求める要件は次のとおり。
+### ポリフィルを使うとき
 
-- Invoker Commands API: `button[command="show-modal"|"close"]`と`commandfor`に対応し、**runtime が後から足した`dialog`と`commandfor`にも効く**こと（runtime は初期化の時点で`dialog`を足し、`commandfor`を書く）
-- `dialog[closedby]`: `any`の背景クリックと`none`の Esc の抑止に対応すること。対応しない部分は、上の表の「未対応」の挙動になる。表の「未対応」の行は仕様から導いたもので、ブラウザで確かめたものではない
-- どちらも、アクセシビリティ（フォーカスの移動・復帰、`Esc`、閉じるボタンの操作）がネイティブと同じであることは、polyfill ごとに確かめる。BurgerEditor は特定の polyfill を勧めず、その動作を保証しない
+ランタイムはポリフィルを同梱せず、読み込みもしない。古いブラウザも対象にするサイトでは、必要な機能のポリフィルだけを、未対応のブラウザに限って、ランタイムの初期化より前に読み込む。クリックされたときに処理するポリフィルなら順序は必須ではないが、確実に動作するように、先に読み込む。
 
-読み込みの順序に注意する。`@burger-editor/build`の`virtual:burger-editor/runtime`は、import された時点で初期化を予約する（読み込み中なら`DOMContentLoaded`で実行）。polyfill は、対応していないブラウザのときだけ読み込みたいので、`import`を条件で分けられる動的な`import()`を使う（静的な`import`は条件で分けられない。無条件の静的な`import`を runtime の前に書けば、順序は保てるが、対応しているブラウザにも polyfill を配ることになる）。次の例はトップレベルの`await`を使うので、モジュールのスクリプトで、トップレベルの`await`を許すビルドの対象でのみ動く。
+ポリフィルは、次の条件を満たすものを選ぶ。
+
+- Invoker Commands APIのポリフィルは、`button[command="show-modal"|"close"]`と`commandfor`に対応していること。ランタイムは初期化のときに`dialog`を追加し、`commandfor`を設定するので、後から追加された`dialog`と`commandfor`にも対応している必要がある
+- `dialog[closedby]`のポリフィルは、`any`の背景のクリックで閉じる動作と、`none`のEscで閉じない動作に対応していること。対応していない部分は、上の表の「未対応」の動作になる
+- どちらのポリフィルも、アクセシビリティ（フォーカスの移動と復帰、Esc、閉じるボタンの操作）が、ブラウザの標準の動作と同じであること。ポリフィルごとに確認する
+
+BurgerEditorは、特定のポリフィルを推奨せず、その動作も保証しない。
+
+`@burger-editor/build`を使う場合は、`virtual:burger-editor/runtime`より前にポリフィルを読み込む。このモジュールは、インポートされるとすぐに初期化する（documentの読み込み中なら、`DOMContentLoaded`で初期化する）。
+
+未対応のブラウザだけで読み込むには、条件で分岐できる動的な`import()`を使う。静的な`import`は、条件で分岐できない。静的な`import`をランタイムの前に書いても順序は保てるが、対応しているブラウザにもポリフィルが配信される。
+
+次の例は、トップレベルの`await`を使う。そのため、モジュールとして読み込むスクリプトで、ビルドのターゲットがトップレベルの`await`に対応している場合にのみ動作する。
 
 ```ts
-// 機能検出: 対応しているブラウザでは何も読み込まない
+// 機能検出：対応しているブラウザでは何も読み込まない
 if (!('commandForElement' in HTMLButtonElement.prototype)) {
 	await import('your-invoker-commands-polyfill');
 }
@@ -163,11 +209,11 @@ if (!('closedBy' in HTMLDialogElement.prototype)) {
 	await import('your-dialog-closedby-polyfill');
 }
 
-// polyfill のあとで runtime を読み込む（初期化はここで予約される）
+// ポリフィルの後でランタイムを読み込む（このモジュールが初期化まで行う）
 await import('virtual:burger-editor/runtime');
 ```
 
-`initBurgerEditorRuntime()`を自分で呼ぶ場合も、呼ぶ前に polyfill を読み込む。対象ブラウザが対応した時点で、分岐ごと消せば除去できる（runtime 側の変更は要らない）。
+`initBurgerEditorRuntime()`を自分で呼び出す場合も、その前にポリフィルを読み込む。対象ブラウザが対応したら、この分岐を削除すれば、ポリフィルを取り除ける。ランタイム側の変更は必要ない。
 
 ## ライセンス
 
