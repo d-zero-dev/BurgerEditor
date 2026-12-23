@@ -60,6 +60,7 @@ await build({
 - パターンのモジュールから`@burger-editor/runtime`（`@burger-editor/runtime/carousel/native`など）を import するときは、`@burger-editor/runtime`をプロジェクトの依存にも入れる。生成したコードとパターンのモジュールが同じ`@burger-editor/runtime`に解決されれば、バンドルに入るランタイムは 1 つになる
 - document の読み込み中なら`DOMContentLoaded`で、読み込み後ならすぐに`initBurgerEditorRuntime()`を呼ぶ。それまで`getRuntimes()`は空の配列を返す。自動の初期化を止めるオプションは無い（ページで別に`initBurgerEditorRuntime()`を呼ぶと、同じ範囲を 2 つのランタイムが管理することになり、後から呼んだほうが例外を投げる）
 - 画像のポップアップは、`@burger-editor/runtime`の既定の設定で初期化し、プラグインのオプションでは変えられない。ポップアップの設定（`imageModal`）を変えるときは、プラグインを使わずに`initBurgerEditorRuntime()`を呼ぶ
+- 公開ページでは、ランタイムが、アイテムの中に後から入った新しいブロック構造を取り除く（[アイテムに入ったブロック構造](../runtime/README.md#アイテムに入ったブロック構造)）。プラグインのオプションでは止められない
 
 次の設定は、ビルドのエラーになる。
 
