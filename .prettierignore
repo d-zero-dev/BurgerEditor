@@ -2,3 +2,7 @@
 # README.md だけは手で書く
 packages/@burger-editor/storybook/src/fixtures/*
 !packages/@burger-editor/storybook/src/fixtures/README.md
+
+# `lerna version` が conventional-changelog の書式で書く。整形しても次のリリースで戻り、
+# `yarn lint` の差分が毎回出る
+**/CHANGELOG.md

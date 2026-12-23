@@ -115,7 +115,6 @@ describe('convertAddon', () => {
 		expect(() => convertAddon(source)).toThrow(/type "nothing" is not found/);
 	});
 
-
 	test('カテゴリにあるブロックの実体が無ければ例外になる', () => {
 		const source = createSource({
 			'Addon/block/category.php': "<?php\n$bgCategory = ['a' => ['ghost' => 'x']];",
