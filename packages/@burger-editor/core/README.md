@@ -57,14 +57,13 @@ CSS Container Queries は **自身を`@container`クエリの対象にできな�
 
 `display: block grid;`
 
-| オプション    | 効果                                                           |
-| ------------- | -------------------------------------------------------------- |
-| `1` 〜 `5`    | 固定列数 (`grid-template-columns: repeat(N, minmax(0, 1fr));`) |
-| `auto-fit`    | 自動列数調整（空トラックを折りたたむ）                         |
-| `auto-fill`   | 自動列数調整（空トラックを保持）                               |
-| `--<variant>` | `auto-fit` / `auto-fill`と併用する折り返し基準サイズプリセット |
+| オプション  | 効果                                                           |
+| ----------- | -------------------------------------------------------------- |
+| `1` 〜 `5`  | 固定列数 (`grid-template-columns: repeat(N, minmax(0, 1fr));`) |
+| `auto-fit`  | 自動列数調整（空トラックを折りたたむ）                         |
+| `auto-fill` | 自動列数調整（空トラックを保持）                               |
 
-例: `grid:3`、`grid:auto-fit:--medium`、`grid:auto-fill:--large`
+例: `grid:3`、`grid:auto-fit`、`grid:auto-fill:ul`
 
 ### `inline`
 
@@ -104,20 +103,17 @@ CSS Container Queries は **自身を`@container`クエリの対象にできな�
 | `immutable` | アイテムの増減を不可。`grid`では列数変更も不可                                                        |
 | `linkarea`  | グループ全体をリンクエリア扱い。各グループに`data-bge-linkarea`属性が付与され CSS / JS から参照できる |
 
-### `auto-fit` / `auto-fill`のカスタムプリセット
+### `auto-fit` / `auto-fill`の折り返し基準サイズ
 
-CSS カスタムプロパティ`--bge-repeat-min-inline-size--<variant>`で折り返し基準サイズを定義する。デフォルトは`--small` (150px)/`--medium` (300px)/`--large` (500px)。プロジェクト独自のプリセットを追加する場合、**値定義に加えて`data-bge-container`属性からプロパティをマップするセレクタも必要**（`general.css`のデフォルト 3 種はマップ済み）:
+折り返し基準サイズは、ブロックのスタイルオプション`_grid_repeat-min-inline-size`で選ぶ。`general.css`の宣言は`small` (150px)/`medium` (300px、既定)/`large` (500px)。プロジェクトは変数の宣言だけでプリセットを足せる。
 
 ```css
-:where([data-bge-container='grid'], [data-bge-container^='grid:']) {
-	--bge-repeat-min-inline-size--x-small: 100px;
-
-	&:where([data-bge-container$=':--x-small'], [data-bge-container*=':--x-small:'])
-		:where([data-bge-container-frame]) {
-		--bge-repeat-min-inline-size: var(--bge-repeat-min-inline-size--x-small);
-	}
+[data-bge-container] {
+	--bge-options-_grid_repeat-min-inline-size--x-small: 100px;
 }
 ```
+
+`data-bge-container`の`--<variant>`の語を持つ保存済みブロックは、`exportStyleOptions`が同じカテゴリとして読み戻す。
 
 ## アイテム
 
@@ -285,20 +281,19 @@ export const CSS_LAYER = {
 
 ### 主な API 一覧
 
-| 名前                             | 種別   | 役割                                                                |
-| -------------------------------- | ------ | ------------------------------------------------------------------- |
-| `BurgerEditorEngine`             | クラス | 編集エンジン本体。プラットフォーム非依存の中核                      |
-| `BurgerEditorEngineOptions`      | 型     | エンジン初期化引数                                                  |
-| `createItem`                     | 関数   | アイテム定義のファクトリ                                            |
-| `render`                         | 関数   | 編集なしでブロックデータを DOM へ変換                               |
-| `exportStyleOptions`             | 関数   | コンテナの`style`からスタイル選択を復元                             |
-| `getCustomProperties`            | 関数   | 文書の CSS からスタイルオプションの選択肢を検出                     |
-| `getRepeatMinInlineSizeVariants` | 関数   | 文書の CSS から grid の折り返し幅プリセットを検出                   |
-| `editorStylesheetTexts`          | 関数   | エンジンが編集領域に読み込む CSS を同じ順・同じレイヤーで組み立てる |
-| `NoEditableAreaError`            | クラス | 編集対象領域が見つからない場合の例外                                |
-| block-ops 各種                   | 関数群 | ブロック単位の移動・複製・削除等の操作                              |
-| Front Matter ユーティリティ      | 関数群 | コンテンツ前後メタ情報のパース / シリアライズ                       |
-| HTML detection ユーティリティ    | 関数群 | コンテンツ文字列の判定 / 正規化                                     |
+| 名前                          | 種別   | 役割                                                                |
+| ----------------------------- | ------ | ------------------------------------------------------------------- |
+| `BurgerEditorEngine`          | クラス | 編集エンジン本体。プラットフォーム非依存の中核                      |
+| `BurgerEditorEngineOptions`   | 型     | エンジン初期化引数                                                  |
+| `createItem`                  | 関数   | アイテム定義のファクトリ                                            |
+| `render`                      | 関数   | 編集なしでブロックデータを DOM へ変換                               |
+| `exportStyleOptions`          | 関数   | コンテナの`style`と`data-bge-container`の語からスタイル選択を復元   |
+| `getCustomProperties`         | 関数   | 文書の CSS からスタイルオプションの選択肢を検出                     |
+| `editorStylesheetTexts`       | 関数   | エンジンが編集領域に読み込む CSS を同じ順・同じレイヤーで組み立てる |
+| `NoEditableAreaError`         | クラス | 編集対象領域が見つからない場合の例外                                |
+| block-ops 各種                | 関数群 | ブロック単位の移動・複製・削除等の操作                              |
+| Front Matter ユーティリティ   | 関数群 | コンテンツ前後メタ情報のパース / シリアライズ                       |
+| HTML detection ユーティリティ | 関数群 | コンテンツ文字列の判定 / 正規化                                     |
 
 シグネチャ詳細は型定義（`.d.ts`）を IDE 補完で参照。
 

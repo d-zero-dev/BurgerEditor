@@ -30,7 +30,8 @@ style_options_list
 		"padding-inline": ["default-gutter", "large", "medium", "none", "small"],
 		"column-gap": ["large", "none", "normal", "small"],
 		"row-gap": ["large", "none", "normal", "small"],
-		"_grid_subgrid-gap": ["large", "none", "normal", "small"]
+		"_grid_subgrid-gap": ["large", "none", "normal", "small"],
+		"_grid_repeat-min-inline-size": ["large", "medium", "small"]
 	}
 }
 ```
@@ -43,7 +44,7 @@ style_options_list
 container_options_list
 ```
 
-`grid`/`inline`/`float`の下位オプションが返る。ほとんどはコアの固定の仕様だが、grid の`repeatMinInlineSizeVariants`（自動折り返しの最小幅のプリセット）だけはプロジェクトの CSS から読む。使うときは返ってきた名前をそのまま`containerProps.repeatMinInlineSize`に書く（例: `"small"`）。
+`grid`/`inline`/`float`の下位オプションが返る。grid の自動折り返し（`autoRepeat`）の最小幅は、ここではなく`style_options_list`の`_grid_repeat-min-inline-size`軸で、`spec.style`に書く（例: `{ '_grid_repeat-min-inline-size': 'small' }`）。
 
 ### 3. 既存ブロックを参考にする
 

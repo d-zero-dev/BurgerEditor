@@ -1,3 +1,5 @@
+import type { ContainerType } from './types.js';
+
 import { BLOCK_OPTION_CSS_CUSTOM_PROPERTY_PREFIX } from '../const.js';
 
 /**
@@ -28,4 +30,25 @@ export function parseStyleOptionName(
 		return null;
 	}
 	return { category, key: key ?? null };
+}
+
+/**
+ * The property name a value refers to, when the whole value is one `var()`
+ * reference without a fallback. Whitespace and line breaks inside the
+ * parentheses are allowed, as CSS formatters wrap long references.
+ * @param value - Custom property value
+ * @returns The referenced property name, or `null`
+ */
+export function parseVarReference(value: string): string | null {
+	return /^var\(\s*([^\s(),]+)\s*\)$/.exec(value.trim())?.[1] ?? null;
+}
+
+/**
+ * The container type a category is limited to, from its `_{type}_` prefix.
+ * @param category - Style option category
+ * @returns The container type, or `null` when the name has no type prefix
+ */
+export function containerTypeOfCategory(category: string): ContainerType | null {
+	const type = /^_(grid|inline|float)_/.exec(category)?.[1];
+	return (type as ContainerType | undefined) ?? null;
 }

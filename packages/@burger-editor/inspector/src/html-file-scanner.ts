@@ -151,17 +151,29 @@ async function searchInFileWithMultipleQueries(
 
 		if (matchesAllQueries) {
 			const lineNumber = getElementLineNumber(html, i);
-			const styleAttr = container.getAttribute('style') || '';
-
 			matches.push({
 				filePath,
 				lineNumber,
-				lineContent: styleAttr.slice(0, 200), // Truncate for display
+				lineContent: describeContainer(container),
 			});
 		}
 	}
 
 	return matches;
+}
+
+/**
+ * The text shown for a matched block container: its inline style, preceded by
+ * `data-bge-container` when that holds a `--{preset}` word, which is searched
+ * as well
+ * @param container - Matched block container element
+ * @returns The text, truncated for display
+ */
+function describeContainer(container: HTMLElement): string {
+	const words = container.dataset.bgeContainer ?? '';
+	const style = container.getAttribute('style') ?? '';
+	const text = words.includes(':--') ? `${words} ${style}`.trim() : style;
+	return text.slice(0, 200);
 }
 
 /**
@@ -236,12 +248,10 @@ async function searchInFile(
 		// Check if this element matches the search query
 		if (matchesSearchQuery(styleOptions, searchParams)) {
 			const lineNumber = getElementLineNumber(html, i);
-			const styleAttr = container.getAttribute('style') || '';
-
 			matches.push({
 				filePath,
 				lineNumber,
-				lineContent: styleAttr.slice(0, 200), // Truncate for display
+				lineContent: describeContainer(container),
 			});
 		}
 	}

@@ -26,7 +26,6 @@ import {
 import {
 	getCustomProperties,
 	getCustomProperty,
-	getRepeatMinInlineSizeVariants,
 } from '../dom-helpers/get-custom-properties.js';
 import { getElement } from '../dom-helpers/get-element.js';
 import { EditableContent } from '../editable-content.js';
@@ -374,30 +373,6 @@ export class BurgerEditorEngine implements Disposable {
 	 */
 	getLiveBlocks(): readonly BurgerBlock[] {
 		return listLiveBlocks(this.#current);
-	}
-	/**
-	 * List the grid wrap-width presets (`--bge-repeat-min-inline-size--{key}`)
-	 * declared on `[data-bge-container]` in the current editable area's
-	 * document, used for the auto-fit / auto-fill "wrap width" select.
-	 *
-	 * Uses the same detection rules as {@link getCustomProperties}, except
-	 * that empty values are not filtered out. The default is the key
-	 * referenced by `--bge-repeat-min-inline-size: var(...)`. Each preset
-	 * also needs a selector rule in CSS that maps the container's
-	 * `--{key}` option to the variable; `general.css` ships it only for
-	 * `small` / `medium` / `large`.
-	 * @returns The preset category (id `'repeat-min-inline-size'`), or `null`
-	 * when no preset is declared
-	 * @example
-	 * ```ts
-	 * const presets = engine.getRepeatMinInlineSizeVariants();
-	 * const defaultKey = presets
-	 * 	? [...presets.properties].find(([, p]) => p.isDefault)?.[0]
-	 * 	: undefined; // 'medium' with the bundled general.css
-	 * ```
-	 */
-	getRepeatMinInlineSizeVariants() {
-		return getRepeatMinInlineSizeVariants(this.#current.containerElement.ownerDocument);
 	}
 	hasDraft() {
 		return !!this.#draft;

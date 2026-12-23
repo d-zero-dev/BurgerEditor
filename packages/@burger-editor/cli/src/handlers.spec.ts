@@ -299,38 +299,11 @@ describe('config handler', () => {
 });
 
 describe('container options handler', () => {
-	test('containerOptionsList enumerates the container layout vocabulary', async () => {
-		const result = await containerOptionsList(ctx);
+	test('containerOptionsList enumerates the container layout vocabulary', () => {
+		const result = containerOptionsList();
 		expect(result.types).toEqual(['grid', 'inline', 'float']);
 		expect(result.gridOptions.columns).toEqual([1, 2, 3, 4, 5]);
 		expect(result.inlineOptions.justify).toContain('center');
-	});
-
-	test('containerOptionsList lists the wrap-width presets as containerProps.repeatMinInlineSize values', async () => {
-		const result = await containerOptionsList(ctx);
-		expect(result.gridOptions.repeatMinInlineSizeVariants).toEqual([
-			'small',
-			'medium',
-			'large',
-		]);
-	});
-
-	test('containerOptionsList includes wrap-width presets added by a project stylesheet', async () => {
-		await fs.writeFile(
-			path.join(assetsRoot, 'presets.css'),
-			'[data-bge-container] { --bge-repeat-min-inline-size--xlarge: 800px; }',
-			'utf8',
-		);
-		const result = await containerOptionsList({
-			...ctx,
-			config: makeConfig(docRoot, assetsRoot, { stylesheets: ['/presets.css'] }),
-		});
-		expect(result.gridOptions.repeatMinInlineSizeVariants).toEqual([
-			'small',
-			'medium',
-			'large',
-			'xlarge',
-		]);
 	});
 });
 
@@ -1279,7 +1252,25 @@ describe('style options handler', () => {
 			'column-gap': ['large', 'none', 'normal', 'small'],
 			'row-gap': ['large', 'none', 'normal', 'small'],
 			'_grid_subgrid-gap': ['large', 'none', 'normal', 'small'],
+			'_grid_repeat-min-inline-size': ['large', 'medium', 'small'],
 		});
+	});
+
+	test('styleOptionsList lists a wrap-width preset a project stylesheet declares', async () => {
+		const result = await styleOptionsList(
+			await ctxWithProjectCss(`
+				[data-bge-container] {
+					--bge-options-_grid_repeat-min-inline-size--x-large: 800px;
+				}
+			`),
+			'grid',
+		);
+		expect(result.axes['_grid_repeat-min-inline-size']).toEqual([
+			'large',
+			'medium',
+			'small',
+			'x-large',
+		]);
 	});
 
 	test('styleOptionsList adds the variants a project stylesheet declares on [data-bge-container]', async () => {

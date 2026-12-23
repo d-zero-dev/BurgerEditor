@@ -244,7 +244,7 @@ Claude は自動的に`create_block_v3`を呼び出す。
 | `item_list`              | 標準アイテム名一覧                                                                               |           |
 | `item_schema`            | 個別アイテムの template + camelCase `dataKeys`                                                   |           |
 | `style_options_list`     | ブロックオプションダイアログが出す`--bge-options-*`軸とバリアント（`containerType`で絞り込み可） |           |
-| `container_options_list` | grid / inline / float のオプション（grid の折り返し幅プリセットは CSS から読む）                 |           |
+| `container_options_list` | grid / inline / float のオプション（grid の折り返し基準幅は`style_options_list`の軸）            |           |
 | `config_resolve`         | 解決済み`config`の要約                                                                           |           |
 
 ### エディタ状態（`local`連携）

@@ -57,7 +57,6 @@ export function createMockEngine(
 		hasDraft: () => false,
 		getContentStylesheet: () => Promise.resolve(''),
 		getCustomProperties: () => new Map(),
-		getRepeatMinInlineSizeVariants: () => null,
 		getEditableContent: () => null,
 		// EditableAreaViewはソースモードを抜けるたびにこれを呼ぶため、
 		// スタブし忘れると`commitSourceEdit is not a function`でstory/testが

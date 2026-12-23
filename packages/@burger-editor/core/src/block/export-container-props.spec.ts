@@ -14,7 +14,6 @@ test('グリッドタイプのコンテナを正しく解析する', () => {
 		float: null,
 		frameSemantics: 'div',
 		linkarea: false,
-		repeatMinInlineSize: null,
 	});
 
 	expect(exportContainerProps('grid:3:immutable')).toEqual({
@@ -28,7 +27,6 @@ test('グリッドタイプのコンテナを正しく解析する', () => {
 		float: null,
 		frameSemantics: 'div',
 		linkarea: false,
-		repeatMinInlineSize: null,
 	});
 
 	expect(exportContainerProps('grid:3:auto-fit')).toEqual({
@@ -42,7 +40,6 @@ test('グリッドタイプのコンテナを正しく解析する', () => {
 		float: null,
 		frameSemantics: 'div',
 		linkarea: false,
-		repeatMinInlineSize: null,
 	});
 
 	expect(exportContainerProps('grid:3:auto-fill')).toEqual({
@@ -56,7 +53,6 @@ test('グリッドタイプのコンテナを正しく解析する', () => {
 		float: null,
 		frameSemantics: 'div',
 		linkarea: false,
-		repeatMinInlineSize: null,
 	});
 });
 
@@ -72,7 +68,6 @@ test('インラインタイプのコンテナを正しく解析する', () => {
 		float: null,
 		frameSemantics: 'div',
 		linkarea: false,
-		repeatMinInlineSize: null,
 	});
 
 	expect(exportContainerProps('inline:between:align-center:nowrap')).toEqual({
@@ -86,7 +81,6 @@ test('インラインタイプのコンテナを正しく解析する', () => {
 		float: null,
 		frameSemantics: 'div',
 		linkarea: false,
-		repeatMinInlineSize: null,
 	});
 });
 
@@ -102,7 +96,6 @@ test('フロートタイプのコンテナを正しく解析する', () => {
 		float: 'start',
 		frameSemantics: 'div',
 		linkarea: false,
-		repeatMinInlineSize: null,
 	});
 
 	expect(exportContainerProps('float:end:immutable')).toEqual({
@@ -116,7 +109,6 @@ test('フロートタイプのコンテナを正しく解析する', () => {
 		float: 'end',
 		frameSemantics: 'div',
 		linkarea: false,
-		repeatMinInlineSize: null,
 	});
 });
 
@@ -132,7 +124,6 @@ test('コンテナタイプが未定義の場合、デフォルト値を返す',
 		float: null,
 		frameSemantics: 'div',
 		linkarea: false,
-		repeatMinInlineSize: null,
 	});
 });
 
@@ -148,7 +139,6 @@ test('無効なオプションは無視される', () => {
 		float: null,
 		frameSemantics: 'div',
 		linkarea: false,
-		repeatMinInlineSize: null,
 	});
 });
 
@@ -164,11 +154,10 @@ test('列数が数値でない場合、デフォルト値1を返す', () => {
 		float: null,
 		frameSemantics: 'div',
 		linkarea: false,
-		repeatMinInlineSize: null,
 	});
 });
 
-test('auto-fit + バリアント指定を正しく解析する', () => {
+test('折り返し基準幅の語があっても、ほかの指定を正しく解析する', () => {
 	expect(exportContainerProps('grid:3:auto-fit:--large')).toEqual({
 		type: 'grid',
 		immutable: false,
@@ -180,7 +169,6 @@ test('auto-fit + バリアント指定を正しく解析する', () => {
 		float: null,
 		frameSemantics: 'div',
 		linkarea: false,
-		repeatMinInlineSize: 'large',
 	});
 
 	expect(exportContainerProps('grid:auto-fill:--small:2')).toEqual({
@@ -194,7 +182,6 @@ test('auto-fit + バリアント指定を正しく解析する', () => {
 		float: null,
 		frameSemantics: 'div',
 		linkarea: false,
-		repeatMinInlineSize: 'small',
 	});
 });
 
@@ -211,7 +198,6 @@ test('auto-fillとauto-fitの優先順位を正しく処理する', () => {
 		float: null,
 		frameSemantics: 'div',
 		linkarea: false,
-		repeatMinInlineSize: null,
 	});
 
 	// auto-fitのみの場合
@@ -226,6 +212,5 @@ test('auto-fillとauto-fitの優先順位を正しく処理する', () => {
 		float: null,
 		frameSemantics: 'div',
 		linkarea: false,
-		repeatMinInlineSize: null,
 	});
 });

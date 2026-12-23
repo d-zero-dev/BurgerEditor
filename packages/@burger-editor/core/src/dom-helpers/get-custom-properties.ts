@@ -34,8 +34,8 @@
  *   `--x--key:;` (no space) is a parse error in current browsers and never
  *   reaches the CSSOM. The value `EMPTY_CUSTOM_PROPERTY_VALUE` counts as
  *   empty too: it stands in for `' '` in jsdom, which drops empty
- *   declarations while parsing. `getCustomProperty` and
- *   `getRepeatMinInlineSizeVariants` do not filter empty values.
+ *   declarations while parsing. `getCustomProperty` does not filter empty
+ *   values.
  * - **Container-type categories**: categories named `_{type}_...` are
  *   returned only when `containerType` matches; the `name` has the prefix
  *   stripped for display.
@@ -48,7 +48,11 @@
  */
 import type { ContainerType } from '../block/types.js';
 
-import { parseStyleOptionName } from '../block/parse-style-option-name.js';
+import {
+	containerTypeOfCategory,
+	parseStyleOptionName,
+	parseVarReference,
+} from '../block/parse-style-option-name.js';
 import {
 	BLOCK_OPTION_CSS_CUSTOM_PROPERTY_PREFIX,
 	BLOCK_OPTION_SCOPE_SELECTOR,
@@ -118,7 +122,10 @@ export function getCustomProperties(
 		}
 		const { category: propName, key } = parsed;
 
-		if (propName.startsWith('_') && !propName.startsWith(`_${containerType}_`)) {
+		if (
+			propName.startsWith('_') &&
+			(!containerType || containerTypeOfCategory(propName) !== containerType)
+		) {
 			return;
 		}
 
@@ -202,10 +209,10 @@ export function getCustomProperties(
 			continue;
 		}
 
+		const referenced = parseVarReference(property.value);
 		for (const [key, customProperty] of currentMap.properties.entries()) {
 			if (
-				property.value.trim() ===
-				`var(${BLOCK_OPTION_CSS_CUSTOM_PROPERTY_PREFIX}${category}--${key})`
+				referenced === `${BLOCK_OPTION_CSS_CUSTOM_PROPERTY_PREFIX}${category}--${key}`
 			) {
 				customProperty.isDefault = true;
 			}
@@ -467,71 +474,6 @@ function searchCustomProperty(
 			throw error;
 		}
 	}
-}
-
-/**
- * Get repeat-min-inline-size variant definitions from document. Uses the
- * same detection rules as `getCustomProperties`, except that empty values
- * are not filtered out.
- *
- * Inside the editor, call `engine.getRepeatMinInlineSizeVariants()` instead.
- * @param scope - Document to scan for `--bge-repeat-min-inline-size` variants
- * @returns Category containing variant properties, or `null` if no variants found
- * @example
- * ```ts
- * const presets = getRepeatMinInlineSizeVariants(document);
- * const keys = presets ? [...presets.properties.keys()] : []; // ['small', 'medium', 'large']
- * ```
- */
-export function getRepeatMinInlineSizeVariants(
-	scope: Document,
-): CustomPropertyCategory | null {
-	const PREFIX = '--bge-repeat-min-inline-size';
-	const properties: CustomPropertyMap = new Map();
-	const baseRef: { value: string | null; priority: readonly number[] } = {
-		value: null,
-		priority: [],
-	};
-
-	searchCustomProperty(scope, (cssProperty, value, layers) => {
-		if (cssProperty === PREFIX) {
-			const newPriority = layers.map((l) => l.priority);
-			if (!baseRef.value || comparePriority(baseRef.priority, newPriority) <= 0) {
-				baseRef.value = value;
-				baseRef.priority = newPriority;
-			}
-		} else if (cssProperty.startsWith(PREFIX + '--')) {
-			const key = cssProperty.slice((PREFIX + '--').length);
-			const newProperty: CustomProperty = {
-				value,
-				priority: layers.map((l) => l.priority),
-				isDefault: false,
-			};
-			const existing = properties.get(key);
-			properties.set(
-				key,
-				existing
-					? compareCustomPropertyByLayerPriority(existing, newProperty)
-					: newProperty,
-			);
-		}
-	});
-
-	if (properties.size === 0) return null;
-
-	// デフォルト判定: var(--bge-repeat-min-inline-size--{key}) を参照しているか
-	if (baseRef.value) {
-		const match = baseRef.value.match(/--bge-repeat-min-inline-size--([^)]+)/);
-		const defaultKey = match?.[1]?.trim();
-		if (defaultKey) {
-			const prop = properties.get(defaultKey);
-			if (prop) {
-				properties.set(defaultKey, { ...prop, isDefault: true });
-			}
-		}
-	}
-
-	return { id: 'repeat-min-inline-size', name: 'repeat-min-inline-size', properties };
 }
 
 /**

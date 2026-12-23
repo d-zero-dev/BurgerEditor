@@ -70,7 +70,7 @@ test('グループ要素が存在しない場合、linkarea: falseを返す', ()
 	expect(options.containerProps.linkarea).toBe(false);
 });
 
-test('data-bge-containerにバリアント指定がある場合、repeatMinInlineSizeを返す', () => {
+test('data-bge-containerにバリアント指定がある場合、折り返し基準幅をstyleで返す', () => {
 	const el = document.createElement('div');
 	el.dataset.bgeContainer = 'grid:3:auto-fit:--medium';
 	el.innerHTML = `
@@ -83,10 +83,10 @@ test('data-bge-containerにバリアント指定がある場合、repeatMinInlin
 
 	const options = exportOptions(el);
 
-	expect(options.containerProps.repeatMinInlineSize).toBe('medium');
+	expect(options.style).toEqual({ '_grid_repeat-min-inline-size': 'medium' });
 });
 
-test('data-bge-containerにバリアント指定がない場合、repeatMinInlineSize: nullを返す', () => {
+test('data-bge-containerにバリアント指定がない場合、折り返し基準幅を返さない', () => {
 	const el = document.createElement('div');
 	el.dataset.bgeContainer = 'grid:3:auto-fit';
 	el.innerHTML = `
@@ -99,5 +99,5 @@ test('data-bge-containerにバリアント指定がない場合、repeatMinInlin
 
 	const options = exportOptions(el);
 
-	expect(options.containerProps.repeatMinInlineSize).toBeNull();
+	expect(options.style).toEqual({});
 });

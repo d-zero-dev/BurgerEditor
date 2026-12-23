@@ -78,7 +78,7 @@ test('linkareaが未指定の場合、全グループからdata-bge-linkarea属�
 	expect(group?.hasAttribute('data-bge-linkarea')).toBe(false);
 });
 
-test('auto-fit時にrepeatMinInlineSizeが設定されている場合、data-bge-containerに--variantが含まれ列数は含まれない', () => {
+test('auto-fit時は列数を書かず、折り返し基準幅はstyleに書く', () => {
 	const el = document.createElement('div');
 	el.innerHTML = `
 		<div data-bge-container-frame>
@@ -93,37 +93,15 @@ test('auto-fit時にrepeatMinInlineSizeが設定されている場合、data-bge
 			type: 'grid',
 			columns: 3,
 			autoRepeat: 'auto-fit',
-			repeatMinInlineSize: 'small',
 			linkarea: false,
 		},
+		style: { '_grid_repeat-min-inline-size': 'small' },
 	});
 
-	expect(el.dataset.bgeContainer).toContain('--small');
-	expect(el.dataset.bgeContainer).not.toContain(':3');
-});
-
-test('repeatMinInlineSizeがnullの場合、data-bge-containerに--が含まれない', () => {
-	const el = document.createElement('div');
-	el.innerHTML = `
-		<div data-bge-container-frame>
-			<div data-bge-group>
-				<div data-bge-item></div>
-			</div>
-		</div>
-	`;
-
-	importOptions(el, {
-		containerProps: {
-			type: 'grid',
-			columns: 3,
-			autoRepeat: 'auto-fill',
-			repeatMinInlineSize: null,
-			linkarea: false,
-		},
-	});
-
-	expect(el.dataset.bgeContainer).not.toContain('--');
-	expect(el.dataset.bgeContainer).not.toContain(':3');
+	expect(el.dataset.bgeContainer).toBe('grid:auto-fit');
+	expect(el.style.getPropertyValue('--bge-options-_grid_repeat-min-inline-size')).toBe(
+		'var(--bge-options-_grid_repeat-min-inline-size--small)',
+	);
 });
 
 test('グループ要素が存在しない場合でもエラーが発生しない', () => {
