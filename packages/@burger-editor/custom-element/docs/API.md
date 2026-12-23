@@ -1,88 +1,66 @@
-# API Reference
+# APIリファレンス
 
 `<bge-wysiwyg-editor>`要素のAPI仕様です。
 
 ## プロパティ
 
-### `editor` (readonly)
+### `editor`（読み取り専用）
 
-TipTapエディタインスタンスへのアクセス。
-
-**型**: `Editor`
-
-**使用例**:
+TipTapの`Editor`インスタンスです。TipTapのAPIを直接呼び出すときに使います。
 
 ```typescript
 const editorElement = document.querySelector(
 	'bge-wysiwyg-editor',
 ) as BgeWysiwygEditorElement;
 
-// TipTapエディタに直接アクセス
+// TipTapのAPIを直接呼び出す
 editorElement.editor.chain().focus().toggleBold().run();
 ```
 
 ### `contentCss`
 
-WYSIWYG の編集面に適用する CSS。公開ページと同じ見た目で編集するために使う。属性ではなくプロパティで、要素が文書に接続される前に設定してもよい（内側の`<bge-wysiwyg>`ができた時点で適用される）。React 19 では JSX の prop としてそのまま渡せる。
+WYSIWYGの編集領域に適用するCSSです。公開ページと同じ見た目で編集するために使います。
 
-**型**: 代入は`string`。読み取りは`string | null`（一度も代入していなければ`null`）
-
-**使用例**:
+- 属性ではなくプロパティです。React 19では、JSXのpropとしてそのまま渡せます
+- 要素を文書に接続する前に設定してもかまいません。内側の`<bge-wysiwyg>`が生成された時点で適用されます
+- 代入する値の型は`string`、読み取る値の型は`string | null`です。一度も代入していない場合は`null`になります
 
 ```typescript
 editorElement.contentCss = 'p { line-height: 1.8; }';
 ```
 
-### `name` (readonly)
+### `name`（読み取り専用）
 
-エディタの識別子（`name`属性の値）。
-
-**型**: `string`
-
-**使用例**:
+エディタの識別子（`name`属性の値）です。型は`string`です。
 
 ```typescript
 console.log(editorElement.name); // "my-editor"
 ```
 
-### `value` (readonly)
+### `value`（読み取り専用）
 
-現在のHTML内容。
-
-**型**: `string`
-
-**使用例**:
+現在の内容を表すHTMLです。型は`string`です。
 
 ```typescript
 const html = editorElement.value;
 console.log(html); // "<p>Hello World</p>"
 ```
 
-### `innerHTML` (setter)
+### `innerHTML`（セッター）
 
-エディタの内容を設定。
-
-**型**: `string`
-
-**使用例**:
+エディタの内容を設定します。型は`string`です。
 
 ```typescript
 editorElement.innerHTML = '<p>新しい内容</p>';
 ```
 
-### `mode` (readonly)
+### `mode`（読み取り専用）
 
-現在のエディタモード。
+現在のモードです。型は`'wysiwyg' | 'html' | 'text-only'`です。
 
-**型**: `'wysiwyg' | 'html' | 'text-only'`
-
-**モード一覧**:
-
-- `'wysiwyg'`: デザインモード（TipTapエディタでリッチテキスト編集）
-- `'html'`: HTMLモード（HTMLソースコードを直接編集）
-- `'text-only'`: テキスト編集モード（HTML構造を保持したままテキストのみ編集）
-
-**使用例**:
+- `'wysiwyg'`：デザインモード。TipTapのエディタで、リッチテキストを編集します
+- `'html'`：HTMLモード。HTMLのソースコードを直接編集します
+- `'text-only'`：テキスト編集モード。HTMLの構造を保ったまま、テキストだけを編集します
 
 ```typescript
 console.log(editorElement.mode); // 'wysiwyg', 'html', or 'text-only'
@@ -92,13 +70,7 @@ console.log(editorElement.mode); // 'wysiwyg', 'html', or 'text-only'
 
 ### `setStyle(css: string)`
 
-エディタのプレビューエリアにカスタムCSSを適用します。
-
-**パラメータ**:
-
-- `css`: 適用するCSSスタイル（文字列）
-
-**使用例**:
+エディタの編集領域にCSSを適用します。引数の`css`に、適用するCSSを文字列で渡します。
 
 ```typescript
 editorElement.setStyle('p { color: red; }');
@@ -106,11 +78,7 @@ editorElement.setStyle('p { color: red; }');
 
 ### `syncWysiwygToTextarea()`
 
-WYSIWYGモードの内容をテキストエリアに同期します。
-
-通常は自動的に同期されますが、手動で同期が必要な場合に使用します。
-
-**使用例**:
+デザインモードの内容を、テキストエリアに同期します。通常は自動で同期されるので、手動で同期する必要があるときだけ使います。
 
 ```typescript
 editorElement.syncWysiwygToTextarea();
@@ -120,11 +88,7 @@ editorElement.syncWysiwygToTextarea();
 
 ### `name`
 
-エディタの識別子。省略すると空文字列。
-
-**型**: `string`
-
-**例**:
+エディタの識別子です。型は`string`です。省略すると、空文字列になります。
 
 ```html
 <bge-wysiwyg-editor name="my-editor" ...></bge-wysiwyg-editor>
@@ -132,11 +96,7 @@ editorElement.syncWysiwygToTextarea();
 
 ### `item-name`
 
-アイテム名（通常は`"wysiwyg"`）。
-
-**型**: `string`
-
-**例**:
+アイテムの名前（通常は`"wysiwyg"`）です。型は`string`です。
 
 ```html
 <bge-wysiwyg-editor item-name="wysiwyg" ...></bge-wysiwyg-editor>
@@ -144,56 +104,7 @@ editorElement.syncWysiwygToTextarea();
 
 ### `commands`
 
-使用可能なコマンドのカンマ区切りリスト。省略すると`BgeWysiwygEditorElement.defaultCommands`を使う。
-
-**型**: `string`
-
-**使用可能なコマンド**:
-
-**テキスト装飾:**
-
-- `bold` - 太字
-- `italic` - 斜体
-- `underline` - 下線
-- `strikethrough` - 取り消し線
-- `code` - インラインコード
-- `subscript` - 下付き文字
-- `superscript` - 上付き文字
-
-**リンク:**
-
-- `link` - ハイパーリンク
-- `button-like-link` - ボタン風リンク
-
-**ブロック:**
-
-- `blockquote` - 引用ブロック
-- `note` - ノートブロック
-- `flex-box` - フレックスボックス
-
-**リスト:**
-
-- `bullet-list` - 箇条書きリスト
-- `ordered-list` - 番号付きリスト
-- `list-indent` - リスト項目の字下げ（`Mod-]`でも可）
-- `list-outdent` - リスト項目の字上げ（`Mod-[`でも可。最上位の項目は何もしない）
-
-**見出し:**
-
-- `h1` - 見出しレベル1
-- `h2` - 見出しレベル2
-- `h3` - 見出しレベル3
-- `h4` - 見出しレベル4
-- `h5` - 見出しレベル5
-- `h6` - 見出しレベル6
-
-**段落整列:**
-
-- `align-start` - 左寄せ
-- `align-center` - 中央寄せ
-- `align-end` - 右寄せ
-
-**例**:
+ツールバーに表示するコマンドのリストです。型は`string`で、コマンドをカンマで区切ります。省略すると、`BgeWysiwygEditorElement.defaultCommands`を使います。
 
 ```html
 <bge-wysiwyg-editor
@@ -201,23 +112,48 @@ editorElement.syncWysiwygToTextarea();
 	...></bge-wysiwyg-editor>
 ```
 
+#### 使用可能なコマンド
+
+| 種類         | コマンド                           | 機能                                                                                         |
+| ------------ | ---------------------------------- | -------------------------------------------------------------------------------------------- |
+| テキスト装飾 | `bold`                             | 太字                                                                                         |
+| テキスト装飾 | `italic`                           | 斜体                                                                                         |
+| テキスト装飾 | `underline`                        | 下線                                                                                         |
+| テキスト装飾 | `strikethrough`                    | 取り消し線                                                                                   |
+| テキスト装飾 | `code`                             | インラインコード                                                                             |
+| テキスト装飾 | `subscript`                        | 下付き文字                                                                                   |
+| テキスト装飾 | `superscript`                      | 上付き文字                                                                                   |
+| リンク       | `link`                             | ハイパーリンク                                                                               |
+| リンク       | `button-like-link`                 | ボタン風リンク                                                                               |
+| ブロック要素 | `blockquote`                       | 引用ブロック                                                                                 |
+| ブロック要素 | `note`                             | ノートブロック                                                                               |
+| ブロック要素 | `flex-box`                         | フレックスボックス                                                                           |
+| リスト       | `bullet-list`                      | 箇条書きリスト                                                                               |
+| リスト       | `ordered-list`                     | 番号付きリスト                                                                               |
+| リスト       | `list-indent`                      | リスト項目の字下げ（`Mod-]`でも実行できます）                                                |
+| リスト       | `list-outdent`                     | リスト項目の字下げの解除（1段階ずつ。`Mod-[`でも実行できます）。最上位の項目では何もしません |
+| 見出し       | `h1`・`h2`・`h3`・`h4`・`h5`・`h6` | 見出しレベル1〜6                                                                             |
+| 段落の配置   | `align-start`                      | 左寄せ                                                                                       |
+| 段落の配置   | `align-center`                     | 中央寄せ                                                                                     |
+| 段落の配置   | `align-end`                        | 右寄せ                                                                                       |
+
 ## キーボード操作
 
-ツールバーは`role="toolbar"`（名前は「書式」）で、`focusgroup`属性により Tab では 1 回だけ止まります。[`focusgroup`](https://open-ui.org/components/scoped-focusgroup.explainer/)に未対応のブラウザ（Chrome 150 より前など）では矢印キーで移動せず、ボタンごとに Tab で止まります。
+ツールバーは`role="toolbar"`で、「書式」という名前が付いています。[`focusgroup`](https://open-ui.org/components/scoped-focusgroup.explainer/)属性によって、ツールバー全体が1つのタブストップになります。`focusgroup`に未対応のブラウザ（Chrome 150より前など）では、矢印キーで移動できず、ボタンごとにタブストップになります。
 
-- 左右の矢印キーで、ボタンの間を移動します。`disabled`のボタンは飛ばします。端から反対の端へは回りません。上下の矢印キーでは移動しません
-- Home と End で、最初と最後のボタンへ移動します
-- Tab で次の操作部品へ出ます。Shift+Tab で戻ると、最後にフォーカスしていたボタンに戻ります
-- `experimental.textOnlyMode`のモード切り替えのセレクトボックスは矢印キーの移動に含まず、Tab で止まります
+- 左右の矢印キーで、前後のボタンに移動します（上下の矢印キーでは移動しません）。`disabled`のボタンはスキップします。端のボタンから反対側の端には移動しません
+- Homeキーで最初のボタンに、Endキーで最後のボタンに移動します
+- Tabキーを押すと、ほかのボタンには移動せず、編集領域に移動します。Shift+Tabでツールバーに戻ると、最後にフォーカスしていたボタンに移動します
+- `experimental.textOnlyMode`で表示されるモード切り替えのセレクトボックスには、矢印キーでは移動できません。Tabキーを押すと、ボタン、セレクトボックス、編集領域の順に移動します
 
-リストの中の Tab/Shift+Tab は本文を変えず、ブラウザの標準どおりフォーカスを前後の操作部品へ移します（キーボードだけで操作する利用者が、エディタの中に取り残されないようにするため）。リスト項目の字下げ・字上げは、次のどちらかで行います。
+リストの中でTabキーかShift+Tabを押すと、ブラウザの標準の動作どおり、フォーカスが前後の要素に移動します。リストの内容は変わりません。キーボードだけで操作する利用者が、エディタから出られなくなるのを防ぐためです。リスト項目の字下げと、その解除には、次のどちらかを使います。
 
-- `Mod-]`（字下げ）と`Mod-[`（字上げ）。`Mod`は macOS では Command、それ以外では Ctrl
-- ツールバーの`list-indent`と`list-outdent`
+- `Mod-]`（字下げ）と`Mod-[`（字下げの解除）。`Mod`は、macOSではCommandキー、それ以外ではCtrlキーです
+- ツールバーの`list-indent`と`list-outdent`のボタン
 
-最上位の項目の字上げは何もしません（リストの外には出ません）。リストを外すには、箇条書き・番号付きリストのボタンを使います。表のセルの中の Tab は、これまでどおり次のセルへ移ります。
+最上位の項目で字下げを解除しようとしても、何も起きません（リストの外には出ません）。リストを解除するには、箇条書きか番号付きリストのボタンを使います。表のセルの中でTabキーを押すと、次のセルに移動します。
 
-## 完全な使用例
+## 使用例
 
 ```typescript
 import {
@@ -225,32 +161,32 @@ import {
 	BgeWysiwygEditorElement,
 } from '@burger-editor/custom-element';
 
-// カスタム要素を定義
+// カスタム要素を定義する
 defineBgeWysiwygEditorElement();
 
-// 要素を取得
+// 要素を取得する
 const editor = document.querySelector('bge-wysiwyg-editor') as BgeWysiwygEditorElement;
 
-// TipTapエディタに直接アクセス
+// TipTapのAPIを直接呼び出す
 editor.editor.chain().focus().toggleBold().run();
 
-// 現在の内容を取得
+// 現在の内容を取得する
 console.log(editor.value);
 
-// 現在のモードを確認
+// 現在のモードを確認する
 console.log(editor.mode); // 'wysiwyg', 'html', or 'text-only'
 
-// 内容を設定
+// 内容を設定する
 editor.innerHTML = '<p>新しい内容</p>';
 
-// カスタムスタイルを適用
+// CSSを適用する
 editor.setStyle('p { color: red; }');
 
-// 手動同期（通常は自動的に同期されます）
+// 手動で同期する（通常は自動で同期される）
 editor.syncWysiwygToTextarea();
 ```
 
-## TypeScript型定義
+## TypeScriptの型定義
 
 ```typescript
 interface BgeWysiwygEditorElement extends HTMLElement {
@@ -271,5 +207,5 @@ interface BgeWysiwygEditorElement extends HTMLElement {
 
 ## 関連ドキュメント
 
-- [Events](./EVENTS.md) - カスタムイベント仕様
-- [Customization](./CUSTOMIZATION.md) - UI拡張ガイド
+- [カスタムイベント](./EVENTS.md)：イベントの仕様と、発火するタイミング
+- [UIのカスタマイズ](./CUSTOMIZATION.md)：UIを拡張する方法
