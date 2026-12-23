@@ -1,17 +1,17 @@
-# cli-fallback — MCP が使えない環境向け
+# MCPを使用できない環境での操作
 
-`@burger-editor/cli`（`npx @burger-editor/cli <subcommand>`）は MCP サーバーと**同じ機能を持つが契約が違う**。CI やシェルスクリプト、MCP を組み込めないクライアントから操作するときだけ使う。MCP が使える環境では MCP を優先する（このスキルの本体・他の references は MCP 前提で書かれている）。
+`@burger-editor/cli`（`npx @burger-editor/cli <subcommand>`）は、MCPサーバーとほぼ同じ操作を実行できるが、引数や応答の仕様が異なる。CI、シェルスクリプト、MCPを組み込めないクライアントから操作するときだけ使用する。MCPを使用できる環境では、MCPを優先する。このスキルの`SKILL.md`とほかの`references/`は、MCPを前提に書いている。
 
-## MCP との契約差分（最重要）
+## MCPとの仕様の違い
 
-| 項目                                         | MCP                                                        | CLI                                                           |
-| -------------------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------- |
-| `readToken`                                  | 変更系ツールに必須                                         | **一切不要**（ハンドラーを直接呼ぶ）                          |
-| ブロックの特定                               | `target: { index }`または`{ id }`                          | **`index`のみ**。`id`指定は不可                               |
-| `page_update`（複数 op のバッチ）            | あり                                                       | **無い**。個別の`block-*`サブコマンドを順に呼ぶ               |
-| `editor_state_get` / `editor_wait_for_event` | あり（Agent Hub 連携）                                     | **無い**                                                      |
-| `page_blocks`                                | 2 段プロトコル（呼び出し側が`readToken`を挟んで 2 回呼ぶ） | **1 回で完結**し、一覧をそのまま返す（内部で 2 段を処理済み） |
-| `--dry-run`の戻り値                          | `diff: { before, after }`（該当ブロックの HTML）           | `previewContent`（**編集可能領域全体**の HTML）               |
+| 項目                                        | MCP                                               | CLI                                                                 |
+| ------------------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------- |
+| `readToken`                                 | 既存のページを変更するツールと`block_get`に必須   | 不要（検査せずに処理を直接実行する）                                |
+| ブロックの指定                              | `target: { index }`か`target: { id }`             | `index`だけ。`id`では指定できない                                   |
+| `page_update`（複数の操作の一括適用）       | 使用できる                                        | 使用できない。`block-*`サブコマンドを順番に実行する                 |
+| `editor_state_get`・`editor_wait_for_event` | 使用できる（Agent Hubと連携する）                 | 使用できない                                                        |
+| `page_blocks`                               | `readToken`を渡して、2回に分けて呼び出す          | `page-blocks`を1回実行すると、一覧を返す（内部で2回呼び出している） |
+| `dryRun`（CLIでは`--dry-run`）の戻り値      | `diff: { before, after }`（対象のブロックのHTML） | `previewContent`（編集可能領域全体のHTML）                          |
 
 ## 使い方
 
@@ -22,8 +22,14 @@ npx @burger-editor/cli block-replace <path> <index> --spec-file ./spec.json
 npx @burger-editor/cli block-delete <path> <index> --dry-run
 ```
 
-- `--spec`はインライン JSON、`--spec-file`はファイルパス。どちらもキーは camelCase で書く
-- stdout は常に JSON 1 行。エラーは stderr に JSON 1 行、終了コード 1
-- `page-create`/`page-delete`/`page-rename`/`page-copy`/`page-concat`/`front-matter-get`/`front-matter-set`/`catalog-list`/`catalog-get`/`item-list`/`item-schema`/`style-options-list`/`container-options-list`/`config-resolve`/`block-get`/`block-move`/`block-duplicate`/`block-ensure-id`/`item-update`は MCP 側の同名ツールとほぼ同じ引数で使える（`target.id`が使えない点を除く）
+- `--spec`にはJSONの文字列を、`--spec-file`にはファイルのパスを指定する。どちらの場合も、アイテムのデータのキーはキャメルケースで書く。`style`のキーには、`style-options-list`が返すカテゴリ名をそのまま書く
+- 標準出力に出力するのは、常に1行のJSONである。エラーのときは、標準エラー出力に1行のJSONを出力し、終了コード1で終了する
 
-他の references（`blocks-and-items.md`の spec 構造、`styling.md`の軸の考え方、`page-operations.md`のページ操作の順序）はそのまま CLI にも当てはまる。`live-editing.md`（Agent Hub）だけは MCP 経由の local モード専用で、CLI には該当しない。
+次のサブコマンドは、MCPの同じ名前のツールとほぼ同じ引数で使用できる（`target.id`を除く）。
+
+- ページ：`page-list`・`page-get`・`page-create`・`page-delete`・`page-rename`・`page-copy`・`page-concat`
+- Front Matter：`front-matter-get`・`front-matter-set`
+- ブロックとアイテム：`block-get`・`block-move`・`block-duplicate`・`block-ensure-id`・`item-update`
+- カタログ・スタイル・設定：`catalog-list`・`catalog-get`・`item-list`・`item-schema`・`style-options-list`・`container-options-list`・`config-resolve`
+
+ほかの`references/`の内容（`blocks-and-items.md`の`spec`の形式、`styling.md`のスタイルの指定方法、`page-operations.md`のページ操作の順序）は、CLIにも当てはまる。`live-editing.md`（Agent Hub）だけは、MCPのlocalモード専用なので、CLIには当てはまらない。

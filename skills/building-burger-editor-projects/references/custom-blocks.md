@@ -1,29 +1,43 @@
-# custom-blocks — カスタムブロック・アイテムの追加
+# カスタムブロックとカスタムアイテムの追加
 
-`data-bge`バインディング DSL、`createItem`の全引数、`BlockCatalog`/`CatalogItem`/`BlockDefinition`の型定義は **[`@burger-editor/core/README.md`](../../packages/@burger-editor/core/README.md)の「アイテム」「カスタムブロックカタログ」節が一次情報**。ここでは重複させず、agent tools と組み合わせて作業する際に必要な事実だけを書く。
+`data-bge`バインディングの記法、`createItem`のすべての引数、`BlockCatalog`・`CatalogItem`・`BlockDefinition`の型は、[`@burger-editor/core`のREADME](https://github.com/d-zero-dev/BurgerEditor/blob/dev/packages/@burger-editor/core/README.md)の「アイテム」と「カスタムブロックカタログ」を参照。この文書では、エージェント向けツールと組み合わせて作業するときに必要なことだけを説明する。
 
-## `data-bge`の要点（詳細は core/README.md 参照）
+## `data-bge`の要点
 
-- テンプレート内のフィールド名は**ケバブケース**、保存データ（TypeScript の型・agent tools の`data`）では**キャメルケース**に自動変換される（`image-url` ↔ `imageUrl`）。この変換は`@burger-editor/frozen-patty`が行う
-- `data-bge="field"`は内容（`innerHTML`）、`data-bge="field:attr"`は属性、`data-bge=":attr"`は名前=属性名のショートハンド、`data-bge="f1:a1, f2:a2"`は 1 要素に複数バインド
-- `text`/`html`/`node`は特別な属性値として扱われる
+フィールド名は、テンプレートではケバブケースで書く。保存データ（TypeScriptの型と、エージェント向けツールの`data`）ではキャメルケースになる（`image-url` ↔ `imageUrl`）。`@burger-editor/frozen-patty`が自動で変換するので、キャメルケースの名前を`data-bge`に直接書いても、そのキーにはならない。データのキーが想定と違うときは、`data-bge`のフィールド名（ケバブケース）を確認する。
 
-## 定義したブロック・アイテムを agent tools 側から検証する
+| 記法                      | 意味                                      |
+| ------------------------- | ----------------------------------------- |
+| `data-bge="field"`        | 要素の内容（`innerHTML`）にバインドする   |
+| `data-bge="field:attr"`   | 属性にバインドする                        |
+| `data-bge=":attr"`        | フィールド名と属性名が同じ場合の省略記法  |
+| `data-bge="f1:a1, f2:a2"` | 1つの要素に複数のフィールドをバインドする |
 
-ブロック/アイテムを追加・変更したら、`editing-burger-editor-pages`スキルが使う agent tools 経由で意図通りに見えるか確認する:
+`attr`に指定した`text`・`html`・`node`は、特別な値として扱われる。
+
+## 定義したブロックの確認
+
+ブロックを追加・変更したら、`editing-burger-editor-pages`スキルで使うエージェント向けツールで、意図どおりに登録されていることを確認する。
 
 ```
-catalog_list          // 新しいカテゴリ・ブロック名が出るか
-catalog_get({ name }) // template の items/dataKeys が想定通りか
-item_schema({ name }) // dataKeys が data-bge から想定した camelCase になっているか
+catalog_list          // 新しいカテゴリとブロック名があることを確認する
+catalog_get({ name }) // templateのitemsとデータのキーが想定どおりであることを確認する
 ```
 
-**`item_schema`の`dataKeys`が期待と違うなら、`data-bge`のフィールド名（ケバブケース側）を疑う** — キャメルケースへの変換は自動なので、変換後の名前を手で書いても反映されない。
+エージェント向けツールとローカル開発サーバー（`bge`）が読み込むアイテムの定義は、標準アイテム（`@burger-editor/blocks`）だけである。独自のアイテムは、次のように扱われる。
 
-## カタログのカテゴリ名は表示名
+- `item_list`の一覧に含まれず、`item_schema`に名前を渡すと`Unknown item`エラーになる
+- `catalog_get`の`template`には、独自のアイテムのデータのキーが含まれない（カタログの定義の`data`に書いたキーを除く）
+- `block_insert`などで挿入しても、アイテムの中身は空になる
 
-`BlockCatalog`のキー（`config.catalog`のトップレベルキー）はそのままカテゴリの表示名になる。既定カタログは日本語（「見出し」「基本ブロック」等）を使っているが、プロジェクトの言語方針に合わせて変更してよい。`catalog_list`の戻り値の`category`はこのキーをそのまま返す。
+独自のアイテムを使うには、`@burger-editor/client`でエディタを組み込み、`createBurgerEditorClient()`の`items`に定義を渡す。
 
-## 既存カタログを部分的に拡張する
+## カタログのカテゴリ名
 
-`config.catalog`はプロジェクトの`BlockCatalog`を丸ごと差し替える。既定カタログ（`@burger-editor/blocks`の`defaultCatalog`）に追加したいだけなら、`defaultCatalog`をインポートしてスプレッドし、新しいカテゴリ/エントリを追加した上で`config.catalog`に渡す。既定カタログを完全に捨てたい場合のみ独自オブジェクトを一から書く。
+`BlockCatalog`のキー（`config.catalog`のトップレベルのキー）は、そのままカテゴリの表示名になる。デフォルトのカタログでは日本語（「見出し」「基本ブロック」など）を使っているが、プロジェクトの言語の方針に合わせて変更してよい。`catalog_list`の戻り値の`category`は、このキーをそのまま返す。
+
+## 既存のカタログの拡張
+
+`config.catalog`を指定すると、カタログ全体が、指定した`BlockCatalog`に置き換わる。
+
+デフォルトのカタログ（`@burger-editor/blocks`の`defaultCatalog`）に追加するだけなら、`defaultCatalog`をインポートし、スプレッド構文で展開して、新しいカテゴリやブロックを追加したオブジェクトを`config.catalog`に渡す。デフォルトのカタログを使用しない場合だけ、独自のオブジェクトをすべて定義する。
