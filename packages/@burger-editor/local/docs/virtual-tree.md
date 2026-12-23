@@ -1,40 +1,36 @@
-# Virtual File Tree（仮想ファイルツリー）採用ガイド
+# 仮想ファイルツリー（Virtual File Tree）の導入ガイド
 
-外部 CMS/ヘッドレス連携向けに、`documentRoot`配下を「フラットな ID 名のファイル群」のまま運用しつつ、編集 UI 上では Front Matter の値からツリー構造を再構築するオプトイン機能。
+仮想ファイルツリーは、`documentRoot`にあるファイルの名前を`<id>.html`のようなIDのままにして、編集画面ではFront Matterの値から生成したツリーを表示する機能である。外部のCMSやヘッドレスCMSとの連携に使う。デフォルトでは無効である。
 
-このドキュメントは「採用するかしないかの判断」「採用するなら何を準備するか」「失敗時の戻し方」を扱う。設定とパス形式のリファレンスは[README.md の Virtual File Tree セクション](../README.md#virtual-file-tree)を参照。
+この文書では、導入するかどうかの判断、導入の準備、元に戻す方法を説明する。設定とパスの形式のリファレンスは、[READMEの「仮想ファイルツリー」](../README.md#仮想ファイルツリー)を参照。
 
----
+## 使う場合
 
-## いつ使うか
+次のすべてに当てはまるプロジェクトで使う。
 
-以下のすべてに当てはまるプロジェクトで採用する。
+- 外部のシステム（CMS・独自のファイルサーバー・エクスポート処理など）が、名前から内容が分からないID（`<id>.html`）でファイルを管理していて、その名前を変えられない
+- 編集者には、「aboutページ」「会社情報/沿革」のような分かりやすいパスでファイルを見せたい
+- 各ファイルのFront Matterに、論理パスを書くフィールドを用意できる（デフォルトは`path`で、変更できる）
 
-- 外部システム（CMS、独自ファイルサーバ、エクスポートパイプライン）が`<id>.html`のような不透明な ID 名でファイルを管理しており、その命名を変えられない
-- 編集者には「about ページ」「会社情報/沿革」のような直感的なパスでファイルを見せたい
-- 各ファイルの Front Matter に論理パスを書くフィールド（既定`path`、変更可）が用意できる
+## 使わない場合
 
-## いつ使わないか
+次のいずれかに当てはまるプロジェクトでは使わない。`virtualTree.enabled`は、`false`（デフォルト値）のままにする。
 
-以下のいずれかに当てはまるプロジェクトでは採用しない。`virtualTree.enabled = false`（既定）のまま使う。
+- すでにディレクトリの構造でHTMLを整理していて（`pages/about/index.html`など）、切り替える必要がない
+- ファイル名から内容が分かり（`about.html`や`company.html`など）、運用に問題がない
+- 同じ論理パスを複数のファイルに付けたい。または、論理パスがファイルの間で重複する可能性がある
+- 編集者にIDを意識させたくない（仮想ファイルツリーでは、新規作成のダイアログでIDの入力が必須である）
 
-- すでにディレクトリ構造で HTML を整理している（`pages/about/index.html`等）。仮想ツリーに切り替える必然性がない
-- ファイル名が人間可読（`about.html`、`company.html`等）で運用上問題ない
-- 同じ論理パスを複数のファイルに持たせたい、または論理パスがファイル間で衝突する可能性がある
-- 編集者に ID を意識させたくない（仮想モード時は新規作成ダイアログで ID 入力が必須）
+## 前提条件
 
----
+仮想ファイルツリーを有効にしてサーバーを起動するには、`documentRoot`の直下にあるすべての`*.html`が、次の条件を満たす必要がある。満たさないファイルが1つでもあると、起動に失敗する。
 
-## 採用前提
-
-仮想モードを有効化してサーバを起動するためには、`documentRoot`直下の **すべての`*.html`** が以下を満たす必要がある。満たさないファイルが 1 つでもあれば起動が失敗する。
-
-1. Front Matter を持っている（`---`で囲まれた YAML ブロック）
-2. Front Matter に`pathKey`（既定`path`）を **空でない文字列値** として持っている
-   - 値の先頭スラッシュは除去されて正規化される。`path: foo.html`と`path: /foo.html`は同じ論理パスとして扱われる
-   - 先頭の連続スラッシュ（`//foo.html`、`///foo.html`等）も同様に除去される
-   - 正規化後に空文字列になる値（`'/'`のみ、`'////'`のみ等）は受け付けない
-3. `pathKey`の値がプロジェクト内で **一意**（衝突したら起動拒否）
+1. Front Matter（`---`で囲んだYAMLのブロック）がある
+2. Front Matterの、`pathKey`で指定したキー（デフォルトは`path`）に、空でない文字列が書かれている
+   - 先頭の`/`は取り除かれる。`path: foo.html`と`path: /foo.html`は、同じ論理パスになる
+   - 先頭に`/`が2つ以上続く場合（`//foo.html`や`///foo.html`など）も、すべて取り除かれる
+   - 先頭の`/`を取り除くと空文字列になる値（`'/'`や`'////'`など）は使えない
+3. そのキーの値が、プロジェクトの中で重複していない
 
 例：
 
@@ -47,57 +43,53 @@ title: 会社概要
 <div class="my-editor">…</div>
 ```
 
----
+## 導入の手順
 
-## 採用手順
-
-### 1. プロジェクトの状態を確認する
+### 手順1：プロジェクトの状態を確認する
 
 ```bash
-# documentRoot 直下の HTML 数を数える
+# documentRootの直下にあるHTMLの数を数える
 find <documentRoot> -maxdepth 1 -name '*.html' | wc -l
 
-# Front Matter を持たないファイルを洗い出す
+# Front Matterがないファイルを表示する
 for f in <documentRoot>/*.html; do
     head -1 "$f" | grep -q '^---$' || echo "no frontmatter: $f"
 done
 ```
 
-### 2. 設定を有効化
+### 手順2：設定を有効にする
 
-`burgereditor.config.js`に以下を追記。
+`burgereditor.config.js`に、次の設定を追加する。
 
 ```js
 export default {
 	// ...既存の設定...
 	virtualTree: {
 		enabled: true,
-		pathKey: 'path', // プロジェクトで使うキー名
+		pathKey: 'path', // プロジェクトで使うキーの名前
 	},
 };
 ```
 
-### 3. 起動
+### 手順3：起動する
 
 ```bash
 npx bge
 ```
 
-成功すればブラウザでツリーが論理パスで表示される。失敗時は次節へ。
+成功すると、ブラウザのツリーに、ページが論理パスで表示される。失敗したときは、「[起動に失敗したときのメッセージと対処](#起動に失敗したときのメッセージと対処)」を参照。
 
-### 4. オプトアウト（戻し方）
+### 元に戻すとき
 
-ディスクは一切変更されないため、`virtualTree.enabled = false`に戻すだけでいつでも元の挙動に戻せる。再起動するとフラット ID のままディスク階層がツリーに反映される。
+`virtualTree.enabled`を`false`に戻して再起動すると、いつでも元の動作に戻せる。仮想ファイルツリーを有効にしても、ディスク上のファイルは変更されないためである。元に戻した後のツリーには、ディスク上のディレクトリの構造が、IDのファイル名のまま表示される。
 
----
+## 起動に失敗したときのメッセージと対処
 
-## 起動失敗のメッセージと対処
+起動時の検査に失敗すると、標準エラー出力にメッセージを表示し、終了コード1で終了する。スタックトレースは表示しない。PM2やsystemdなどのプロセスマネージャーは、終了コードで失敗を判定できる。
 
-起動時の検査に失敗すると、メッセージを stderr に出して exit code 1 で終了する（スタックトレースは出ない）。PM2/systemd などのプロセスマネージャは exit code で失敗を判定できる。
+### 論理パスが重複している
 
-### 論理パスの衝突
-
-複数のファイルが同じ論理パスを主張している。衝突している論理パスと、それを主張するファイルが一覧される。
+複数のファイルに、同じ論理パスが書かれている。重複した論理パスと、それを指定しているファイルの一覧が表示される。
 
 ```
 Conflicting logical paths in virtual tree:
@@ -106,25 +98,28 @@ Conflicting logical paths in virtual tree:
 Fix the conflicting front matter "path" values in the listed files and retry.
 ```
 
-**対処**: 列挙されたファイルのうち 1 つを残し、他のファイルの Front Matter `path`を別の値に書き換えて再起動する。
+一覧にあるファイルのうち、1つは`path`をそのままにし、ほかのファイルの`path`を別の値に書き換えてから、起動し直す。
 
-### Front Matter の`pathKey`が不正
+### Front Matterに論理パスが正しく書かれていない
 
-最初に見つかった不正なファイルについて、次のいずれかが出る（`path`は`pathKey`の値、`1.html`はファイル名）。
+最初に見つかった、問題のあるファイルについて、次の形式のメッセージが表示される。`path`の部分は`pathKey`で指定したキーの名前に、`1.html`の部分はファイル名になる。
 
 ```
 Failed to load virtualTree resolver state:
   Front matter "path" missing in 1.html
 ```
 
-| メッセージ（2 行目）                                         | 原因                                                       |
-| ------------------------------------------------------------ | ---------------------------------------------------------- |
-| `Front matter "path" missing in 1.html`                      | Front Matter が無い、または`pathKey`のキーが無い           |
-| `Front matter "path" is not a string (got number) in 1.html` | 値が文字列でない（`got`の後に実際の型が入る）              |
-| `Front matter "path" is an empty string in 1.html`           | 値が空文字列                                               |
-| `Front matter "path" normalizes to empty string in 1.html`   | 値が`'/'`や`'///'`のように、先頭スラッシュ除去後に空になる |
+2行目は、原因によって次のように変わる。
 
-**対処**: ファイルを開いて Front Matter を追加または修正し、再起動する。
+| メッセージ（2行目）                                                     | 原因                                                      |
+| ----------------------------------------------------------------------- | --------------------------------------------------------- |
+| `Front matter "path" missing in 1.html`                                 | Front Matterがないか、`pathKey`で指定したキーがない       |
+| `Front matter "path" is not a string (got number) in 1.html`            | 値が文字列でない（`got`の後に、実際の型が表示される）     |
+| `Front matter "path" is an empty string in 1.html`                      | 値が空文字列である                                        |
+| `Front matter "path" normalizes to empty string in 1.html`              | 値が`'/'`や`'///'`のように、先頭の`/`を取り除くと空になる |
+| `Front matter is JavaScript (---js), which is not supported, in 1.html` | Front Matterが、`---js`で始まるJavaScriptで書かれている   |
+
+ファイルを開いて、Front Matterを追加または修正してから、起動し直す。
 
 ```html
 ---
@@ -132,21 +127,19 @@ path: some/logical/path.html
 ---
 ```
 
----
+## 編集APIが返すエラー
 
-## 編集 API が返すエラー
+ページの新規作成（`POST /api/content/create`）と保存（`POST /api/content`）は、正しくない入力をエラーで拒否する。主なエラーは次のとおりである。
 
-新規作成（`POST /api/content/create`）と保存（`POST /api/content`）は、不正な入力を次のエラーで拒否する。
-
-### ID が既に使われている（409）
+### IDがすでに使われている（409）
 
 ```
 File ID "10.html" is already in use (currently mapped to "company/about.html").
 ```
 
-新規作成で指定した ID（`.html`が付いていなければ補われる）が、既に別の論理パスで登録されている。括弧内の論理パスから既存ファイルを辿れる。
+新規作成で指定したID（`.html`が付いていなければ、自動的に追加される）が、すでに別の論理パスで登録されている。メッセージのかっこの中に、既存のファイルの論理パスが表示される。
 
-**対処**: 新規作成ダイアログで重複しない ID を再入力する。
+新規作成のダイアログで、重複しないIDを入力し直す。
 
 ### 論理パスが空になる（400）
 
@@ -154,42 +147,44 @@ File ID "10.html" is already in use (currently mapped to "company/about.html").
 Logical path normalizes to empty string: "/"
 ```
 
-送信した`path`/`frontMatter[pathKey]`が`'/'`や`'///'`のように、先頭スラッシュ除去後に空文字列になる。
+送信した`path`か`frontMatter[pathKey]`が、`'/'`や`'///'`のように、先頭の`/`を取り除くと空文字列になる。
 
-**対処**: パスにファイル名を含める。例: `'/about.html'`は`'about.html'`として登録される。
+パスにファイル名を含める。たとえば、`'/about.html'`は`'about.html'`として登録される。
 
-### ID に使えない文字が含まれている（400）
+### IDに使えない文字が含まれている（400）
 
 ```
 id must not contain path separators, NUL bytes, or be "." / ".." / a dotfile
 ```
 
-ID には以下を含められない。
+次の文字列は、IDとして使えない。
 
-- パス区切り`/`および`\`
-- NUL 文字`\0`
-- `.`（ドット 1 つ）あるいは`..`（ドット 2 つ）そのもの
-- 先頭が`.`で始まる文字列（dotfile）
+- パスの区切り文字（`/`と`\`）を含む文字列
+- NUL文字（`\0`）を含む文字列
+- `.`と`..`
+- `.`で始まる文字列（ドットファイル）
 
-それ以外の文字は許可されるが、ファイル名としての安全性を考えると英数字・アンダースコア・ハイフン・ドット（先頭以外）に絞るのが無難。
+そのほかの文字は使える。ただし、ファイル名としての安全性を考えて、英数字・アンダースコア・ハイフン・ドット（先頭以外）だけにするとよい。
 
-### 論理パスに`..` / `.` / NUL が含まれている（400）
+### 論理パスに`..`・`.`・NUL文字が含まれている（400）
 
 ```
 logical path must not contain "." or ".." segments or NUL bytes
 ```
 
-`frontMatter[pathKey]`経由のときは先頭に`Front matter "path" `が付く。任意位置の`..`/`.`セグメント（`../foo.html`、`foo/../bar.html`、`./foo.html`、`foo/./bar.html`など）と NUL 文字が対象。
+`..`と`.`のセグメントは、どの位置にあっても使えない（`../foo.html`、`foo/../bar.html`、`./foo.html`、`foo/./bar.html`など）。NUL文字も使えない。`frontMatter[pathKey]`で送信した場合は、メッセージの先頭に`Front matter "path" `が付く。
 
-理由: 論理パスはファイルシステムに届かないので`documentRoot`の外には出ないが、ブラウザは`<a href="/../foo.html">`のクリック時に URL を`/foo.html`へ正規化してしまう。一方サーバ側の登録キーは`../foo.html`のままなので対応するファイルを引けず、ファイルは保存されているのに UI から二度と開けなくなる（[PR #758](https://github.com/d-zero-dev/BurgerEditor/pull/758)）。
+拒否するのは、編集画面から開けないファイルができるのを防ぐためである。論理パスはファイルシステムのパスとして使わないので、`documentRoot`の外に書き込まれることはない。しかし、`..`や`.`を含むパスのページは、次の理由で、編集画面から二度と開けなくなる（[PR #758](https://github.com/d-zero-dev/BurgerEditor/pull/758)）。
 
-**対処**: パスから`..`/`.`セグメントを除き、ファイル名を含む通常の論理パス（`company/about.html`等）に書き換える。
+1. サーバーは、ページを`../foo.html`という論理パスで登録する
+2. ブラウザは、`<a href="/../foo.html">`がクリックされると、URLを`/foo.html`に正規化する
+3. サーバーには`foo.html`という論理パスの登録がないので、ファイルが保存されていても見つからない
 
-> **注意**: この検査は API の入力にだけ掛かる。ディスク上の Front Matter に`..` / `.`セグメントを含む論理パスが既に書かれていても起動時には検査されず、そのページは編集 UI から開けない。Front Matter を直接編集して論理パスを修正してから再起動すること。
+パスから`..`と`.`のセグメントを取り除き、ファイル名を含む通常の論理パス（`company/about.html`など）に書き換える。
 
----
+この検査は、APIの入力だけに適用される。ディスク上のFront Matterに`..`や`.`のセグメントを含む論理パスがすでに書かれていても、起動時には検査されない。そのページは編集画面から開けないので、Front Matterを直接修正してから再起動する。
 
 ## 参考リンク
 
-- [README.md の Virtual File Tree セクション](../README.md#virtual-file-tree) — 設定とパス形式のリファレンス
-- [js-yaml](https://github.com/nodeca/js-yaml) — 内部で使っている YAML の読み書き（YAML 1.2）
+- [READMEの「仮想ファイルツリー」](../README.md#仮想ファイルツリー)：設定とパスの形式のリファレンス
+- [js-yaml](https://github.com/nodeca/js-yaml)：YAML（1.2）の読み書きに使っているライブラリ
