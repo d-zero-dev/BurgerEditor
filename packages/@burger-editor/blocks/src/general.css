@@ -1,11 +1,11 @@
 [data-bge-container] {
 	--bge-auto-repeat-base-width: calc(800 / 16 * 1rem);
 
-	/* Custom repeat min width (for auto-fit/auto-fill) */
-	--bge-repeat-min-inline-size--small: 150px;
-	--bge-repeat-min-inline-size--medium: 300px;
-	--bge-repeat-min-inline-size--large: 500px;
-	--bge-repeat-min-inline-size: var(--bge-repeat-min-inline-size--medium);
+	/* Custom repeat min width (grid type only, for auto-fit/auto-fill) */
+	--bge-options-_grid_repeat-min-inline-size--small: 150px;
+	--bge-options-_grid_repeat-min-inline-size--medium: 300px;
+	--bge-options-_grid_repeat-min-inline-size--large: 500px;
+	--bge-options-_grid_repeat-min-inline-size: var(--bge-options-_grid_repeat-min-inline-size--medium);
 
 	/* Custom max-width */
 	--bge-options-max-width--normal: calc(800 / 16 * 1rem);
@@ -99,6 +99,7 @@
 	--_gap-block: var(--bge-options-row-gap, var(--bge-options-gap));
 	--_gap-inline: var(--bge-options-column-gap, var(--bge-options-gap));
 	--_subgrid-gap: var(--bge-options-_grid_subgrid-gap, var(--_gap-block));
+	--bge-repeat-min-inline-size: var(--bge-options-_grid_repeat-min-inline-size);
 
 	&:where([data-bge-container$=':2'], [data-bge-container*=':2:'])
 		:where([data-bge-container-frame]) {
@@ -134,28 +135,52 @@
 	&:where([data-bge-container$=':auto-fit'], [data-bge-container*=':auto-fit:'])
 		:where([data-bge-container-frame]) {
 		--_grid-repeat-type: auto-fit;
-		--_repeat-min-inline-size: var(--bge-repeat-min-inline-size);
+
+		/* The fallback covers a value that refers to a preset the CSS does not declare */
+		--_repeat-min-inline-size: var(
+			--bge-repeat-min-inline-size,
+			var(--bge-options-_grid_repeat-min-inline-size--medium)
+		);
 	}
 
 	&:where([data-bge-container$=':auto-fill'], [data-bge-container*=':auto-fill:'])
 		:where([data-bge-container-frame]) {
 		--_grid-repeat-type: auto-fill;
-		--_repeat-min-inline-size: var(--bge-repeat-min-inline-size);
+
+		/* The fallback covers a value that refers to a preset the CSS does not declare */
+		--_repeat-min-inline-size: var(
+			--bge-repeat-min-inline-size,
+			var(--bge-options-_grid_repeat-min-inline-size--medium)
+		);
 	}
 
+	/*
+	 * A width chosen in the block options dialog goes on the frame, so that it
+	 * beats `--bge-repeat-min-inline-size` set on the container. The words below
+	 * come after this rule and beat it.
+	 */
+	&:where([style*='--bge-options-_grid_repeat-min-inline-size:'])
+		:where([data-bge-container-frame]) {
+		--bge-repeat-min-inline-size: var(--bge-options-_grid_repeat-min-inline-size);
+	}
+
+	/*
+	 * Wrap width words of saved `data-bge-container` values. The editor reads
+	 * them back as the `_grid_repeat-min-inline-size` style option.
+	 */
 	&:where([data-bge-container$=':--small'], [data-bge-container*=':--small:'])
 		:where([data-bge-container-frame]) {
-		--bge-repeat-min-inline-size: var(--bge-repeat-min-inline-size--small);
+		--bge-repeat-min-inline-size: var(--bge-options-_grid_repeat-min-inline-size--small);
 	}
 
 	&:where([data-bge-container$=':--medium'], [data-bge-container*=':--medium:'])
 		:where([data-bge-container-frame]) {
-		--bge-repeat-min-inline-size: var(--bge-repeat-min-inline-size--medium);
+		--bge-repeat-min-inline-size: var(--bge-options-_grid_repeat-min-inline-size--medium);
 	}
 
 	&:where([data-bge-container$=':--large'], [data-bge-container*=':--large:'])
 		:where([data-bge-container-frame]) {
-		--bge-repeat-min-inline-size: var(--bge-repeat-min-inline-size--large);
+		--bge-repeat-min-inline-size: var(--bge-options-_grid_repeat-min-inline-size--large);
 	}
 
 	:where([data-bge-group]) {

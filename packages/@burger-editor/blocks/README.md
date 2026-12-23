@@ -158,15 +158,15 @@ import { items } from '@burger-editor/blocks/editor';
 
 `general.css`はブロック全体の基本スタイルを定義し、以下のセレクタ／カスタムプロパティを「契約」として露出する。利用側 CSS はこの契約に依存して上書き／拡張できる。
 
-| セレクタ / 変数                           | 役割                                                                 |
-| ----------------------------------------- | -------------------------------------------------------------------- |
-| `[data-bge-container]`                    | ブロックコンテナ。レイアウト・余白・背景色などの基本スタイルを担う   |
-| `grid`                                    | CSS 変数ベースのグリッド（auto-fit / auto-fill 対応）                |
-| `inline`                                  | Flexbox ベースの横並びレイアウト                                     |
-| `float`                                   | テキスト回り込みレイアウト                                           |
-| `[data-bgc-flex-box]`                     | Wysiwyg 内の横並び Flexbox                                           |
-| `[data-bgc-align]`                        | Wysiwyg 内段落の左寄せ／中央寄せ／右寄せ                             |
-| `--bge-repeat-min-inline-size--{variant}` | グリッドの折り返し基準インラインサイズのプリセット（variant で切替） |
+| セレクタ / 変数                                         | 役割                                                                     |
+| ------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `[data-bge-container]`                                  | ブロックコンテナ。レイアウト・余白・背景色などの基本スタイルを担う       |
+| `grid`                                                  | CSS 変数ベースのグリッド（auto-fit / auto-fill 対応）                    |
+| `inline`                                                | Flexbox ベースの横並びレイアウト                                         |
+| `float`                                                 | テキスト回り込みレイアウト                                               |
+| `[data-bgc-flex-box]`                                   | Wysiwyg 内の横並び Flexbox                                               |
+| `[data-bgc-align]`                                      | Wysiwyg 内段落の左寄せ／中央寄せ／右寄せ                                 |
+| `--bge-options-_grid_repeat-min-inline-size--{variant}` | グリッドの折り返し基準インラインサイズのプリセット（スタイルオプション） |
 
 ## スタイルオプション（`--bge-options-*`）
 
@@ -188,7 +188,8 @@ import { items } from '@burger-editor/blocks/editor';
 ```
 
 - `--bge-options-{カテゴリ}--{値名}`が 1 つの選択肢になり、カテゴリごとに 1 つのプルダウンにまとまる（表示は`値名 (値)`）
-- `--bge-options-{カテゴリ}: var(--bge-options-{カテゴリ}--{値名})`が参照している値名が既定値になる。既定値を選んだブロックには何も書き込まれず、CSS の既定値に従う
+- `--bge-options-{カテゴリ}: var(--bge-options-{カテゴリ}--{値名})`が参照している値名が既定値になる。値を持たないブロックや、別の値から既定値に選び直したブロックには何も書き込まれず、CSS の既定値に従う。既定値の宣言が無いカテゴリは、「指定なし」の選択肢を持つ
+- 保存済みの値は、ダイアログで変えない限り、決定しても変わらない。選択肢に無い値（宣言を消した・名前を変えた・空値で隠した）は「（未定義）」の選択肢になる（カテゴリの宣言をすべて消すと、プルダウンは出ないが値は残る）。ただし、選んだコンテナタイプや列の自動調整で効かなくなる値は、決定すると消える
 - 既定値以外を選ぶと、ブロックのコンテナ要素に`style="--bge-options-{カテゴリ}: var(--bge-options-{カテゴリ}--{値名})"`が書き込まれる。そのため **変数を宣言するだけでは見た目は変わらない**。`var(--bge-options-{カテゴリ})`を使うスタイルも書くこと
 - カテゴリ名・値名には`--`を含めず、カテゴリ名の末尾を`-`にしない（`--`でカテゴリ名と値名を区切るため、`--`を 2 つ以上含む名前は選択肢に出ない。カテゴリ名の末尾が`-`だと区切り位置がずれ、選んでも保存後に読み戻せない）
 
@@ -196,16 +197,17 @@ import { items } from '@burger-editor/blocks/editor';
 
 `general.css`は以下を宣言し、スタイルも実装済み。値は`src/general.css`を参照。グリッドで隣の列と行を揃える条件は、公開ページ向けの[`@burger-editor/css`の README](../css/README.md)に書いてある。
 
-| カテゴリ            | 値名（太字が既定値）                                         | 対象                         |
-| ------------------- | ------------------------------------------------------------ | ---------------------------- |
-| `max-width`         | **`normal`** / `small` / `large` / `full`                    | コンテナの最大インライン幅   |
-| `margin`            | **`normal`** / `none` / `small` / `large`                    | ブロック下の余白             |
-| `bg-color`          | **`transparent`** / `white` / `gray` / `blue` / `red`        | 背景色                       |
-| `padding-block`     | **`none`** / `small` / `medium` / `large`                    | 上下の内側余白               |
-| `padding-inline`    | **`default-gutter`** / `none` / `small` / `medium` / `large` | 左右の内側余白               |
-| `column-gap`        | **`normal`** / `none` / `small` / `large`                    | 列間                         |
-| `row-gap`           | **`normal`** / `none` / `small` / `large`                    | 行間                         |
-| `_grid_subgrid-gap` | **`normal`** / `none` / `small` / `large`                    | グリッド内サブグリッドの間隔 |
+| カテゴリ                       | 値名（太字が既定値）                                         | 対象                                                     |
+| ------------------------------ | ------------------------------------------------------------ | -------------------------------------------------------- |
+| `max-width`                    | **`normal`** / `small` / `large` / `full`                    | コンテナの最大インライン幅                               |
+| `margin`                       | **`normal`** / `none` / `small` / `large`                    | ブロック下の余白                                         |
+| `bg-color`                     | **`transparent`** / `white` / `gray` / `blue` / `red`        | 背景色                                                   |
+| `padding-block`                | **`none`** / `small` / `medium` / `large`                    | 上下の内側余白                                           |
+| `padding-inline`               | **`default-gutter`** / `none` / `small` / `medium` / `large` | 左右の内側余白                                           |
+| `column-gap`                   | **`normal`** / `none` / `small` / `large`                    | 列間                                                     |
+| `row-gap`                      | **`normal`** / `none` / `small` / `large`                    | 行間                                                     |
+| `_grid_subgrid-gap`            | **`normal`** / `none` / `small` / `large`                    | グリッド内サブグリッドの間隔                             |
+| `_grid_repeat-min-inline-size` | **`medium`** / `small` / `large`                             | グリッドの折り返し基準幅（`auto-fit` / `auto-fill`のみ） |
 
 ### 独自の値・カテゴリを追加する
 
@@ -266,22 +268,28 @@ import { items } from '@burger-editor/blocks/editor';
 
 ### 折り返し基準インラインサイズのプリセット
 
-グリッドの auto-fit/auto-fill で使う折り返し基準幅は、`--bge-options-*`とは別の`--bge-repeat-min-inline-size--{プリセット名}`で宣言する。標準は`small`/**`medium`**/`large`。検出の規則は上と同じだが、空値の選択肢は除外されない。
+グリッドの auto-fit/auto-fill で使う折り返し基準幅は、スタイルオプションの`_grid_repeat-min-inline-size`で選ぶ。標準は`small`（150px）/**`medium`**（300px）/`large`（500px）。ほかのカテゴリと違い、ダイアログでは「列の自動調整」の下の「折り返し基準幅」に出る（自動調整のときだけ。`immutable`のブロックには出ない）。固定列数にして決定すると、選んだ幅は消える。
 
-プリセットを追加する場合、変数の宣言に加えて、選択結果（`data-bge-container`属性値の`--{プリセット名}`）をグリッドに反映するセレクタも書く必要がある。`general.css`が持つのは`small`/`medium`/`large`の分だけ。
+プリセットを追加するには、変数を宣言するだけでよい。
 
 ```css
 [data-bge-container] {
-	--bge-repeat-min-inline-size--x-large: 800px;
-}
-
-:where([data-bge-container='grid'], [data-bge-container^='grid:']) {
-	&:where([data-bge-container$=':--x-large'], [data-bge-container*=':--x-large:'])
-		:where([data-bge-container-frame]) {
-		--bge-repeat-min-inline-size: var(--bge-repeat-min-inline-size--x-large);
-	}
+	--bge-options-_grid_repeat-min-inline-size--x-large: 800px;
 }
 ```
+
+値を上書きする、既定を変える、空値で隠す、の操作もほかのカテゴリと同じ。ただし、使用中のプリセットを隠すと、そのブロックは 1 列になる。`medium`は、宣言の無いプリセットを参照するブロックの幅にも使うので、隠すときは既定を別のプリセットに変える。
+
+```css
+[data-bge-container] {
+	--bge-options-_grid_repeat-min-inline-size: var(
+		--bge-options-_grid_repeat-min-inline-size--small
+	);
+	--bge-options-_grid_repeat-min-inline-size--medium: ;
+}
+```
+
+`data-bge-container`に`:--{プリセット名}`の語を持つブロックは、その語のプリセットで表示し、ダイアログもその語を読み戻す。ダイアログで決定すると`style`の形に置き換わる。`general.css`がこの語に対応するのは`small`/`medium`/`large`だけなので、ほかの名前の語には、プロジェクトの CSS のセレクタが必要。そのブロックをエディタで保存し直す前に、`--bge-options-_grid_repeat-min-inline-size--{プリセット名}`を宣言すること。
 
 ## カスタムアイテム
 
