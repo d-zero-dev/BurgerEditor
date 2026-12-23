@@ -17,9 +17,8 @@ const PREPROCESS =
 
 /**
  * Build a standalone jsdom document whose `styleSheets` are the given CSS
- * texts, in order, so that `@burger-editor/core`'s stylesheet scanners
- * (`getCustomProperties()` / `getRepeatMinInlineSizeVariants()`) can run on
- * Node against a project's CSS files.
+ * texts, in order, so that `@burger-editor/core`'s stylesheet scanner
+ * (`getCustomProperties()`) can run on Node against a project's CSS files.
  *
  * Each call returns a new document; the global DOM installed for `core` is
  * left untouched. Close its window (`doc.defaultView?.close()`) once the
