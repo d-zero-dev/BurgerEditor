@@ -72,14 +72,14 @@ BurgerEditor は、ブロックを次の構造で保存する。
 
 ### 編集画面の設定と HTML
 
-作者がブロックオプションで選択した値を、BurgerEditor は次のように出力する。BurgerEditor は、`data-bge-container`の値をコロン区切りで連結する（例: `grid:auto-fit:--large`）。
+作者がブロックオプションで選択した値を、BurgerEditor は次のように出力する。BurgerEditor は、`data-bge-container`の値をコロン区切りで連結する（例: `grid:auto-fit:ul`）。
 
 | 編集画面の項目                   | 出力先                                        | 値                                                                                                                                               |
 | -------------------------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | コンテナタイプ                   | `data-bge-container`の先頭                    | `grid`（グリッド）/ `inline`（横並び）。`float`（左右折り返し）はブロック定義で決まる値で、作者は変更できない                                    |
 | 列の自動調整                     | `data-bge-container`                          | 自動調整の場合は`auto-fill`または`auto-fit`。固定列数の場合は出力されない                                                                        |
 | 基準列数（固定列数の場合）       | `data-bge-container`                          | `1`〜`5`                                                                                                                                         |
-| 折り返し基準幅（自動調整の場合） | `data-bge-container`                          | `--small` / `--medium` / `--large`                                                                                                               |
+| 折り返し基準幅（自動調整の場合） | ブロックの`style`属性                         | `--bge-options-_grid_repeat-min-inline-size: var(--bge-options-_grid_repeat-min-inline-size--<変種>)`。既定の変種を選択した場合は出力されない    |
 | 横方向配置（横並びの場合）       | `data-bge-container`                          | `start` / `center` / `end` / `between` / `around` / `evenly`                                                                                     |
 | 縦向配置（横並びの場合）         | `data-bge-container`                          | `align-start` / `align-center` / `align-end` / `align-stretch` / `align-baseline`                                                                |
 | 回り込み（左右折り返しの場合）   | `data-bge-container`                          | `start` / `end`                                                                                                                                  |
@@ -114,7 +114,7 @@ BurgerEditor は、ブロックを次の構造で保存する。
 
 - 本パッケージの CSS は、`[data-bge-container-frame]`に`display: grid`を適用する
 - 固定列数の場合、本パッケージの CSS は列数を`data-bge-container`の数値にする（数値がない場合は 1 列）。本パッケージの CSS は、この数値を`[data-bge-container-frame]`の`--bge-grid-col`に設定する
-- `auto-fit`/`auto-fill`の場合、本パッケージの CSS は`repeat(auto-fit, minmax(最小幅, 1fr))`で列を生成し、列数はブラウザがコンテナ幅から決定する。1 列の最小幅は`--bge-repeat-min-inline-size`の値で、既定は`--medium`（300px）。`--small`は 150px、`--large`は 500px。コンテナ幅が最小幅より狭い場合、本パッケージの CSS は最小幅をコンテナ幅まで縮小する（コンテナからはみ出さない）
+- `auto-fit`/`auto-fill`の場合、本パッケージの CSS は`repeat(auto-fit, minmax(最小幅, 1fr))`で列を生成し、列数はブラウザがコンテナ幅から決定する。1 列の最小幅は`--bge-repeat-min-inline-size`の値で、`_grid_repeat-min-inline-size`軸の値が入る。既定は`medium`（300px）。`small`は 150px、`large`は 500px。`style`属性に宣言を持つブロック（既定以外の変種を選択したブロックなど）は、コンテナに直接指定した`--bge-repeat-min-inline-size`よりも、宣言の変種を優先する。宣言の無い変種を参照するブロックは`medium`の幅になる（`medium`を隠していない場合）。コンテナ幅が最小幅より狭い場合、本パッケージの CSS は最小幅をコンテナ幅まで縮小する（コンテナからはみ出さない）
 - 本パッケージの CSS は、列の間隔に`--bge-options-column-gap`、行の間隔に`--bge-options-row-gap`の値を適用する
 - 1 つのグループに 1〜8 個の`[data-bge-item]`がある場合、本パッケージの CSS は`[data-bge-group]`を subgrid にする。1 個は既定の span 1、2〜8 個は個数ぶん親の行にまたがる。隣接する列の同じ順番のアイテム（例: 画像の下の見出し）の高さが揃う。9 個以上の場合は subgrid を使わず、グループ内で縦に並べる（隣列との行揃えは行わない）
 - 本パッケージの CSS は、`[data-bge-item]`を`bge-item`という名前のコンテナ（`container-type: inline-size`）にする
@@ -138,16 +138,17 @@ BurgerEditor は、ブロックを次の構造で保存する。
 
 BurgerEditor は、編集画面の「ブロックのスタイル拡張」の選択肢を、`[data-bge-container]`のルールにある`--bge-options-<軸>--<変種>`の宣言から生成する。本パッケージの CSS は、次の軸と変種を宣言している。
 
-| 軸                  | 変種と値                                                                       | 既定の変種       | 用途                                                                                                      |
-| ------------------- | ------------------------------------------------------------------------------ | ---------------- | --------------------------------------------------------------------------------------------------------- |
-| `max-width`         | `small` 25rem / `normal` 50rem / `large` 75rem / `full` 100dvi                 | `normal`         | ブロックの最大幅                                                                                          |
-| `margin`            | `none` 0 / `small` 1rem / `normal` 3rem / `large` 8rem                         | `normal`         | ブロックの下の余白                                                                                        |
-| `bg-color`          | `transparent` / `white` #fff / `gray` #dfdfdf / `blue` #eaf3f8 / `red` #fcc    | `transparent`    | ブロックの背景色                                                                                          |
-| `padding-block`     | `none` 0 / `small` 1rem / `medium` 3rem / `large` 5rem                         | `none`           | ブロックの上下の内側の余白                                                                                |
-| `padding-inline`    | `none` 0 / `small` 1rem / `medium` 3rem / `large` 5rem / `default-gutter` 2rem | `default-gutter` | ブロックの左右の内側の余白                                                                                |
-| `column-gap`        | `none` 0 / `small` 0.5rem / `normal` 1rem / `large` 5rem                       | `normal`         | 列の間隔。左右折り返しでは画像とテキストの間隔                                                            |
-| `row-gap`           | `none` 0 / `small` 0.5rem / `normal` 1rem / `large` 5rem                       | `normal`         | 行の間隔                                                                                                  |
-| `_grid_subgrid-gap` | `none` 0 / `small` 0.5rem / `normal` 1rem / `large` 1rem                       | `normal`         | グループ内のアイテム同士の間隔。グリッドのブロックでのみ表示される。編集画面では`subgrid-gap`と表示される |
+| 軸                             | 変種と値                                                                       | 既定の変種       | 用途                                                                                                      |
+| ------------------------------ | ------------------------------------------------------------------------------ | ---------------- | --------------------------------------------------------------------------------------------------------- |
+| `max-width`                    | `small` 25rem / `normal` 50rem / `large` 75rem / `full` 100dvi                 | `normal`         | ブロックの最大幅                                                                                          |
+| `margin`                       | `none` 0 / `small` 1rem / `normal` 3rem / `large` 8rem                         | `normal`         | ブロックの下の余白                                                                                        |
+| `bg-color`                     | `transparent` / `white` #fff / `gray` #dfdfdf / `blue` #eaf3f8 / `red` #fcc    | `transparent`    | ブロックの背景色                                                                                          |
+| `padding-block`                | `none` 0 / `small` 1rem / `medium` 3rem / `large` 5rem                         | `none`           | ブロックの上下の内側の余白                                                                                |
+| `padding-inline`               | `none` 0 / `small` 1rem / `medium` 3rem / `large` 5rem / `default-gutter` 2rem | `default-gutter` | ブロックの左右の内側の余白                                                                                |
+| `column-gap`                   | `none` 0 / `small` 0.5rem / `normal` 1rem / `large` 5rem                       | `normal`         | 列の間隔。左右折り返しでは画像とテキストの間隔                                                            |
+| `row-gap`                      | `none` 0 / `small` 0.5rem / `normal` 1rem / `large` 5rem                       | `normal`         | 行の間隔                                                                                                  |
+| `_grid_subgrid-gap`            | `none` 0 / `small` 0.5rem / `normal` 1rem / `large` 1rem                       | `normal`         | グループ内のアイテム同士の間隔。グリッドのブロックでのみ表示される。編集画面では`subgrid-gap`と表示される |
+| `_grid_repeat-min-inline-size` | `small` 150px / `medium` 300px / `large` 500px                                 | `medium`         | `auto-fit`/`auto-fill`の 1 列の最小幅。編集画面では「折り返し基準幅」と表示される                         |
 
 本パッケージの CSS は、変種の値を`--bge-options-<軸>--<変種>`として、既定の変種を`--bge-options-<軸>: var(--bge-options-<軸>--<変種>)`として宣言している。作者が既定以外の変種を選択すると、BurgerEditor はブロックの`style`属性に`--bge-options-<軸>: var(--bge-options-<軸>--<変種>)`を出力する。
 
@@ -220,9 +221,19 @@ HTML の`style`属性に出力された値（作者が編集画面で決めた�
 
 #### 折り返し基準幅を変更する
 
-プロジェクトの CSS で`--bge-repeat-min-inline-size--small`/`--medium`/`--large`を`[data-bge-container]`のルールで再宣言すると、`auto-fit`/`auto-fill`の 1 列の最小幅が変更される。
+`_grid_repeat-min-inline-size`軸の変種と既定は、ほかの軸と同じように`[data-bge-container]`のルールで再宣言・追加・削除できる。セレクタは書かなくてよい。
 
-本パッケージの CSS が対応するのは、`data-bge-container`の`:--small`/`:--medium`/`:--large`の 3 つのみ。別の名前の変種（例: `--bge-repeat-min-inline-size--xlarge`）をプロジェクトの CSS で宣言すると、BurgerEditor は編集画面の選択肢に追加して`:--xlarge`を出力するが、本パッケージの CSS はそれを参照しない。`:--xlarge`の場合に`--bge-repeat-min-inline-size`を切り替えるルールも、プロジェクトの CSS に記述する必要がある。
+```css
+[data-bge-container] {
+	--bge-options-_grid_repeat-min-inline-size--x-large: 800px; /* 選択肢に追加される */
+}
+```
+
+使用中の変種を空値で隠すと、そのブロックは 1 列になる。
+
+`data-bge-container`に`:--<変種>`の語を持つブロックは、その語の変種で表示される。本パッケージの CSS が対応する語は`:--small`/`:--medium`/`:--large`の 3 つで、ほかの名前の語には、`--bge-repeat-min-inline-size`を切り替えるルールがプロジェクトの CSS に必要。
+
+編集画面のブロックオプションを決定すると、語は`style`属性の宣言に置き換わる。公開ページの CSS はエディタと同じ版にすること（版が違うと、`style`属性の幅が効かないことがある）。独自の名前の語を持つブロックをエディタで保存し直す前に、`--bge-options-_grid_repeat-min-inline-size--<変種>`を宣言すること。宣言が無いと`medium`の幅になる。
 
 #### レイアウトを上書きする
 
