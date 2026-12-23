@@ -2,104 +2,101 @@
 
 [![Test](https://github.com/d-zero-dev/BurgerEditor/actions/workflows/test.yml/badge.svg)](https://github.com/d-zero-dev/BurgerEditor/actions/workflows/test.yml)
 
-BurgerEditorは、プラットフォーム非依存のブロックエディタです。既存のCMSに統合したり、ローカル環境で利用できます。
+BurgerEditorは、プラットフォームに依存しないブロックエディタです。既存のCMSに組み込むことも、ローカル環境で使うこともできます。
 
-## 対象ユーザー別ガイド
+## 目的別のガイド
 
-### 🏗️ CMS実装者向け
+### 既存のCMSに組み込む
 
-既存のCMSやWebアプリケーションにBurgerEditorを統合したい開発者の方は、[@burger-editor/client](./packages/@burger-editor/client/)のREADMEをご覧ください。
+既存のCMSやWebアプリケーションにBurgerEditorを組み込む方法は、[@burger-editor/client](./packages/@burger-editor/client/)のREADMEで説明しています。
 
-**主な内容:**
+- BurgerEditorの組み込み方
+- `createBurgerEditorClient` APIの使い方
+- オプションの一覧と、`FileAPI`の実装例
 
-- BurgerEditorの統合方法
-- `createBurgerEditorClient` APIの使用方法
-- 実装例とカスタマイズ方法
+### ローカルのファイルを編集する
 
-### 🖥️ Local App利用者向け
+ローカルのファイルをBurgerEditorで編集する方法は、[@burger-editor/local](./packages/@burger-editor/local/)のREADMEで説明しています。
 
-ローカルファイルシステムでBurgerEditorを使いたい方は、[@burger-editor/local](./packages/@burger-editor/local/)のREADMEをご覧ください。
-
-**主な内容:**
-
-- インストールと起動方法
+- インストールと起動の方法
 - 設定ファイルのカスタマイズ
 - カスタムブロックの追加方法
 
-### 🤖 AI エージェント / スクリプトから操作したい方向け
+### AIエージェントやスクリプトから操作する
 
-Claude Code 等の AI エージェント、または非対話なスクリプトからページ・ブロックを編集したい方は次を参照してください：
+Claude CodeなどのAIエージェントやスクリプトから、ページとブロックを編集できます。
 
-- [@burger-editor/cli](./packages/@burger-editor/cli/) — JSON-only な CLI（`npx @burger-editor/cli <subcommand>`）
-- [@burger-editor/mcp-server](./packages/@burger-editor/mcp-server/) — Model Context Protocol サーバー。v3/v4 両対応
-- [skills/editing-burger-editor-pages/](./skills/editing-burger-editor-pages/) — 既存ページのブロック編集向け SKILL
-- [skills/building-burger-editor-projects/](./skills/building-burger-editor-projects/) — プロジェクト構築・カスタムブロック向け SKILL
+- [@burger-editor/cli](./packages/@burger-editor/cli/)：結果をJSONで出力するCLI（`npx @burger-editor/cli <subcommand>`）
+- [@burger-editor/mcp-server](./packages/@burger-editor/mcp-server/)：MCP（Model Context Protocol）サーバー。v3とv4の両方に対応しています
+- [skills/editing-burger-editor-pages/](./skills/editing-burger-editor-pages/)：既存のページのブロックを編集するためのスキル
+- [skills/building-burger-editor-projects/](./skills/building-burger-editor-projects/)：プロジェクトの構築と、カスタムブロックの作成のためのスキル
 
-`npx skills add d-zero-dev/BurgerEditor --skill editing-burger-editor-pages`のように`--skill`で個別に導入できます（省略すると両方が導入対象になります）。
+スキルは、`npx skills add d-zero-dev/BurgerEditor --skill editing-burger-editor-pages`のように、`--skill`で1つずつ指定してインストールできます。`--skill`を省略すると、両方がインストールの対象になります。
 
-**主な内容:**
+CLIとMCPサーバーでは、次の操作ができます。
 
-- CLI/MCP 経由のページ・ブロック操作（create/read/update/delete）
-- カタログ・アイテム・スタイルオプションのスキーマ取得
-- 設定ファイル（`burgereditor.config.js`）の自動解決（cosmiconfig が親ディレクトリを walk-up）
+- ページとブロックの作成、読み取り、更新、削除
+- カタログ、アイテム、スタイルオプションのスキーマの取得
 
-### 📦 インストールするバージョンとサポート
+設定ファイル（`burgereditor.config.js`）は、親ディレクトリをさかのぼって自動で検索されます。
 
-v4 は`dev`、v3 は`v3`ブランチで開発しています。各バージョンが受け取る修正、サポートの期限、バージョンを指定しないインストール（`latest`）がどのバージョンを指すか、脆弱性の報告の手順は、[SECURITY.md](./SECURITY.md)を参照してください。
+## インストールするバージョンとサポート
 
-公開パッケージの依存は範囲指定（`^`）です。公開から日の浅い版を取り込まないために、利用側のパッケージマネージャーにも公開からの待ち時間を設定することを推奨します。
+v4は`dev`ブランチ、v3は`v3`ブランチで開発しています。各バージョンが受け取る修正、サポートの期限、バージョンを指定しないときにインストールされるバージョン（`latest`）、脆弱性の報告の方法は、[SECURITY.md](./SECURITY.md)をご覧ください。
+
+公開しているパッケージは、依存パッケージのバージョンを範囲（`^`）で指定しています。公開された直後のバージョンをインストールしないように、お使いのパッケージマネージャーで、公開からの待ち時間を設定することをお勧めします。
 
 ```yaml
-# Yarn (.yarnrc.yml)
+# Yarn（.yarnrc.yml）
 npmMinimalAgeGate: 7d
 ```
 
-pnpm は`minimumReleaseAge`（`pnpm-workspace.yaml`）で同じ設定ができます。
+pnpmでは、`pnpm-workspace.yaml`の`minimumReleaseAge`で同じ設定ができます。
 
-### 👨‍💻 Contributor向け
+## 開発に参加する
 
-BurgerEditor は Lerna + Yarn Workspaces のモノレポです。
+BurgerEditorは、LernaとYarn Workspacesのモノレポです。
 
-- [ARCHITECTURE.md](./ARCHITECTURE.md) — パッケージの全体地図・境界・依存の向き・変更の種類ごとに読む場所
-- [CLAUDE.md](./CLAUDE.md) — コマンド・ブランチ・テスト・依存追加のルール（AI エージェントと共通）
+- [ARCHITECTURE.md](./ARCHITECTURE.md)：パッケージの全体像、境界と責務、依存の向き、変更の種類ごとの参照先
+- [CLAUDE.md](./CLAUDE.md)：コマンド、ブランチ、テスト、依存関係の追加についての規則（AIエージェントと共通）
 
-#### パッケージ一覧
+### パッケージの一覧
 
-| パッケージ                                                                 | バージョン                                                                                                                               | 説明                                                          |
-| -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| [@burger-editor/core](./packages/@burger-editor/core/)                     | [![npm version](https://badge.fury.io/js/@burger-editor%2Fcore.svg)](https://badge.fury.io/js/@burger-editor%2Fcore)                     | エディタエンジンのコア実装                                    |
-| [@burger-editor/client](./packages/@burger-editor/client/)                 | [![npm version](https://badge.fury.io/js/@burger-editor%2Fclient.svg)](https://badge.fury.io/js/@burger-editor%2Fclient)                 | ReactベースのクライアントUI                                   |
-| [@burger-editor/blocks](./packages/@burger-editor/blocks/)                 | [![npm version](https://badge.fury.io/js/@burger-editor%2Fblocks.svg)](https://badge.fury.io/js/@burger-editor%2Fblocks)                 | 標準ブロックとアイテムの定義                                  |
-| [@burger-editor/build](./packages/@burger-editor/build/)                   | [![npm version](https://badge.fury.io/js/@burger-editor%2Fbuild.svg)](https://badge.fury.io/js/@burger-editor%2Fbuild)                   | 公開ページのランタイムを組み立てる Vite・esbuild のプラグイン |
-| [@burger-editor/cli](./packages/@burger-editor/cli/)                       | [![npm version](https://badge.fury.io/js/@burger-editor%2Fcli.svg)](https://badge.fury.io/js/@burger-editor%2Fcli)                       | AI エージェント向け JSON-only CLI                             |
-| [@burger-editor/css](./packages/@burger-editor/css/)                       | [![npm version](https://badge.fury.io/js/@burger-editor%2Fcss.svg)](https://badge.fury.io/js/@burger-editor%2Fcss)                       | ブロック用スタイルシート                                      |
-| [@burger-editor/custom-element](./packages/@burger-editor/custom-element/) | [![npm version](https://badge.fury.io/js/@burger-editor%2Fcustom-element.svg)](https://badge.fury.io/js/@burger-editor%2Fcustom-element) | TipTap統合のWeb Components                                    |
-| [@burger-editor/file-io](./packages/@burger-editor/file-io/)               | [![npm version](https://badge.fury.io/js/@burger-editor%2Ffile-io.svg)](https://badge.fury.io/js/@burger-editor%2Ffile-io)               | Node 側 fs / config / virtual-path 集約                       |
-| [@burger-editor/frozen-patty](./packages/@burger-editor/frozen-patty/)     | [![npm version](https://badge.fury.io/js/@burger-editor%2Ffrozen-patty.svg)](https://badge.fury.io/js/@burger-editor%2Ffrozen-patty)     | HTMLとJSONデータの相互変換ライブラリ                          |
-| [@burger-editor/inspector](./packages/@burger-editor/inspector/)           | [![npm version](https://badge.fury.io/js/@burger-editor%2Finspector.svg)](https://badge.fury.io/js/@burger-editor%2Finspector)           | HTML検査・検索ユーティリティ                                  |
-| [@burger-editor/legacy](./packages/@burger-editor/legacy/)                 | [![npm version](https://badge.fury.io/js/@burger-editor%2Flegacy.svg)](https://badge.fury.io/js/@burger-editor%2Flegacy)                 | v3互換性サポート                                              |
-| [@burger-editor/local](./packages/@burger-editor/local/)                   | [![npm version](https://badge.fury.io/js/@burger-editor%2Flocal.svg)](https://badge.fury.io/js/@burger-editor%2Flocal)                   | ローカルファイルシステム向けCMS実装                           |
-| [@burger-editor/mcp-server](./packages/@burger-editor/mcp-server/)         | [![npm version](https://badge.fury.io/js/@burger-editor%2Fmcp-server.svg)](https://badge.fury.io/js/@burger-editor%2Fmcp-server)         | MCP (Model Context Protocol) サーバー実装                     |
-| [@burger-editor/migrator](./packages/@burger-editor/migrator/)             | [![npm version](https://badge.fury.io/js/@burger-editor%2Fmigrator.svg)](https://badge.fury.io/js/@burger-editor%2Fmigrator)             | バージョン間移行ツール                                        |
-| [@burger-editor/runtime](./packages/@burger-editor/runtime/)               | [![npm version](https://badge.fury.io/js/@burger-editor%2Fruntime.svg)](https://badge.fury.io/js/@burger-editor%2Fruntime)               | ブラウザ用ランタイムライブラリ                                |
-| [@burger-editor/utils](./packages/@burger-editor/utils/)                   | [![npm version](https://badge.fury.io/js/@burger-editor%2Futils.svg)](https://badge.fury.io/js/@burger-editor%2Futils)                   | 共通ユーティリティ関数                                        |
+| パッケージ                                                                 | バージョン                                                                                                                               | 説明                                                                        |
+| -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| [@burger-editor/core](./packages/@burger-editor/core/)                     | [![npm version](https://badge.fury.io/js/@burger-editor%2Fcore.svg)](https://badge.fury.io/js/@burger-editor%2Fcore)                     | エディタエンジン                                                            |
+| [@burger-editor/client](./packages/@burger-editor/client/)                 | [![npm version](https://badge.fury.io/js/@burger-editor%2Fclient.svg)](https://badge.fury.io/js/@burger-editor%2Fclient)                 | Reactで実装した編集UI                                                       |
+| [@burger-editor/blocks](./packages/@burger-editor/blocks/)                 | [![npm version](https://badge.fury.io/js/@burger-editor%2Fblocks.svg)](https://badge.fury.io/js/@burger-editor%2Fblocks)                 | 標準のブロックとアイテムの定義                                              |
+| [@burger-editor/build](./packages/@burger-editor/build/)                   | [![npm version](https://badge.fury.io/js/@burger-editor%2Fbuild.svg)](https://badge.fury.io/js/@burger-editor%2Fbuild)                   | 公開ページ用のランタイムの初期化コードを生成する、Viteとesbuildのプラグイン |
+| [@burger-editor/cli](./packages/@burger-editor/cli/)                       | [![npm version](https://badge.fury.io/js/@burger-editor%2Fcli.svg)](https://badge.fury.io/js/@burger-editor%2Fcli)                       | AIエージェント向けのCLI（結果をJSONで出力）                                 |
+| [@burger-editor/css](./packages/@burger-editor/css/)                       | [![npm version](https://badge.fury.io/js/@burger-editor%2Fcss.svg)](https://badge.fury.io/js/@burger-editor%2Fcss)                       | ブロックのスタイルシート                                                    |
+| [@burger-editor/custom-element](./packages/@burger-editor/custom-element/) | [![npm version](https://badge.fury.io/js/@burger-editor%2Fcustom-element.svg)](https://badge.fury.io/js/@burger-editor%2Fcustom-element) | TipTapを組み込んだWeb Components                                            |
+| [@burger-editor/file-io](./packages/@burger-editor/file-io/)               | [![npm version](https://badge.fury.io/js/@burger-editor%2Ffile-io.svg)](https://badge.fury.io/js/@burger-editor%2Ffile-io)               | Node.jsでのファイルの読み書き、設定の読み込み、論理パスの解決               |
+| [@burger-editor/frozen-patty](./packages/@burger-editor/frozen-patty/)     | [![npm version](https://badge.fury.io/js/@burger-editor%2Ffrozen-patty.svg)](https://badge.fury.io/js/@burger-editor%2Ffrozen-patty)     | HTMLとJSONを相互に変換するライブラリ                                        |
+| [@burger-editor/inspector](./packages/@burger-editor/inspector/)           | [![npm version](https://badge.fury.io/js/@burger-editor%2Finspector.svg)](https://badge.fury.io/js/@burger-editor%2Finspector)           | HTMLの検査と検索のユーティリティ                                            |
+| [@burger-editor/legacy](./packages/@burger-editor/legacy/)                 | [![npm version](https://badge.fury.io/js/@burger-editor%2Flegacy.svg)](https://badge.fury.io/js/@burger-editor%2Flegacy)                 | v3のブロックとアイテムのHTMLテンプレート                                    |
+| [@burger-editor/local](./packages/@burger-editor/local/)                   | [![npm version](https://badge.fury.io/js/@burger-editor%2Flocal.svg)](https://badge.fury.io/js/@burger-editor%2Flocal)                   | ローカルのファイルを編集するCMS                                             |
+| [@burger-editor/mcp-server](./packages/@burger-editor/mcp-server/)         | [![npm version](https://badge.fury.io/js/@burger-editor%2Fmcp-server.svg)](https://badge.fury.io/js/@burger-editor%2Fmcp-server)         | MCP（Model Context Protocol）サーバー                                       |
+| [@burger-editor/migrator](./packages/@burger-editor/migrator/)             | [![npm version](https://badge.fury.io/js/@burger-editor%2Fmigrator.svg)](https://badge.fury.io/js/@burger-editor%2Fmigrator)             | バージョン間の移行ツール（現在の機能は、v3のブロックのHTMLの生成だけ）      |
+| [@burger-editor/runtime](./packages/@burger-editor/runtime/)               | [![npm version](https://badge.fury.io/js/@burger-editor%2Fruntime.svg)](https://badge.fury.io/js/@burger-editor%2Fruntime)               | 公開ページで動作するブラウザ用のランタイム                                  |
+| [@burger-editor/utils](./packages/@burger-editor/utils/)                   | [![npm version](https://badge.fury.io/js/@burger-editor%2Futils.svg)](https://badge.fury.io/js/@burger-editor%2Futils)                   | 共通のユーティリティ関数                                                    |
 
-#### 開発
+### 開発の手順
 
 ```bash
 git clone https://github.com/d-zero-dev/BurgerEditor.git
 cd BurgerEditor
 yarn install
 yarn build
-yarn test       # Docker 内で実行する（VR のスクリーンショットを CI と一致させるため）
+yarn test       # Dockerで実行する（VRのスクリーンショットをCIと一致させるため）
 yarn lint
-yarn storybook  # 管理画面 UI のカタログ
+yarn storybook  # 編集UIのコンポーネントの一覧
 ```
 
-- コミットメッセージは[Conventional Commits](https://www.conventionalcommits.org/)の形式に従ってください（`yarn commit`）
-- PR は`dev`ブランチへ向けてください。v3 系の修正は`v3`ブランチへ向けます（脆弱性修正と不具合修正のみ）
+- コミットメッセージは、[Conventional Commits](https://www.conventionalcommits.org/)の形式で書いてください（`yarn commit`で作成できます）
+- PRは`dev`ブランチに向けて作成してください。v3系の修正は`v3`ブランチに向けてください（脆弱性の修正と不具合の修正だけを受け付けています）
 
-## License
+## ライセンス
 
 **Dual Licensed under MIT OR Apache-2.0**
 
