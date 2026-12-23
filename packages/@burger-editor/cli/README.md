@@ -75,7 +75,7 @@ BGE_CONFIG=./burgereditor.child.config.js npx @burger-editor/cli page-list
 - 成功したときは、標準出力に1行のJSONだけを出力する。設定ファイルの読み込み中に標準出力へ書き込まれた内容（`dotenv`のメッセージなど）は、標準エラー出力に出力する。JSONを最後まで書き込んでから、プロセスを終了する
 - 書き込む内容を表すJSON（spec）は、`--spec`、`--spec-file`、標準入力の順に優先して受け取る。ファイルか標準入力で渡せば、シェルの引用符をエスケープする必要がない
 - `page-create`は、既存のファイルを上書きしない（`fs.writeFile`を`flag: 'wx'`で実行する）。`page-rename`は、移動に失敗すると、移動のために作成したディレクトリを削除する
-- エージェント向けツールは、`src/agent-tools/tools/*.ts`で1つのツールにつき1回だけ定義し、`agentTools`配列としてエクスポートする。`mcp-server`（stdio）と`local`のAgent Hub（HTTP/WebSocket）は、同じ配列を登録する。このため、どちらから呼び出しても、入力・出力・エラーの仕様は同じである
+- エージェント向けツールは、`src/agent-tools/tools/*.ts`で1つのツールにつき1回だけ定義し、`agentTools`配列としてエクスポートする。`mcp-server`（stdio）と`local`のAgent Hub（HTTP/WebSocket）は、同じ配列を登録する。このため、どちらから呼び出しても、入力と出力の仕様は同じである
 - `block-move`の`to`は、移動した後の並びでの位置を表す（「ブロック操作」を参照）
 - 先頭が`/`のパスは、`documentRoot`からのパスとして扱う（「パス指定」を参照）
 
@@ -322,12 +322,6 @@ await blockReplace(
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `@burger-editor/cli`          | `loadContext`、サブコマンドの処理をする関数、`agentTools`と、エージェント向けツールに関するAPI（`AgentError`・`agentErrorSchema`・`readToken`を扱う関数など）            |
 | `@burger-editor/cli/block-op` | `blockOpSchema`（zod）と`BlockOp`型だけ。Node.jsの組み込みモジュールに依存しないので、ブラウザ向けのバンドル（`@burger-editor/local`のクライアント）からインポートできる |
-
-## 開発者向けの注意
-
-- サブコマンドを追加するときは、`src/handlers.ts`に処理を実装し、`src/bin.ts`の`commands`に登録する
-- エージェント向けツールとしても公開するときは、`src/agent-tools/tools/*.ts`で定義し、`src/agent-tools/index.ts`の`agentTools`に追加する。`mcp-server`と`local`は配列を登録しているだけなので、変更する必要はない
-- 出力するJSONの形の変更は、破壊的変更として扱う。CHANGELOGに移行の例を必ず書く
 
 ## ライセンス
 
