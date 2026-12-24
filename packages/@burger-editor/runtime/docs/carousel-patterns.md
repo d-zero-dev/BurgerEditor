@@ -92,19 +92,19 @@ export default {
 
 ### 実行するパターンの決まり方
 
-ランタイムは、カルーセルごとに、次の順序で実行するパターンを決める。
+ランタイムは、カルーセルごとに、保存されたパターンの名前（`data-bge-pattern`属性の値）を読み取り、次の順序で実行するパターンを決める。
 
 ```mermaid
 flowchart TD
-    read["HTMLのdata-bge-patternを読み取る"] --> empty{"属性がないか、空？"}
-    empty -->|はい| first["設定の先頭のパターンの名前を使う"]
-    empty -->|いいえ| registered{"同じ名前のパターンが登録されていて、<br>実装（関数）がある？"}
+    read["保存された<br>パターン名を<br>読み取る"] --> empty{"属性がないか、<br>空？"}
+    empty -->|はい| first["設定の先頭の<br>パターン名を<br>使う"]
+    empty -->|いいえ| registered{"同じ名前の<br>パターンが、<br>登録済みで、<br>実装（関数）も<br>ある？"}
     first --> registered
-    registered -->|はい| run["そのパターンを実行する"]
-    registered -->|いいえ| warn["console.warnで警告する"]
-    warn --> native{"登録したnativeに、<br>実装がある？"}
-    native -->|はい| fallback["nativeを実行する"]
-    native -->|いいえ| css["何も実行しない<br>（HTMLとCSSだけで表示する）"]
+    registered -->|はい| run["そのパターンを<br>実行する"]
+    registered -->|いいえ| warn["console.warnで<br>警告する"]
+    warn --> native{"登録した<br>nativeに、<br>実装がある？"}
+    native -->|はい| fallback["nativeを<br>実行する"]
+    native -->|いいえ| css["何も実行しない<br>（HTMLとCSS<br>だけで表示）"]
 ```
 
 - 警告は、開発環境か本番環境かに関係なく出力する
@@ -148,7 +148,7 @@ sequenceDiagram
     runtime->>runtime: 画像のポップアップを初期化する
     runtime-->>page: ハンドルを返す
     page->>runtime: 内容を追加した後に、init(element)を呼び出す
-    Note over runtime,pattern: まだ初期化していないカルーセルとポップアップだけを、同じ順序で初期化する
+    Note over runtime,pattern: まだ初期化していないカルーセルと<br>ポップアップだけを、同じ順序で初期化する
     page->>runtime: destroy()を呼び出す
     Note over runtime,pattern: 初期化と逆の順序で、すべて元に戻す
     runtime->>pattern: クリーンアップ関数を呼び出す
