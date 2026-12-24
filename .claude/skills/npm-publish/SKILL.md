@@ -9,7 +9,7 @@ disable-model-invocation: true
 
 - 利用者に影響する変更が3日たっても公開されていないと、`Release PR`ワークフローが系列ごとにRelease PRを作成する。手動で起動すると、3日を待たずに作成できる
 - Release PRをマージすると、`Publish`ワークフローが公開し、npmのバージョンとdist-tagを検証する。現行系列では、`main`を`dev`に反映する
-- このリポジトリのレビュー方式は単独メンテナーである。共同開発の方式では、Approveされると、Full CIの後に自動でマージされる。単独メンテナーの方式では、本人が手動でマージする
+- このリポジトリのコードオーナーは1人なので、Release PRは、Approveされても自動ではマージされない。ユーザーが内容を確認して、手動でマージする
 - 系列は、`dev`（現行系列のv4。alphaの段階で、`main`から公開する）と`v3`（旧系列のv3。`v3`から公開する）である。`.github/release-lines.json`で定義している。v4の正式版をリリースするときは、`major-rotation`スキルも読む
 - 公開するパッケージは、`@burger-editor/`の16パッケージ（`blocks`、`build`、`cli`、`client`、`core`、`css`、`custom-element`、`file-io`、`frozen-patty`、`inspector`、`legacy`、`local`、`mcp-server`、`migrator`、`runtime`、`utils`）である。Lernaのfixedモードで管理し、バージョンは`lerna.json`の1つだけである
   - プレリリース（現在の`dev`の`alpha`）のリリースは、`release-automation`が`--force-publish`で実行するので、全パッケージが同じバージョンに上がる
@@ -62,8 +62,7 @@ gh pr checks <number> --repo d-zero-dev/BurgerEditor
 
 # 4. マージ
 
-- 共同開発の方式では、人がApproveすると、Full CIの後に自動でマージされる。ClaudeはApproveもマージもしない
-- 単独メンテナーの方式では、ユーザーが内容を確認した時点のheadのSHAを指定してマージする。ユーザーの明示的な指示があるときだけ実行する
+Approveは必要ない。ユーザーが内容を確認した時点のheadのSHAを指定してマージする。Claudeが実行するのは、ユーザーがこのマージを明示的に指示したときだけである。
 
 ```bash
 gh pr merge <number> --repo d-zero-dev/BurgerEditor --merge --match-head-commit <sha>
