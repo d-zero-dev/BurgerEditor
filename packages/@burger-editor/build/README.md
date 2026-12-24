@@ -1,6 +1,6 @@
 # `@burger-editor/build`
 
-公開ページで動作するBurgerEditorのランタイムを、`burgereditor.config.*`からビルドするための、Viteとesbuildのプラグイン。設定の`itemOptions.carousel.patterns`にあるパターンのモジュールを静的にインポートし、パターンを登録して、documentを初期化するコードを生成する。エディタで選べるパターンと、公開ページで動作するパターンは、同じ設定で決まる。
+公開ページで動作するBurgerEditorのランタイムを、`burgereditor.config.*`からビルドするための、Viteとesbuildのプラグイン。設定の`itemOptions.carousel.patterns`にあるパターンのモジュールを静的にインポートし、パターンを登録して、documentを初期化するコードを生成する。エディタで選べるパターンと、公開ページで動作するパターンは、同じ設定で決まる。設定の項目と、独自のパターンの書き方は、[`@burger-editor/runtime`の`docs/carousel-patterns.md`](../runtime/docs/carousel-patterns.md)を参照。
 
 ## インストール
 
@@ -55,7 +55,7 @@ await build({
 
 ## 生成するコード
 
-- 設定の`patterns`を省略した場合は、組み込みのパターンをすべて、それぞれのモジュールからインポートする（現在の組み込みは`native`だけ）。`patterns`を指定した場合は、指定したパターンだけをインポートする
+- 設定の`patterns`を省略した場合は、組み込みのパターンをすべて、それぞれのモジュールからインポートする（[組み込みのパターンの一覧](../runtime/docs/carousel-patterns.md#組み込みのパターン)を参照）。`patterns`を指定した場合は、指定したパターンだけをインポートする
 - 文字列の`module`は、そのままインポートする。`./`か`../`で始まるものは、設定ファイルのディレクトリを基準に解決する（区切り文字は`/`。Windowsでも`\`は使わない）。パッケージ名とエイリアスは、ビルドツールが解決する
 - documentの読み込み中なら`DOMContentLoaded`で、読み込み後ならすぐに`initBurgerEditorRuntime()`を呼び出す。それまで、`getRuntimes()`は空の配列を返す
 - 自動初期化を無効にするオプションはない。ページで別に`initBurgerEditorRuntime()`を呼び出すと、同じ範囲を2つのランタイムが管理することになるので、後から呼び出したほうが例外をスローする
