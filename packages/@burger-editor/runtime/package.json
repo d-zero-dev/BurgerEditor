@@ -24,7 +24,8 @@
 		}
 	},
 	"files": [
-		"dist"
+		"dist",
+		"docs"
 	],
 	"scripts": {
 		"build": "vite build",

@@ -235,6 +235,25 @@ describe('carousel の style.css（CSS だけの矢印とドットのスタイ�
 		expect(marker.borderLeftColor).toBe('rgba(0, 0, 0, 0)');
 	});
 
+	test('--bge-carousel-marker-radius を単位の無い 0 にすると、円は正方形になり、押せる範囲には円との差の分の角丸が残る', async () => {
+		const { figures } = await mount('--bge-carousel-marker-radius: 0');
+		await settled();
+		const marker = getComputedStyle(figures[0]!, '::scroll-marker');
+
+		// 円の角は、外側の角丸（6px）から透明な枠線（6px）を引いた 0 になる
+		expect(marker.borderTopLeftRadius).toBe('6px');
+		expect(marker.borderLeftWidth).toBe('6px');
+	});
+
+	test('--bge-carousel-marker-radius の不正な値は、既定の円に戻る', async () => {
+		const { figures } = await mount('--bge-carousel-marker-radius: 4');
+		await settled();
+
+		expect(getComputedStyle(figures[0]!, '::scroll-marker').borderTopLeftRadius).toBe(
+			'calc(50% + 6px)',
+		);
+	});
+
 	test('矢印の記号に url() の画像を指定でき、名前は保たれる', async () => {
 		const svg = "<svg xmlns='http://www.w3.org/2000/svg' width='8' height='8'/>";
 		const icon = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;

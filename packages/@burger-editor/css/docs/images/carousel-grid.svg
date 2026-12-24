@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 320" width="800" height="320" role="img" aria-labelledby="title desc" font-family="system-ui, -apple-system, 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic', sans-serif">
+	<title id="title">ラッパーのグリッド領域</title>
+	<desc id="desc">1行目は3列すべてがlist。2行目は左からprevious、markers、next。列の幅はauto、1fr、auto。行の間隔はrow-gap。</desc>
+	<rect x="0.5" y="0.5" width="799" height="319" rx="8" fill="#ffffff" stroke="#d1d9e0"/>
+	<text x="100" y="34" font-size="13" fill="#59636e" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace">auto</text>
+	<text x="400" y="34" font-size="13" fill="#59636e" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace">1fr</text>
+	<text x="700" y="34" font-size="13" fill="#59636e" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace">auto</text>
+	<line x1="40" y1="46" x2="160" y2="46" stroke="#59636e" stroke-width="1.5"/><line x1="40" y1="41" x2="40" y2="51" stroke="#59636e" stroke-width="1.5"/><line x1="160" y1="41" x2="160" y2="51" stroke="#59636e" stroke-width="1.5"/>
+	<line x1="160" y1="46" x2="640" y2="46" stroke="#59636e" stroke-width="1.5"/><line x1="160" y1="41" x2="160" y2="51" stroke="#59636e" stroke-width="1.5"/><line x1="640" y1="41" x2="640" y2="51" stroke="#59636e" stroke-width="1.5"/>
+	<line x1="640" y1="46" x2="760" y2="46" stroke="#59636e" stroke-width="1.5"/><line x1="640" y1="41" x2="640" y2="51" stroke="#59636e" stroke-width="1.5"/><line x1="760" y1="41" x2="760" y2="51" stroke="#59636e" stroke-width="1.5"/>
+	<rect x="24" y="62" width="752" height="238" rx="6" fill="#ffffff" stroke="#0969da" stroke-width="1.5"/>
+	<rect x="40" y="78" width="720" height="120" rx="6" fill="#f3faf5" stroke="#1a7f37" stroke-width="1.5"/>
+	<text x="400" y="134" font-size="18" fill="#1a7f37" text-anchor="middle" font-weight="600" font-family="ui-monospace, Menlo, Consolas, monospace">list</text>
+	<text x="400" y="160" font-size="14" fill="#1f2328" text-anchor="middle">スライドのリスト</text>
+	<line x1="160" y1="198" x2="160" y2="222" stroke="#59636e" stroke-width="1" stroke-dasharray="3 3"/>
+	<line x1="640" y1="198" x2="640" y2="222" stroke="#59636e" stroke-width="1" stroke-dasharray="3 3"/>
+	<text x="400" y="215" font-size="12" fill="#59636e" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace">row-gap</text>
+	<rect x="40" y="222" width="120" height="62" rx="6" fill="#fff8f3" stroke="#bc4c00" stroke-width="1.5"/>
+	<text x="100.0" y="248" font-size="16" fill="#bc4c00" text-anchor="middle" font-weight="600" font-family="ui-monospace, Menlo, Consolas, monospace">previous</text>
+	<text x="100.0" y="270" font-size="13" fill="#1f2328" text-anchor="middle">前に移動</text>
+	<rect x="160" y="222" width="480" height="62" rx="6" fill="#fff8f3" stroke="#bc4c00" stroke-width="1.5"/>
+	<text x="400.0" y="248" font-size="16" fill="#bc4c00" text-anchor="middle" font-weight="600" font-family="ui-monospace, Menlo, Consolas, monospace">markers</text>
+	<text x="400.0" y="270" font-size="13" fill="#1f2328" text-anchor="middle">位置の表示・スライドの選択</text>
+	<rect x="640" y="222" width="120" height="62" rx="6" fill="#fff8f3" stroke="#bc4c00" stroke-width="1.5"/>
+	<text x="700.0" y="248" font-size="16" fill="#bc4c00" text-anchor="middle" font-weight="600" font-family="ui-monospace, Menlo, Consolas, monospace">next</text>
+	<text x="700.0" y="270" font-size="13" fill="#1f2328" text-anchor="middle">次に移動</text>
+</svg>

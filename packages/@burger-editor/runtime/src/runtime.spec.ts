@@ -649,6 +649,36 @@ describe('lifecycle', () => {
 		expect(attempts).toBe(2);
 	});
 
+	test('init keeps the carousels it set up before the one whose setup fails', () => {
+		const ok = recorder();
+		const runtime = initBurgerEditorRuntime({
+			carousel: {
+				patterns: [
+					{ name: 'ok', label: 'Ok', module: ok.setup },
+					{
+						name: 'bad',
+						label: 'Bad',
+						module: () => {
+							throw new Error('not ready');
+						},
+					},
+				],
+			},
+			imageModal: false,
+		});
+		const added = document.createElement('div');
+		const first = carousel({ pattern: 'ok' });
+		added.append(first, carousel({ pattern: 'bad' }));
+		document.body.append(added);
+
+		expect(() => runtime.init(added)).toThrow('not ready');
+
+		expect(ok.calls.map(({ element }) => element)).toStrictEqual([first]);
+		expect(ok.cleaned).toStrictEqual([]);
+		runtime.destroy();
+		expect(ok.cleaned).toStrictEqual([first]);
+	});
+
 	test('destroy runs every cleanup, releases the root and rethrows the first error when cleanups throw', () => {
 		const ok = recorder();
 		const first = new Error('first');

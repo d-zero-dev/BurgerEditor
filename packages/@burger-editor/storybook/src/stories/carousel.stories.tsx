@@ -1,4 +1,5 @@
 import type { Config } from '@burger-editor/core';
+import type { CarouselPatternConfig } from '@burger-editor/runtime';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
 import { items } from '@burger-editor/blocks';
@@ -9,11 +10,17 @@ import { useEffect, useRef, useState } from 'react';
 
 import placeholderImage from '../assets/placeholder-image.svg?url';
 
+import position from './carousel-position.js';
+
 import '@burger-editor/css';
 
 interface CarouselArgs {
 	/**
-	 * 表示枚数。組み込みの `native` が編集させるのはこの項目だけ（ほかの全体設定は保存時に既定値になる）
+	 * カルーセルのパターン。`position` は、独自のパターンのサンプル（`carousel-position.ts`）
+	 */
+	readonly pattern: 'native' | 'position';
+	/**
+	 * 表示枚数。ここで選べるパターンが編集させるのはこの項目だけ（ほかの全体設定は保存時に既定値になる）
 	 */
 	readonly slidesPerView: number;
 	readonly slides: number;
@@ -65,17 +72,83 @@ const MAX_PER_VIEW_STYLES = `
 }
 `;
 
+/**
+ * 余白を画面幅に応じて変える例（`@burger-editor/css` の `docs/carousel.md` のサンプル）
+ */
+const RESPONSIVE_GAP_STYLES = `
+[data-bgi='carousel'] > :has(> [data-bge-list]) {
+	--bge-carousel-gap: 0.5rem;
+}
+
+@media (min-width: 768px) {
+	[data-bgi='carousel'] > :has(> [data-bge-list]) {
+		--bge-carousel-gap: 2rem;
+
+		row-gap: 1rem;
+	}
+}
+`;
+
+/**
+ * 矢印をスライドの上に重ねる例（`@burger-editor/css` の `docs/carousel.md` のサンプル）
+ */
+const OVERLAY_BUTTONS_STYLES = `
+[data-bgi='carousel'] {
+	--bge-carousel-button-color: #000;
+	--bge-carousel-button-background: rgb(255 255 255 / 80%);
+}
+
+@supports selector(::scroll-marker) {
+	[data-bgi='carousel'] > [data-bge-pattern='native'] > [data-bge-list] {
+		&::scroll-button(inline-start) {
+			z-index: 1;
+			grid-area: 1 / 1;
+			margin-inline-start: 0.5rem;
+		}
+
+		&::scroll-button(inline-end) {
+			z-index: 1;
+			grid-area: 1 / 3;
+			margin-inline-end: 0.5rem;
+		}
+	}
+}
+`;
+
+/**
+ * `position` のパターンが追加する要素のスタイル（`@burger-editor/runtime` の
+ * `docs/carousel-patterns.md` のサンプル）
+ */
+const POSITION_STYLES = `
+[data-bgi='carousel'] > [data-bge-pattern='position'] > .carousel-position {
+	grid-area: markers;
+	margin: 0;
+	text-align: center;
+}
+`;
+
+const PATTERNS: readonly CarouselPatternConfig[] = [
+	{ name: 'native', label: 'ブラウザ標準', module: native, useProps: ['slidesPerView'] },
+	{
+		name: 'position',
+		label: '現在位置を表示',
+		module: position,
+		useProps: ['slidesPerView'],
+	},
+];
+
 const CONFIG: Config = {
 	classList: [],
 	googleMapsApiKey: null,
 	sampleImagePath: '',
 	sampleFilePath: '',
 	stylesheets: [],
+	itemOptions: { carousel: { patterns: PATTERNS } },
 };
 
 /**
  * 保存済みの carousel を、公開ページと同じく `@burger-editor/css` と
- * `@burger-editor/runtime`（組み込みの `native` パターン）だけで表示する。`render()` はアイテムの `toItemData` を
+ * `@burger-editor/runtime`（`pattern` で選んだパターン）だけで表示する。`render()` はアイテムの `toItemData` を
  * 通らないので、先に保存と同じ `toItemData` で保存形（足りない値の補完、全配列の
  * 長さの揃え、`slideLabel` の導出）にしてから渡す。
  *
@@ -99,7 +172,7 @@ function PublishedCarousel(args: CarouselArgs) {
 		const slides = Array.from({ length: args.slides }, (_, i) => i);
 		const seed = items.carousel;
 		const state = {
-			pattern: 'native',
+			pattern: args.pattern,
 			slidesPerView: args.slidesPerView,
 			// 画像の値は、スライドごとに画像ごとの配列（image アイテムと同じ並び）
 			path: slides.map(() => [placeholderImage]),
@@ -133,9 +206,7 @@ function PublishedCarousel(args: CarouselArgs) {
 						container.replaceChildren(block);
 						destroy = initBurgerEditorRuntime({
 							root: container,
-							carousel: {
-								patterns: [{ name: 'native', label: 'ブラウザ標準', module: native }],
-							},
+							carousel: { patterns: PATTERNS },
 						}).destroy;
 					}),
 				(error_: unknown) => {
@@ -151,7 +222,7 @@ function PublishedCarousel(args: CarouselArgs) {
 			destroy();
 			container.replaceChildren();
 		};
-	}, [args.slidesPerView, args.slides, args.node, args.caption, args.alt]);
+	}, [args.pattern, args.slidesPerView, args.slides, args.node, args.caption, args.alt]);
 
 	return (
 		<>
@@ -169,6 +240,7 @@ const meta = {
 		wrapper: 'none',
 	},
 	args: {
+		pattern: 'native',
 		slidesPerView: 1,
 		slides: 5,
 		node: 'div',
@@ -177,6 +249,10 @@ const meta = {
 		styles: '',
 	},
 	argTypes: {
+		pattern: {
+			control: 'inline-radio',
+			options: ['native', 'position'],
+		},
 		node: {
 			control: 'inline-radio',
 			options: ['div', 'a', 'button'],
@@ -221,5 +297,38 @@ export const MaxPerViewOnNarrowScreen: Story = {
 		slidesPerView: 3,
 		slides: 7,
 		styles: MAX_PER_VIEW_STYLES,
+	},
+};
+
+/**
+ * 画面幅が 768px 以上のとき、スライドの間の余白と、操作用の要素との間の余白が広がる
+ */
+export const ResponsiveGap: Story = {
+	args: {
+		slidesPerView: 3,
+		slides: 7,
+		styles: RESPONSIVE_GAP_STYLES,
+	},
+};
+
+/**
+ * 矢印をスライドの上に重ねた配置。`::scroll-button()` に対応したブラウザで確認する
+ */
+export const OverlaidButtons: Story = {
+	args: {
+		styles: OVERLAY_BUTTONS_STYLES,
+	},
+};
+
+/**
+ * 独自のパターンが、表示中のスライドの番号を表示する。`native` ではないので、
+ * CSS の矢印とドットは出ず、スクロールバーが残る
+ */
+export const CustomPattern: Story = {
+	args: {
+		pattern: 'position',
+		slidesPerView: 3,
+		slides: 7,
+		styles: POSITION_STYLES,
 	},
 };
