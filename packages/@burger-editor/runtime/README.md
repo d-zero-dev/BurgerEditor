@@ -99,37 +99,15 @@ documentの読み込み中に初期化した場合は、`DOMContentLoaded`から
 
 ## カルーセルのパターン
 
-カルーセルの動作は、パターンで決まる。ランタイムは、カルーセルのラッパーの`data-bge-pattern`にある名前で、`carousel.patterns`からパターンを選択する。`data-bge-pattern`がないか空のカルーセルには、`carousel.patterns`の先頭のパターンを使う。
+カルーセルの動作は、パターンで決まる。ランタイムは、カルーセルに保存されたパターンの名前で、`carousel.patterns`からパターンを選択して実行する。
 
-ただし、`@burger-editor/css`の矢印とドットは、`data-bge-pattern="native"`のカルーセルにのみ適用される。`data-bge-pattern`がないHTMLでは、`native`のパターンで動作しても、CSSの矢印とドットは表示されない（[`@burger-editor/css`の`docs/carousel.md`](../css/docs/carousel.md)を参照）。
+パターンの設定の項目、選択の規則、組み込みのパターンの一覧、独自のパターンの書き方は、[`docs/carousel-patterns.md`](./docs/carousel-patterns.md)を参照。ここでは、`initBurgerEditorRuntime()`の`carousel.patterns`に固有の動作を説明する。
 
 `carousel.patterns`の形式は、BurgerEditorの設定の`itemOptions.carousel.patterns`と同じ。ランタイムが実行するのは、`module`に渡した関数だけである。文字列の`module`（モジュール指定子）はインポートせず、組み込みのパターンを名前から検索することもない。モジュール指定子からインポートのコードを生成するのは、`@burger-editor/build`である。
 
-- 組み込みのパターンは、パターンごとのエントリーポイントからインポートする。現在の組み込みは`native`（`@burger-editor/runtime/carousel/native`）だけ。`native`はDOMを変更せず、矢印とドットは`@burger-editor/css`の`::scroll-button()`と`::scroll-marker`で表示する
-- 登録されていない名前のカルーセルと、実装（関数）のないパターンのカルーセルは、登録された`native`の実装で動作する。このとき、開発環境か本番環境かに関係なく、`console.warn`で警告する。`native`の実装もない場合は、HTMLとCSSだけで表示する
+- 組み込みのパターンは、パターンごとのエントリーポイント（`@burger-editor/runtime/carousel/native`など）からインポートして、`module`に渡す
 - `carousel.patterns`を省略すると、実装のない`native`だけが登録される。そのため、`native`の実装を渡さないと、カルーセルごとに警告が出力される
 - 空の配列を渡した場合と、名前が重複している場合は、例外をスローする
-
-### パターンを書く
-
-パターンは、1つのカルーセル（`[data-bgi="carousel"]`の要素）を同期的に初期化し、クリーンアップ関数を返す関数である。クリーンアップが必要ない場合も、空の関数を返す。`Promise`は返さない。
-
-```ts
-import type { CarouselPatternSetup } from '@burger-editor/runtime';
-
-const cards: CarouselPatternSetup = ({ element, props }) => {
-	const controller = new AbortController();
-	// props.autoplay, props.loop, props.slidesPerView, props.slidesPerMove, props.accessibleName
-	return () => controller.abort();
-};
-```
-
-`props`は、保存済みのHTMLから読み取った値（`pattern`・`autoplay`・`loop`・`slidesPerView`・`slidesPerMove`・`accessibleName`）で、型に合わない値はデフォルト値になる。次の2つは、使い方に注意する。
-
-- `loop`は、保存された値のまま渡される。対応していない値を受け取ったときの動作は、パターンで決める
-- `slidesPerView`は、保存された値である。レイアウトで実際に表示される枚数は、ラッパーの計算済みスタイルの`--bge-carousel-per-view`（`@burger-editor/css`が計算した値）から読み取る
-
-カルーセルの検索、パターンの選択、二重の初期化の防止は、ランタイムが行う。パターンには書かない。
 
 ## `4.0.0-alpha.81`以前のバージョンからの移行
 
