@@ -25,7 +25,7 @@
 ## 作業・コミットのルール
 
 - **`v3`に作業のコミットを直接積まない**: `v3`から`git switch -c <topic>`でトピックブランチを切り、base を`v3`にして PR を作る。リリースのコミットは Release PR が作る（`.husky/pre-commit`の`release-automation guard`が直接コミットを止める）
-- **リポジトリ外の設定**: `v3`の ruleset が、PR（Approve は 0）と必須チェック`ci-ok`・`lines-check`・`full-ci-ok`を要求し、force push と削除を止める。`dev`と違って merge queue はない。bypass は admin ロール（PR を経由するとき）だけ。`release-pr-verified`は必須にしない（公開処理が公開前に Release PR を確かめる）。Environment `release`は`main`と`v3`からの実行だけを許す
+- **リポジトリ外の設定**: `v3`の ruleset が、PR と必須チェック`ci-ok`・`lines-check`・`full-ci-ok`を要求し、force push と削除を止める。承認を 1 つ求めるのは、`dev`と共通の ruleset `approvals`（admin は承認だけ免除）。`dev`と違って merge queue はない。bypass は admin ロール（PR を経由するとき）だけ。`release-pr-verified`は必須にしない（公開処理が公開前に Release PR を確かめる）。Environment `release`は`main`と`v3`からの実行だけを許す
 - **Renovate**: 設定は default branch（`dev`）の`.github/renovate.json`だけが読まれる。この branch に置いても無視される。`v3`へ出るのは脆弱性修正と lock file maintenance の PR だけで、ブランチ名は`renovate/v3-*`
 - **GitHub Actions の digest は手で更新する**: ワークフローの`uses:`は commit の digest で固定している（コメントはその版）。`v3`の Renovate は digest の更新を出さないので、更新するときは手で版を確かめて digest とコメントを直す
 - **未リリースの変更**: 利用者に届く変更が`v3`にマージされて 3 日たつと、`dev`の`release-pr.yml`が`v3`向けの Release PR を作る。Nightly（`dev`の`nightly.yml`）が`v3`の Full CI を毎日起動し、脆弱性を監査する
