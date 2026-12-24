@@ -24,10 +24,10 @@ BurgerEditor v4は、CMSに埋め込むHTMLブロックエディタである。L
 
 ## ブランチ構成
 
-| 系列 | ブランチ | 役割          | 受け付ける変更                                                                                     | Renovateによる更新                                                                                                                                                              |
-| ---- | -------- | ------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `v4` | `dev`    | `prerelease`  | 新機能、修正、依存関係の更新。リリースはRelease PR（`dev`から`main`）で行う                        | すべて。メジャーバージョンの更新も自動でマージする。`@d-zero/release-automation`の更新と、テストで実行されないAPIを使う依存関係のメジャーバージョンの更新だけは、レビューを待つ |
-| `v3` | `v3`     | `maintenance` | 脆弱性の修正と不具合の修正。v4の正式版の公開後は脆弱性の修正だけになり、公開日から12か月で終了する | 脆弱性の修正とlock file maintenanceだけ                                                                                                                                         |
+| 系列 | ブランチ | 役割          | 受け付ける変更                                                                                     | Renovateによる更新                                                                                                                                                 |
+| ---- | -------- | ------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `v4` | `dev`    | `prerelease`  | 新機能、修正、依存関係の更新。リリースはRelease PR（`dev`から`main`）で行う                        | すべて。承認とCIの成功の後に、自動でマージする。マイナーとパッチの更新はApprove Appが承認し、メジャーバージョンの更新（`manual-review`ラベルが付く）は人が承認する |
+| `v3` | `v3`     | `maintenance` | 脆弱性の修正と不具合の修正。v4の正式版の公開後は脆弱性の修正だけになり、公開日から12か月で終了する | 脆弱性の修正とlock file maintenanceだけ                                                                                                                            |
 
 系列（メジャーバージョンごとのリリースの系統）は`.github/release-lines.json`で定義する。ブランチ名を書いたファイル（`.github/renovate.json`、ワークフロー、`SECURITY.md`）が定義と食い違うと、`release-automation lines-check`（`test.yml`の`lines-check`）が失敗する。`.husky/pre-commit`が`release-automation guard`を実行していないときも失敗する。上の表は検査されないので、目視で確認する。系列を移行する手順は`major-rotation`スキルにある。
 
@@ -64,7 +64,7 @@ BurgerEditor v4は、CMSに埋め込むHTMLブロックエディタである。L
 
 次の設定は、リポジトリのコードを読んでも分からない。復旧するときと、公開するパッケージを追加するときに確認する。
 
-- GitHub：`dev`・`main`・`v3`とタグのruleset（`dev`はマージキューを使う。マージ方式はマージコミット、必須のチェックは`ci-ok`と`lines-check`）、Environment（`release-pr`と`release`）、GitHub App（ReleaseとPublish）
+- GitHub：`dev`・`main`・`v3`とタグのruleset（`dev`はマージキューを使う。マージ方式はマージコミット、必須のチェックは`ci-ok`と`lines-check`）、承認のruleset `approvals`（`dev`と`v3`へのPRに承認を1つ求める。管理者は承認だけを免除される）、Environment（`release-pr`・`release`・`renovate-approve`）、GitHub App（Release・Publish・Approve）
 - GitHubのPrivate vulnerability reporting（`SECURITY.md`に書いた報告先）
 - npmjs.comのTrusted Publisher（`publish.yml`からの公開を許可する、パッケージごとの設定）
   - `npm trust github <package> --file publish.yml --repository d-zero-dev/BurgerEditor --environment release --allow-publish`で設定する。`--environment`には、`publish.yml`の公開ジョブのEnvironmentを指定する。省略すると、ほかのEnvironmentからの公開も許可される
