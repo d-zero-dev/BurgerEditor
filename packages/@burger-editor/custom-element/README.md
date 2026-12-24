@@ -138,4 +138,4 @@ defineBgeWysiwygEditorElement({
 
 ## ライセンス
 
-Dual Licensed under MIT OR Apache-2.0
+MIT
