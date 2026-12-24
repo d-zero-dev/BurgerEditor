@@ -9,16 +9,17 @@ disable-model-invocation: true
 
 現在の系列は、`dev`（現行系列のv4。alphaの段階で、`main`から公開する）と`v3`（旧系列。`v3`から公開する）である。v3は、v4の正式版の公開までは脆弱性の修正と不具合の修正、その後は脆弱性の修正だけを受け付け、v4の正式版の公開日から12か月で終了する。
 
-リポジトリの外への書き込み（ブランチの作成とロック、Ruleset、Environment、dist-tag、Issueのクローズ）は、対象と内容を提示してユーザーの承認を得てから行う。Rulesetとnpmの設定を変更するコマンドは、ユーザーが実行する。
+リポジトリの外への書き込み（ブランチの作成とロック、Ruleset、Environment、dist-tag、Issueのクローズ）は、対象と内容を提示してユーザーの承認を得てから行う。npmの設定（dist-tagとTrusted Publisher）を変更するコマンドは、2段階認証が必要なので、ユーザーが実行する。
 
 # 1. 移行の種類の確認
 
-| きっかけ                                                   | 移行                            |
-| ---------------------------------------------------------- | ------------------------------- |
-| ユーザーが、v4を正式版にするよう指示した                   | A. v4を正式版にする             |
-| rotationのIssue（`Rotate the release lines after vX.0.0`） | B. 正式版の公開後の整理         |
-| end of supportのIssue（`End of support for vN on ...`）    | C. 旧系列の終了                 |
-| ユーザーが、次のメジャーバージョンを始めるよう指示した     | D. 次のメジャーバージョンの開始 |
+| きっかけ                                                     | 移行                                    |
+| ------------------------------------------------------------ | --------------------------------------- |
+| ユーザーが、v4を正式版にするよう指示した                     | A. v4を正式版にする                     |
+| rotationのIssue（`Rotate the release lines after vX.0.0`）   | B. 正式版の公開後の整理                 |
+| end of supportのIssue（`End of support for vN on ...`）      | C. 旧系列の終了                         |
+| ユーザーが、次のメジャーバージョンを始めるよう指示した       | D. 次のメジャーバージョンの開始         |
+| ユーザーが、次のメジャーバージョンを正式版にするよう指示した | E. 次のメジャーバージョンを正式版にする |
 
 対象のメジャーバージョンと移行の種類を、1つずつユーザーに確認する。
 
@@ -56,19 +57,31 @@ Issueに書かれた公開の結果と、lock file maintenanceが停止したこ
 3. ワークフロー（`test.yml`、`full-ci.yml`、`verify-release-pr.yml`、`publish.yml`）の`branches:`から削除する
 4. `SECURITY.md`の行を「End of life」にする。`CLAUDE.md`の表も合わせて修正する
 5. `v3`ブランチの`CLAUDE.md`と`README.md`に「サポート終了」と書く（PRのbaseは`v3`）。この変更は、ブランチをロックする前にマージする
-6. ブランチをロックする（ブランチもタグも削除しない）。リポジトリの外の設定なので、ユーザーが、`v3`ブランチのRulesetを読み取り専用に変更する
+6. ブランチをロックする（ブランチもタグも削除しない。`/repo-setup`の`references/rulesets.md`の「系列でないブランチのロック」）。Rulesetの`approvals`の対象と、Environmentの`release`のDeployment branchesからは外す
 7. `dev`にある、v3のリリースについての記述を削除するか、「終了」に書き換える。対象は、`npm-publish`スキルの「v3のリリース」の節、その節に関係する記述（冒頭の`description`と`when_to_use`）、ルートの`CLAUDE.md`の「`v3`への変更」の節である
-8. 終了した系列の`release-blocker`のIssueと監査のIssueに、系列が終了したことを書いて閉じる
+8. 終了した系列の`release-blocker`のIssueと、脆弱性の監査のIssue（`Vulnerable dependencies on v3`）に、系列が終了したことを書いて閉じる
 
 ## D. 次のメジャーバージョンの開始
 
 前提：`dev`が正式版である（`release-automation classify`の出力で、現行系列が`[stable]`）。プレリリースの段階なら、開始できないことをユーザーに報告して停止する。
 
-1. 現行の正式版の扱いを、ユーザーに確認して決定する。確認するのは、現行の正式版を保守するブランチの名前（例：`v4`）と、保守する系列の数（常に「最新の正式版とその1つ前」とするか）である
-2. 現行の最新の正式版のタグから、`v<現行>`ブランチを作成する
-3. 系列の定義に`v<現行>`を`previous`として追加し、`dev`のメジャーバージョンを上げる。`lines-check`が報告する食い違いを修正する
-4. 新しいブランチのRulesetを作成する（`/repo-setup`の`references/rulesets.md`の「旧系列のブランチ」）。`test.yml`や`publish.yml`などのワークフローは、`dev`と同じものを配置する
-5. `package.json`と`lerna.json`のバージョンを`<次>.0.0-alpha.0`にするPRをマージした後に、`Release PR`ワークフローを手動で起動して、最初のRelease PRを作成する
+1. `dev`の先頭から、`v<次>`ブランチを作成する
+2. 系列の定義に`{ "branch": "v<次>", "role": "next" }`を追加する
+3. 「3. 系列名を書いている場所」に挙げた場所を修正する
+4. `v<次>`のRulesetを作成し、承認を求めるRulesetの`approvals`の対象に`v<次>`を追加する（`/repo-setup`の`references/rulesets.md`の「次メジャー系列のブランチ」）。`approvals`の対象にないブランチのPRは、Approveがなくてもマージできてしまう
+5. `v<次>`の`package.json`と`lerna.json`のバージョンを`<次>.0.0-alpha.0`にするPRをマージした後に、`Release PR`ワークフローを手動で起動して、最初のRelease PRを作成する
+
+## E. 次のメジャーバージョンを正式版にする
+
+前提：`v<次>`がrcの段階まで進んでいる。
+
+1. 現行の最新の正式版のタグから、`v<現行>`ブランチを作成する：`git push origin v<現行の最新タグ>^{commit}:refs/heads/v<現行>`。Rulesetも作成し、`approvals`の対象に追加する（`references/rulesets.md`の「旧系列のブランチ」）
+2. 系列の定義を変更する。`dev`は現行系列のままにし、`v<現行>`を`previous`として追加し、`v<次>`を削除する
+3. `v<次>`を`dev`にマージするPRを作成する（`dev`のバージョンが`<次>.0.0-rc.n`になる）。系列の定義の変更も同じPRに含める
+4. 「3. 系列名を書いている場所」に挙げた場所を修正する。`v<現行>`には、旧系列に必要なファイルをそろえるPRを別に作成する（PRのbaseは`v<現行>`。`references/workflows.md`の「系列のブランチに置くもの」）
+5. マージした後に、`Release PR`ワークフローを`promote=stable`で手動で起動する（`npm-publish`スキル）。このRelease PRには、旧系列になる`v<現行>`の定期的なlock file maintenanceを停止するRenovateのルールが含まれる
+6. `v<次>`ブランチをロックする（削除しない）
+7. 公開した後は、「B. 正式版の公開後の整理」に進む
 
 # 3. 系列名を書いている場所
 
@@ -76,10 +89,10 @@ Issueに書かれた公開の結果と、lock file maintenanceが停止したこ
 - `.github/renovate.json`（`baseBranchPatterns`、旧系列のルール、公開パッケージの範囲を`bump`するルールの`matchBaseBranches`）
 - `.github/workflows/*.yml`の`branches:`
 - `SECURITY.md`
-- `CLAUDE.md`の「ブランチ構成」
-- GitHubのRulesetと、EnvironmentのDeployment branches
+- `CLAUDE.md`の「ブランチ構成」と、スキル（`git`、`impl`、`pr`、`merged`、`npm-publish`）に書いたブランチ名
+- GitHubのRuleset（ブランチごとのRulesetと、`approvals`の対象）と、EnvironmentのDeployment branches
 
-最初の4つは、`release-automation lines-check`で一部を検査できる。残りは目視で確認する。
+`release-automation lines-check`は、最初の4つの一部を、そのブランチにあるファイルで検査する。`branches:`に足りない系列を検出するのは`test.yml`だけなので、ほかのワークフローと残りの場所は目視で確認する。
 
 ## `v3`ブランチのファイル
 
@@ -87,7 +100,7 @@ Issueに書かれた公開の結果と、lock file maintenanceが停止したこ
 
 - `CLAUDE.md`：系列の役割、受け付ける変更（脆弱性の修正だけになったか）、終了の期限
 - `README.md`：保守する系列の説明
-- `.github/workflows/`：`test.yml`、`full-ci.yml`、`verify-release-pr.yml`、`publish.yml`の`branches:`
+- `.github/workflows/`：`test.yml`、`full-ci.yml`、`publish.yml`の`branches:`（`verify-release-pr.yml`は`dev`のファイルだけが動くので、`v3`には配置しない）
 
 編集したら、そのブランチの`yarn test`を実行する。
 
