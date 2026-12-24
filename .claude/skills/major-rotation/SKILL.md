@@ -91,6 +91,7 @@ Issueに書かれた公開の結果と、lock file maintenanceが停止したこ
 - `SECURITY.md`
 - `CLAUDE.md`の「ブランチ構成」と、スキル（`git`、`impl`、`pr`、`merged`、`npm-publish`）に書いたブランチ名
 - GitHubのRuleset（ブランチごとのRulesetと、`approvals`の対象）と、EnvironmentのDeployment branches
+- GitHubのIssueのラベル`v<番号>`（次メジャー系列の開始時に作成し、系列の状態が変わるたびに説明と色を変更する。終了した系列のラベルは削除しない。`/repo-setup`の`references/labels.md`を参照）
 
 `release-automation lines-check`は、最初の4つの一部を、そのブランチにあるファイルで検査する。`branches:`に足りない系列を検出するのは`test.yml`だけなので、ほかのワークフローと残りの場所は目視で確認する。
 
