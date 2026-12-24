@@ -15,7 +15,7 @@
  * `toggle*()` 呼び出しに限り、結果は子の状態を読み直して確認する（代入が
  * 拒否されることがあるため）。
  *
- * マークアップボタンは両方のイベントを購読する。`transaction` だけでは
+ * 書式ボタンは両方のイベントを購読する。`transaction` だけでは
  * HTMLモード中に `hasStructureChange` が変わってもボタンが更新されないため。
  * ただし `bge:structure-change` はモード切り替えのたびには発火しないので、
  * モード切り替えUIのハンドラーでも切り替え成功直後にボタンを直接更新する。
@@ -490,7 +490,7 @@ export class BgeWysiwygEditorElement extends HTMLElement {
 			{ signal: abortController.signal },
 		);
 
-		// マークアップボタンの初期状態を設定
+		// 書式ボタンの初期状態を設定
 		const initialState = getCurrentEditorState(this.#wysiwygElement);
 		for (const button of buttons) {
 			updateButtonState(button, initialState, this);
