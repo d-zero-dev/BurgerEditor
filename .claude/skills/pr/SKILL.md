@@ -13,7 +13,7 @@ description: プルリクエストの作成手順（事前の検証、baseの取
    - CIと同じ検査も、変更の種類に応じて実行する
      - パッケージ間の依存を追加または削除したとき：`yarn verify:architecture-graph`
      - `blocks`のアイテムか`client`のコンポーネントを変更したとき：`yarn verify:react-compiler`と`yarn verify:blocks-boundary`
-     - `package.json`の`exports`か`files`を変更したとき：`yarn build`の後に`yarn verify:packed-install`
+     - `package.json`の`exports`、`files`、`bin`、依存関係のいずれかを変更したとき：`yarn build`の後に`yarn verify:packed-install`
    - 全プロジェクトのテストはCIで実行する（`CLAUDE.md`の「テスト」の節）。結果は手順8で確認する
    - ビルド後の`yarn lint`が書き換えたファイルは、自分の変更と無関係でもコミットに含める。CIは、lintの後に作業ツリーに差分がないことを検査し、差分があると失敗する
      - 無関係な整形（`dev`に古い整形が残っていた、依存関係の更新で整形が変わった）は、自分の変更とは別のコミットに分け（`git`スキル）、PR本文に書く

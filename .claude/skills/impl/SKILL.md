@@ -101,7 +101,7 @@ allowed-tools: Bash(node ${CLAUDE_SKILL_DIR}/scripts/leftovers.mjs *)
 11. 変更に関連するVitestプロジェクトを`yarn test --project <name>`で実行し、失敗を修正する。UIに関わる変更では`yarn test:vr:docker`も実行する。全プロジェクトのテストはCIで実行する（ルート`CLAUDE.md`の「テスト」の節）。Vitestは型を検査しないので、型エラーは`yarn build`で確認する。CIと同じ検査も、変更の種類に応じて実行する
     - パッケージ間の依存を追加または削除したとき：`yarn verify:architecture-graph`
     - `blocks`のアイテムか`client`のコンポーネントを変更したとき：`yarn verify:react-compiler`と`yarn verify:blocks-boundary`
-    - `package.json`の`exports`か`files`を変更したとき：`yarn build`の後に`yarn verify:packed-install`
+    - `package.json`の`exports`、`files`、`bin`、依存関係のいずれかを変更したとき：`yarn build`の後に`yarn verify:packed-install`
 12. 先送りした項目を確認する。計画ファイルを読み直し、この実行で後回しにしたもの、省略したもの、「あとで」と書いたものを応答に列挙する。1つずつ、このセッションのツールの結果を根拠に完了とする（根拠になる結果がない項目は、未完了のままにする）。次の順に確認する
     - (a) 計画や会話で挙がった、lintとテスト以外の検証（再現、`yarn start`での手動確認、Storybook、dry run）。未実行のものはここで実行し、出力を提示する。実行できないもの（Dockerがないなど）は、そのことを報告し、免除するか、PRを未完了のままにするかを質問する。免除は、次のセッションで参照できる場所に記録する
     - (b) `Findings`のすべての指摘が、`fixed`か`user:`の状態になっていること
