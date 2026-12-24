@@ -1,20 +1,22 @@
 ---
 name: npm-publish
-description: リリース（Release PR の確認とマージ、昇格の指示、公開の監視と検証、失敗時の復旧）。v3 系のリリースは末尾の「このリポジトリに固有のこと」
-when_to_use: ユーザーが「リリースして」「publish して」「Release PR を見て」「v3 をリリースして」「/npm-publish」と指示した場合
+description: リリースの手順（Release PRの確認とマージ、昇格、公開の監視と検証、失敗したときの復旧）。v3系のリリースについては「このリポジトリに固有のこと」の節に書いてある
+when_to_use: ユーザーが「リリースして」「publishして」「Release PRを見て」「v3をリリースして」「/npm-publish」と指示したとき
 disable-model-invocation: true
 ---
 
 # 仕組み
 
-- 利用者に影響する変更が3日たつと、`Release PR` ワークフローが系列ごとに Release PR を作る。手動起動なら待たずに作れる
-- Release PR をマージすると `Publish` ワークフローが公開し、npm の版と dist-tag を確かめ、現行系列なら `main` を `dev` に反映する
-- このリポジトリのレビュー方式は 単独メンテナー。共同開発では Approve と Full CI の後に自動でマージされる。単独メンテナーでは本人が手動でマージする
-- 系列：`dev`（現行系列 v4、alpha。`main` から公開）、`v3`（旧系列 v3。`v3` から公開）。定義は `.github/release-lines.json`。v4 の正式版を出すときは `major-rotation` スキルも読む
-- 公開パッケージ：`@burger-editor/` の 16 パッケージ（`blocks`・`build`・`cli`・`client`・`core`・`css`・`custom-element`・`file-io`・`frozen-patty`・`inspector`・`legacy`・`local`・`mcp-server`・`migrator`・`runtime`・`utils`）。Lerna fixed モードで、バージョンは `lerna.json` の1つ。プレリリース（いまの `dev` の `alpha`）のリリースは、RA が `--force-publish` で実行するので、全パッケージが同じ版で上がる。安定版のリリースでは、前回のリリースから変更のあったパッケージだけが新しい版で公開され、変更のなかったパッケージは前の版のままになる（これは正しい）
-- **公開は取り消せない**。マージ・手動起動・再実行の前に、対象と内容を示してユーザーの確認を取る
-- タグの作成、`npm publish`、`main` や系列のブランチへの直接の push はしない。すべてワークフローが行う
-- `git push` と PR のマージ系は、`.claude/settings.json` で deny されているものがある。そのときは `!` 付きのコマンドを提示し、完了報告を待つ
+- 利用者に影響する変更が3日たっても公開されていないと、`Release PR`ワークフローが系列ごとにRelease PRを作成する。手動で起動すると、3日を待たずに作成できる
+- Release PRをマージすると、`Publish`ワークフローが公開し、npmのバージョンとdist-tagを検証する。現行系列では、`main`を`dev`に反映する
+- このリポジトリのレビュー方式は単独メンテナーである。共同開発の方式では、Approveされると、Full CIの後に自動でマージされる。単独メンテナーの方式では、本人が手動でマージする
+- 系列は、`dev`（現行系列のv4。alphaの段階で、`main`から公開する）と`v3`（旧系列のv3。`v3`から公開する）である。`.github/release-lines.json`で定義している。v4の正式版をリリースするときは、`major-rotation`スキルも読む
+- 公開するパッケージは、`@burger-editor/`の16パッケージ（`blocks`、`build`、`cli`、`client`、`core`、`css`、`custom-element`、`file-io`、`frozen-patty`、`inspector`、`legacy`、`local`、`mcp-server`、`migrator`、`runtime`、`utils`）である。Lernaのfixedモードで管理し、バージョンは`lerna.json`の1つだけである
+  - プレリリース（現在の`dev`の`alpha`）のリリースは、`release-automation`が`--force-publish`で実行するので、全パッケージが同じバージョンに上がる
+  - 正式版のリリースでは、前回のリリースから変更のあったパッケージだけが新しいバージョンで公開される。変更のなかったパッケージは前のバージョンのままになるが、これは正しい動作である
+- **公開は取り消せない**。マージ、ワークフローの手動での起動、再実行の前に、対象と内容を提示してユーザーの確認を取る
+- タグの作成、`npm publish`、`main`や系列のブランチへの直接のpushはしない。すべてワークフローが実行する
+- `git push`など、`.claude/settings.json`の`deny`で禁止されているコマンドがある。その場合は`!`の付いたコマンドを提示し、完了の報告を待つ
 
 # 1. 状況の確認
 
@@ -24,21 +26,21 @@ gh run list --repo d-zero-dev/BurgerEditor --workflow release-pr.yml --limit 3
 gh issue list --repo d-zero-dev/BurgerEditor --label release-blocker --state open
 ```
 
-- Release PR がなければ、直近の `Release PR` 実行のジョブサマリーで系列ごとの判断（`reason`）を確かめ、ユーザーに伝える
-- `release-blocker` Issue があれば、その系列の新しい Release PR は作られない。Nightly の失敗を直して再実行するのが先
+- Release PRがなければ、直近の`Release PR`ワークフローのジョブサマリーで、系列ごとの判定の理由（`reason`）を確認し、ユーザーに報告する
+- `release-blocker`のIssueがあると、その系列の新しいRelease PRは作成されない。先に、Nightlyの失敗を修正して再実行する
 
-# 2. Release PR を作る（待たずに出す場合）
+# 2. Release PRの作成（3日を待たない場合）
 
-ユーザーに系列と昇格の有無を確認してから、手動起動する：
+系列と昇格の有無をユーザーに確認してから、手動で起動する。
 
 ```bash
 gh workflow run release-pr.yml --repo d-zero-dev/BurgerEditor -f line=<branch> -f promote=none
 ```
 
-- 昇格（alpha→beta、beta→rc、rc→正式版）は `promote` に `beta`・`rc`・`stable` を指定する。ユーザーが明示したときだけ
-- v4 の正式版は、`dev` の Release PR を `promote=stable` で作る。そのときは先に `major-rotation` スキルの「v4 を正式版にする」を読む
+- 昇格（alphaからbeta、betaからrc、rcから正式版）では、`promote`に`beta`、`rc`、`stable`のいずれかを指定する。ユーザーが明示したときだけ指定する
+- v4の正式版は、`dev`のRelease PRを`promote=stable`で作成する。作成する前に、`major-rotation`スキルの「v4を正式版にする」を読む
 
-# 3. Release PR の確認
+# 3. Release PRの確認
 
 ```bash
 gh pr view <number> --repo d-zero-dev/BurgerEditor
@@ -46,22 +48,22 @@ gh pr diff <number> --repo d-zero-dev/BurgerEditor
 gh pr checks <number> --repo d-zero-dev/BurgerEditor
 ```
 
-ユーザーに示すもの：バージョン、変更履歴、利用者に影響する変更の一覧、`full-ci-ok` と `release-pr-verified` の結果。
+バージョン、変更履歴、利用者に影響する変更の一覧、`full-ci-ok`と`release-pr-verified`の結果を、ユーザーに提示する。
 
-- Release PR には push しない。内容を変えたいときは、系列のブランチに修正を入れれば、未承認の Release PR は自動で作り直される
-- 承認済み（1件でも Approve がある）Release PR は凍結されている。後続の変更は次の Release PR に入る
-- 破壊的変更を示すコミット（`!`・`BREAKING CHANGE:`）が入っていないかを、変更履歴で確かめる。v4（alpha の間）は許される。v3 は**ヒットがあってはならない**（v3.x でメジャーを切らない）
-- 前回の版（Release PR の差分で、`lerna.json` の変更前の版）より後の `Behavior change` の段落を集め、リリース内容の一部としてユーザーに示す（付け方は `git` スキルの「破壊的変更と振る舞いの変更」）。Release PR の本文と変更履歴には載らない
+- Release PRにはpushしない。内容を変更するには、系列のブランチに修正をマージする。ApproveされていないRelease PRは、次に`Release PR`ワークフローが実行されたとき（毎日1回。手動でも起動できる）に、修正を含む内容に更新される
+- Approveが1件でもあるRelease PRは、内容が固定される。その後の変更は、次のRelease PRに含まれる
+- 破壊的変更のコミット（`!`か`BREAKING CHANGE:`）が含まれているかを、変更履歴で確認する。v4のalphaの間は、マーカーを付けない（`git`スキル）。付いたコミットが含まれていても、プレリリース番号が上がるだけなので、リリースしてよい。v3には**含まれていてはならない**（v3系ではメジャーバージョンを上げない）
+- 前回のバージョン（Release PRの差分で、変更前の`lerna.json`にあるバージョン）より後のコミットから、`Behavior change`の段落を抽出し、リリース内容の一部としてユーザーに提示する（段落の書き方は、`git`スキルの「破壊的変更と振る舞いの変更」を参照）。Release PRの本文と変更履歴には、この段落は含まれない
 
   ```bash
-  git fetch origin release/<系列> tag v<前回の版>
-  git log v<前回の版>..origin/release/<系列> --grep='^Behavior change'
+  git fetch origin release/<系列> tag v<前回のバージョン>
+  git log v<前回のバージョン>..origin/release/<系列> --grep='^Behavior change'
   ```
 
 # 4. マージ
 
-- 共同開発：人間が Approve すれば、Full CI の後に自動でマージされる。エージェントは Approve もマージもしない
-- 単独メンテナー：ユーザーが内容を確認した時点の head の SHA を指定してマージする。ユーザーの明示の指示があるときだけ実行する
+- 共同開発の方式では、人がApproveすると、Full CIの後に自動でマージされる。ClaudeはApproveもマージもしない
+- 単独メンテナーの方式では、ユーザーが内容を確認した時点のheadのSHAを指定してマージする。ユーザーの明示的な指示があるときだけ実行する
 
 ```bash
 gh pr merge <number> --repo d-zero-dev/BurgerEditor --merge --match-head-commit <sha>
@@ -74,51 +76,52 @@ gh run list --repo d-zero-dev/BurgerEditor --workflow publish.yml --limit 1
 gh run watch <run-id> --repo d-zero-dev/BurgerEditor
 ```
 
-完了後、Release PR が版を変えたパッケージ（プレリリースは全パッケージ。安定版は、Release PR の差分の `packages/@burger-editor/*/package.json`）の版と dist-tag を確かめる：
+完了したら、Release PRでバージョンが変わったパッケージのバージョンとdist-tagを確認する。プレリリースでは全パッケージ、正式版では、Release PRの差分に`packages/@burger-editor/*/package.json`が含まれるパッケージが対象である。
 
 ```bash
 npm view <package> dist-tags
 ```
 
-- `dev` から公開した版（`4.0.0-alpha.N`）は、系列定義の `distTag`（`latest`）が今回の版を指す。`alpha` は動かない。`distTag` を外した後は、`alpha`・`beta`・`rc` が同じ名前の dist-tag を指し、正式版は `latest` を指す
-- provenance が付いているか（`npm view <package> --json` の `dist.attestations`）
-- 部分 publish：fixed モードでも一部のパッケージだけが公開されることがある。上のパッケージの一覧を個別に確認し、漏れがあればユーザーに報告する
+- `dev`から公開した後は、系列の定義の`distTag`（`latest`）が、今回のバージョン（`4.0.0-alpha.N`）を指していることを確認する。`alpha`のdist-tagは付かない。`distTag`を外した後は、プレリリースは段階と同じ名前のdist-tag（`alpha`、`beta`、`rc`）、正式版は`latest`で公開される
+- provenance（来歴の証明）が付いていることを確認する（`npm view <package> --json`の`dist.attestations`）
+- fixedモードでも、一部のパッケージだけが公開されることがある。対象のパッケージを1つずつ確認し、公開されていないものがあればユーザーに報告する
 
-現行系列では、`dev` に反映されたことも確かめる（`git fetch origin` の後、`git merge-base --is-ancestor origin/main origin/dev`）。
+現行系列では、`dev`に反映されたことも確認する（`git fetch origin`の後に、`git merge-base --is-ancestor origin/main origin/dev`を実行する）。
 
 # 6. 失敗したとき
 
-| 段階                                              | 対処                                                                                                                                                                    |
-| ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 検証（`was not generated by the Release App` 等） | 公開されていない。Release PR を作り直す                                                                                                                                 |
-| 未公開のパッケージ（`was never published`）       | ユーザーにプレースホルダー版の手動公開と Trusted Publisher の設定を依頼し、`Publish` を再実行する                                                                       |
-| 公開（3回の再試行後も失敗）                       | 原因（npm の障害、認証、E422、sigstore の 409 等）を調べてユーザーに示す。直ったら `gh run rerun <run-id> --failed`。公開済みのパッケージは飛ばされる（`from-package`） |
-| `dev` への反映（競合・`ci-ok` の失敗）            | 原因を直して `Publish` を再実行する。`dev` へ手で push しない                                                                                                           |
+| 段階                                               | 対処                                                                                                                                                                                       |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 検証（`was not generated by the Release App`など） | 公開されていない。Release PRを再作成する                                                                                                                                                   |
+| 未公開のパッケージ（`was never published`）        | プレースホルダーのバージョンを手動で公開し、Trusted Publisherを設定するように、ユーザーに依頼する。その後、`Publish`を再実行する                                                           |
+| 公開（3回試行しても失敗）                          | 原因（npmの障害、認証、E422、sigstoreの409など）を調査してユーザーに提示する。解消したら`gh run rerun <run-id> --failed`を実行する。公開済みのパッケージはスキップされる（`from-package`） |
+| `dev`への反映（コンフリクト、`ci-ok`の失敗）       | 原因を解消して`Publish`を再実行する。`dev`に手動でpushしない                                                                                                                               |
 
-恒久的に公開できないバージョンは、ユーザーの明示の指示があれば欠番にできる。その場合も、次のバージョンは Release PR で出す。誤ったバージョンを公開したときは、unpublish ではなく `npm deprecate <package>@<version> "<理由>"` で非推奨にし、修正版を新しいバージョンとして出す。この判断は必ずユーザーに確認する。
+どうしても公開できないバージョンは、ユーザーの明示的な指示があれば欠番にできる。その場合も、次のバージョンはRelease PRでリリースする。誤ったバージョンを公開したときは、unpublishせずに`npm deprecate <package>@<version> "<理由>"`で非推奨にし、修正版を新しいバージョンとしてリリースする。この判断は、必ずユーザーに確認する。
 
 # このリポジトリに固有のこと
 
-## `latest` と dist-tag
+## `latest`とdist-tag
 
-- dist-tag は `lerna publish --dist-tag` が公開時に付ける。付ける dist-tag は、`.github/release-lines.json` の系列ごとの `distTag` が決める（`dev` は `latest`、`v3` は `v3-legacy`）。公開の後に CI から `npm dist-tag` は実行しない（実行には、パッケージごとに npmjs.com の Trusted Publisher で「Allow npm dist-tag」を設定する画面操作が要る。`npm trust` にそのフラグはない）
-- v4 は、正式版の前の alpha も、公開のたびに `latest` が今回の版を指す。v4 専用のパッケージも同じ。`alpha` の dist-tag は、`distTag` を入れる前の最後の版（`4.0.0-alpha.79`）を指したまま動かない
-- v3 でも公開している 4 つ（`client`・`css`・`runtime`・`frozen-patty`）は、v4 の最初の公開で `latest` が `3.5.0` から v4 に動く。その前に、ユーザーが `npm dist-tag add <package>@3.5.0 v3-legacy` をパッケージごとに実行して、`v3-legacy` を付けておく（1 つずつ OTP の承認が要る）。以後、v3 のリリースは `v3-legacy` で公開される
-- 新しいパッケージの最初の公開では、npm が最初の版に `latest` を付ける（タグによらない）。最初の公開は手で行い、その後に Trusted Publisher を設定する（`CLAUDE.md` の「リポジトリ外の設定に依存している」）
+- dist-tagは、公開時に`lerna publish --dist-tag`で付ける。付けるdist-tagは、`.github/release-lines.json`の系列ごとの`distTag`で決まる（`dev`は`latest`、`v3`は`v3-legacy`）
+- 公開後に、CIで`npm dist-tag`を実行しない。実行するには、npmjs.comのTrusted Publisherの画面で「Allow npm dist-tag」をパッケージごとに設定する必要がある（`npm trust`には、対応するオプションがない）
+- v4は、正式版の前のalphaの段階でも、公開するたびに`latest`が今回のバージョンを指す。v4だけで公開しているパッケージも同じである。`alpha`のdist-tagは、どのパッケージにもない。`distTag`を設定している間は、公開しても付かない
+- v3でも公開している4つのパッケージ（`client`、`css`、`runtime`、`frozen-patty`）の`latest`は、`4.0.0-alpha.80`の公開で、`3.5.0`からv4に変わった。v3のバージョンは`v3-legacy`で公開する。v3のリリースでバージョンが上がらず、`v3-legacy`が付いていないパッケージには、ユーザーが`npm dist-tag add <package>@<最新の3.xのバージョン> v3-legacy`を実行して付ける（パッケージごとにOTPの承認が必要）
+- 新しいパッケージを最初に公開すると、指定したdist-tagにかかわらず、npmが最初のバージョンに`latest`を付ける。最初の公開は手動で行い、その後にTrusted Publisherを設定する（`CLAUDE.md`の「リポジトリ外の設定」）
 
-## v3 のリリース
+## v3のリリース
 
-v3 系（`v3` ブランチ。v4 が正式版になるまでは脆弱性修正と不具合修正、その後は脆弱性修正のみ）は、`v3` ブランチに向けた Release PR で出す。違いだけを書く。
+v3系（`v3`ブランチ）は、`v3`へのRelease PRでリリースする。受け付ける変更は、v4の正式版の公開までは脆弱性の修正と不具合の修正、その後は脆弱性の修正だけである。v4との違いは、次のとおりである。
 
-- Release PR は `v3` を base にして作られ、マージすると `v3` の `publish.yml` が公開する。`main` は使わない。手動起動は `-f line=v3`
-- リリース内容の提示は、前回の `v3.*` タグからの差分。`yarn test` は Docker も VR も使わないホストの vitest（v3 の `CLAUDE.md` の「テスト」）で、CI は `v3` の `test.yml`（`gh run list --branch v3 --limit 5`）
-- v3 は正式版だけを公開する（プレリリースの昇格はない）
-- dist-tag は、系列定義の `v3` の `distTag`（`v3-legacy`）で公開される。v4 の正式版の公開の後に、`dev` と `v3` の系列定義から `distTag` を外すと、後継の正式版が出ているかでワークフローが決める `v3` になる（`major-rotation` スキル）。`v3` は semver の範囲に見えるタグ名で、`npm dist-tag add` は受け付けないので、手で付けるときは `v3-legacy` を使う
-- 公開されうるパッケージは 4 つ（`client`・`css`・`runtime`・`frozen-patty`）。v3 の Release PR は `--force-publish` を使わないので、上がるのは変更のあったパッケージだけ。Release PR の `package.json` の差分に出たパッケージを、`dist-tags`・版・provenance で確認する（4 つ全部が上がるとは限らず、上がらないパッケージは部分 publish ではない）
-- `dev` への反映は要らない（`v3` と `dev` は別のコードベースで、互いにマージしない）
-- 失敗時の再実行（`gh run rerun <run-id> --failed`）は v3 にも当てはまる。v4 の正式版の前後をまたいで再実行すると、残りのパッケージだけが、先に公開されたものと別の dist-tag（`latest` と `v3`）になりうる
+- Release PRは`v3`をbaseとして作成され、マージすると`v3`の`publish.yml`が公開する。`main`は使わない。手動で起動するときは、`-f line=v3`を指定する
+- リリース内容として、前回の`v3.*`タグからの差分を提示する。v3の`yarn test`は、DockerもVRも使わず、ホストのVitestを実行する（v3の`CLAUDE.md`の「テスト」）。CIは`v3`の`test.yml`である（`gh run list --branch v3 --limit 5`）
+- v3では、正式版だけを公開する（プレリリースの昇格はない）
+- dist-tagは、系列の定義の`distTag`（`v3-legacy`）が付く。v4の正式版を公開した後に、`dev`と`v3`の系列の定義から`distTag`を外すと、`v3`が付くようになる（後継のメジャーバージョンの正式版が公開済みかどうかを、ワークフローが判定する。手順は`major-rotation`スキルにある）。`v3`という名前はsemverの範囲と解釈されるので、`npm dist-tag add`には指定できない。手動で付けるときは`v3-legacy`を使う
+- 公開される可能性があるのは、4つのパッケージ（`client`、`css`、`runtime`、`frozen-patty`）である。v3のRelease PRは`--force-publish`を使わないので、変更のあったパッケージのバージョンだけが上がる。Release PRの差分に`package.json`が含まれるパッケージについて、バージョン、dist-tag、provenanceを確認する。バージョンが上がらなかったパッケージがあっても、公開の失敗ではない
+- `dev`への反映は必要ない（`v3`と`dev`は別のコードベースで、互いにマージしない）
+- 失敗したときの再実行（`gh run rerun <run-id> --failed`）は、v3でも同じである。dist-tagは、リリースするコミットに含まれる系列の定義で決まるので、再実行しても変わらない
 
 ## 注意
 
-- `v*` タグの作成・削除は、Publish App だけが行う（GitHub Rulesets で保護）
-- `Publish` を手で起動するワークフローは無い。公開は Release PR のマージからだけ行われる
+- `v*`タグの作成と削除は、Publish Appだけが行う（GitHub Rulesetsで保護している）
+- `Publish`を手動で起動するワークフローはない。公開は、Release PRのマージだけを起点に実行される

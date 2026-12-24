@@ -1,20 +1,22 @@
-# style-axes — CSS カスタムプロパティ軸の追加
+# スタイルオプションのカテゴリの追加
 
-`editing-burger-editor-pages`スキルの`style_options_list`が返すのは、**組み込みの CSS と`burgereditor.config.js`の`stylesheets`に列挙された CSS の中で、エディタのブロックオプションダイアログが選択肢として検出する`--bge-options-<軸>--<変種>`だけ**。新しい軸をエージェントから使えるようにするには、この規則に従って CSS に定義し、かつそのファイルを`stylesheets`に含める必要がある。
+`editing-burger-editor-pages`スキルで使う`style_options_list`が返すのは、エディタのブロックオプションダイアログが選択肢として検出する`--bge-options-<カテゴリ>--<値名>`だけである。検出の対象は、組み込みのCSSと、`burgereditor.config.js`の`stylesheets`に指定したCSSである。新しいカテゴリをエージェントが使えるようにするには、次の規則に従ってCSSに定義し、そのファイルを`stylesheets`に追加する必要がある。
 
-## 定義パターン（`@burger-editor/blocks/src/general.css`から抜粋）
+## 定義の方法
+
+次の例は、組み込みの`margin`の定義（`@burger-editor/blocks`の`src/general.css`）を簡略化したものである。
 
 ```css
-/* 宣言: 選択肢と既定変種 */
+/* 宣言：選択肢とデフォルト値 */
 [data-bge-container] {
 	--bge-options-margin--normal: 3rem;
 	--bge-options-margin--none: 0;
 	--bge-options-margin--small: 1rem;
 	--bge-options-margin--large: 8rem;
-	--bge-options-margin: var(--bge-options-margin--normal); /* 既定変種 */
+	--bge-options-margin: var(--bge-options-margin--normal); /* デフォルト値 */
 }
 
-/* 適用: 実際に使う箇所 */
+/* 適用：CSSプロパティへの割り当て */
 :where([data-bge-container]) {
 	--_margin-block-end: var(--bge-options-margin);
 	margin-block-end: var(--_margin-block-end);
@@ -25,16 +27,18 @@
 }
 ```
 
-1. 各変種を`[data-bge-container]`のルールの中に`--bge-options-<軸>--<変種名>: <値>`で定義する。エディタの UI が選択肢として検出するのは`[data-bge-container]`で宣言した変数だけで、`:root`や`@media`の中に書くとエディタの選択肢にも`style_options_list`にも出ない
-2. 既定変種を指す`--bge-options-<軸>: var(--bge-options-<軸>--<既定変種>)`を用意する。これが無いとブロックが未指定のときに値を持てず、ダイアログは「指定なし」を選んだ状態で開く
-3. 実際の CSS プロパティに`var(--bge-options-<軸>)`を割り当てる。エディタは選択した値を変数としてブロックに書き込むだけなので、この割り当てが無いと見た目は変わらない。割り当ては宣言とは別の`:where([data-bge-container])`に書き、詳細度を 0 に保つ（`[data-bge-container]`に直接書くと、`:last-child`で余白を消すような上書きを打ち消してしまう）
-4. 軸名・変種名には`--`を含めず、軸名の末尾を`-`にしない（`--`で軸名と変種名を区切るため、`--`を 2 つ以上含む名前はエディタの選択肢にも`style_options_list`にも出ない。軸名の末尾が`-`だと区切り位置がずれ、選んでも保存後に読み戻せない）
+1. 選択肢を、`[data-bge-container]`のルールの中に`--bge-options-<カテゴリ>--<値名>: <値>`の形で宣言する。選択肢として検出されるのは、`[data-bge-container]`で宣言した変数だけである。`:root`や`@media`の中に書いた変数は、エディタの選択肢にも`style_options_list`の結果にも含まれない
+2. デフォルト値を、`--bge-options-<カテゴリ>: var(--bge-options-<カテゴリ>--<値名>)`の形で宣言する。この宣言がないと、値を指定していないブロックには適用する値がなく、ダイアログは「指定なし」を選択した状態で開く
+3. 実際のCSSプロパティに`var(--bge-options-<カテゴリ>)`を割り当てる。エディタは、選択した値を変数としてブロックに書き込むだけなので、この割り当てがないと見た目は変わらない
+4. 割り当ては、宣言とは別の`:where([data-bge-container])`のルールに書き、詳細度を0にする。`[data-bge-container]`のルールに直接書くと、`:last-child`で余白をなくすような上書きが適用されなくなる
+5. カテゴリ名と値名に`--`を含めない。`--`はカテゴリ名と値名の区切りなので、`--bge-options-`より後に`--`が2つ以上ある名前は、エディタの選択肢にも`style_options_list`の結果にも含まれない
+6. カテゴリ名の末尾を`-`にしない。区切りの位置がずれて、たとえばカテゴリ名`foo-`と値名`bar`は、カテゴリ名`foo`と値名`-bar`として扱われる
 
-エージェントが`block_insert`/`block_replace`の`spec.style`に書く値は`{ '<軸>': '<変種>' }`の形になる。エディタがそれを`--bge-options-<軸>: var(--bge-options-<軸>--<変種>)`としてブロックに書き込む。
+エージェントが`block_insert`と`block_replace`の`spec.style`に指定する値は、`{ '<カテゴリ>': '<値名>' }`の形になる。ブロックには、`--bge-options-<カテゴリ>: var(--bge-options-<カテゴリ>--<値名>)`として書き込まれる。
 
 ## グリッドの折り返し基準幅
 
-`_grid_repeat-min-inline-size`は組み込みの軸で、`auto-fit`/`auto-fill`のグリッドの 1 列の最小幅を決める。効かせる CSS は組み込みなので、プリセットを足すときは変数の宣言だけでよい。
+`_grid_repeat-min-inline-size`は組み込みのカテゴリで、`auto-fit`と`auto-fill`のグリッドの1列の最小幅を指定する。値を適用するCSSも組み込みなので、選択肢を追加するときは変数を宣言するだけでよい。
 
 ```css
 [data-bge-container] {
@@ -42,14 +46,14 @@
 }
 ```
 
-エージェントは`spec.style`に`{ '_grid_repeat-min-inline-size': 'x-large' }`と書く。
+エージェントは、`spec.style`に`{ '_grid_repeat-min-inline-size': 'x-large' }`と指定する。
 
-## `stylesheets`への追加を忘れない
+## `stylesheets`への追加
 
-新しい軸を定義した CSS ファイルを作っても、`burgereditor.config.js`の`stylesheets: string[]`に加えなければ`style_options_list`には出てこない（エージェントからは「軸が存在しない」ように見える）。既存のスタイル定義ファイルに追記するだけなら不要。
+新しいカテゴリを定義したCSSファイルを作成しても、`burgereditor.config.js`の`stylesheets: string[]`に追加しなければ、`style_options_list`の結果に含まれない（エージェントからは、カテゴリが存在しないように見える）。`stylesheets`に指定済みのファイルに追記するだけなら、この作業は必要ない。
 
-## 軸名の指針
+## カテゴリ名と値名の付け方
 
-- 軸名はプロパティが対応する CSS の性質を表す名前にする（`margin` `bg-color` `max-width` `padding-block` `padding-inline` `column-gap` `row-gap`のように、対象の CSS プロパティ名に近い語を選ぶと`editing-burger-editor-pages`側が迷わない）
-- 変種名は相対的な度合い（`none` `small` `normal`/`medium` `large`）か、色名など具体的な選択肢名にする
-- 既存プロジェクトに新しい軸を足すときは、既存の命名パターン（単数形か複数形か、`bg-color`か`background-color`か等）に合わせる。既存 CSS を`style_options_list`で先に確認してから決める
+- カテゴリ名は、対応するCSSの性質を表す名前にする。`margin`・`bg-color`・`max-width`・`padding-block`・`padding-inline`・`column-gap`・`row-gap`のように、対象のCSSプロパティ名に近い名前にすると、`editing-burger-editor-pages`スキルを使うエージェントが用途を判断しやすい
+- 値名は、相対的な度合い（`none`・`small`・`normal`・`medium`・`large`など）か、色名などの具体的な選択肢の名前にする
+- 既存のプロジェクトに新しいカテゴリを追加するときは、既存の名前の付け方（単数形か複数形か、`bg-color`か`background-color`かなど）に合わせる。既存のカテゴリを`style_options_list`で確認してから決定する

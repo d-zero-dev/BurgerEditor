@@ -1,6 +1,6 @@
 # `@burger-editor/storybook`
 
-管理画面 UI（`@burger-editor/client`のコンポーネントと Front Matter 編集 UI）を、実際のエンジンを立ち上げずに一覧・確認するための Storybook。private パッケージで、npm には公開しない。
+編集UIを、実際のエンジンを起動せずに一覧・確認するためのStorybook。`@burger-editor/client`のコンポーネント、カルーセルのアイテムエディタ、Front Matterのエディタのほか、公開ページでのカルーセルの表示も確認できる。privateパッケージで、npmには公開しない。
 
 ## 使い方
 
@@ -13,6 +13,6 @@ yarn build-storybook  # 静的ビルド
 
 ## 方針
 
-- **見た目の確認専用。** 見た目の回帰検出は`client`の VR テスト（`vr`プロジェクト）が担う。Storybook には test-runner や Chromatic を入れない。
-- **エンジンは`@burger-editor/client/testing`の`createMockEngine()`で作る。** `uiState`/`commandBus`は本物を使い、コンポーネントが呼ぶメソッドだけを差し込む。
-- **モックで再現できないコンポーネントは、描画だけを受け持つ子コンポーネントを切り出してカタログに載せる。** 例: マウス位置から実際のブロックを解決する`BlockMenu`は、描画部分の`BlockMenuView`を載せる。
+- Storybookは、見た目を確認するためだけに使う。見た目のリグレッションは、`client`のVRテスト（`vr`プロジェクト）で検出する。Storybookにはtest-runnerやChromaticを導入しない
+- エンジンは、`@burger-editor/client/testing/mock-engine`の`createMockEngine()`で作る。`uiState`と`commandBus`には実際のインスタンスを使い、コンポーネントが呼び出すメソッドだけを差し替える
+- モックで再現できないコンポーネントは、描画だけを行う子コンポーネントを切り出して、そのストーリーを作る。たとえば、`BlockMenu`はマウスの位置から実際のブロックを特定するので、描画部分の`BlockMenuView`のストーリーを作っている

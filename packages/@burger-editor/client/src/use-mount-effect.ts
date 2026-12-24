@@ -8,8 +8,8 @@ import { useEffect, useEffectEvent } from 'react';
  * Exists so a mount-only effect can honestly declare `useEffect(fn, [])`
  * without an `eslint-disable-next-line react-hooks/exhaustive-deps` — that
  * suppression is also a React Compiler bailout condition for the whole
- * component containing it (see ARCHITECTURE.md's negative-knowledge note
- * on React Compiler).
+ * component containing it (see the note on React Compiler in
+ * ARCHITECTURE.md § 不変条件と制約).
  * @param fn - Called once on mount
  * @example
  * ```tsx

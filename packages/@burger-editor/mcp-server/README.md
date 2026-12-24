@@ -2,19 +2,23 @@
 
 [![npm version](https://badge.fury.io/js/@burger-editor%2Fmcp-server.svg)](https://badge.fury.io/js/@burger-editor%2Fmcp-server)
 
-AI クライアント（Claude Desktop/Claude Code/Cursor/Cline 等）から自然言語で BurgerEditor v4 プロジェクトを操作するための MCP (Model Context Protocol) サーバー。stdio トランスポートで起動し、`burgereditor.config.{js,mjs,ts,cjs}`が見つかるディレクトリ階層内のページ・ブロック・Front Matter を読み書きする AI エージェント向けツール 28 個と v3 互換ツール 3 個を公開する。
+AIクライアント（Claude Desktop、Claude Code、Cursor、Clineなど）から、自然言語でBurgerEditor v4のプロジェクトを操作するためのMCP（Model Context Protocol）サーバー。stdioトランスポートで動作する。
 
-エージェント向けツールの定義は[`@burger-editor/cli`](../cli/)の`src/agent-tools/tools/*.ts`に一本化されており、mcp-server はその`agentTools`配列を登録するだけ（`src/register-agent-tools.ts`）。`@burger-editor/local`の開発サーバーが起きていればツール呼び出しをそこへ転送し、開いているブラウザタブに直接適用する。起きていなければディスクに直接適用する（後述の`--mode`）。
+ページ・ブロック・Front Matterを読み書きするAIエージェント向けツール28個と、v3互換のツール3個を公開する。カレントディレクトリから`burgereditor.config.{js,mjs,ts,cjs}`を探索し、見つかったプロジェクトを操作の対象にする。
 
-## Quick Start
+エージェント向けツールは、[`@burger-editor/cli`](../cli/)の`src/agent-tools/tools/*.ts`で定義している。このパッケージは、それをまとめた`agentTools`配列を登録するだけである。
 
-3 行で接続:
+`@burger-editor/local`のサーバーが起動していれば、ツールの呼び出しをそのサーバーに転送する。このとき、対象のページをブラウザのタブで開いていれば、ブロックの変更はそのタブに直接適用される。サーバーが起動していなければ、ディスク上のファイルに直接適用する。この動作は`--mode`で変更できる（「起動オプション」を参照）。
 
-1. プロジェクトに`burgereditor.config.js`が存在することを確認（[`@burger-editor/local`](../local/#quick-start)の最小例で十分）
-2. AI クライアントの MCP 設定に下記スニペット（クライアント別は後述）を追加
-3. AI クライアントを再起動して「`about.html`のページツリーを見せて」と話しかける
+## クイックスタート
 
-最小設定（Claude Desktop の場合）:
+次の手順で接続する。
+
+1. プロジェクトに`burgereditor.config.js`があることを確認する（[`@burger-editor/local`](../local/#クイックスタート)の最小の例で十分である）
+2. AIクライアントのMCPの設定に、下の設定を追加する（ほかのクライアントの設定は「AIクライアント別の接続設定」を参照）
+3. AIクライアントを再起動し、「ページツリーを見せて」のように話しかける
+
+Claude Desktopの場合、最小の設定は次のとおりである。
 
 ```json
 {
@@ -27,42 +31,49 @@ AI クライアント（Claude Desktop/Claude Code/Cursor/Cline 等）から自�
 }
 ```
 
-**バイナリ名**: 4.0.0-alpha.68 以降、bin は **`bge-mcp-server`のみ** 公開しています。汎用名の`mcp-server`を bin 化すると`node_modules/.bin/`や global PATH 上で他の MCP server パッケージと衝突するため、独自プレフィクス付きの 1 名のみに絞っています。`npx @burger-editor/mcp-server`でこの bin が呼ばれます（npm は single-bin パッケージを名前不問で実行する仕様）。global install 後に`bge-mcp-server`コマンドとしても叩けます。
+## 関連パッケージ
 
-## Related Packages
+| パッケージ                                          | 役割                                                           | 使う場面                                                                    |
+| --------------------------------------------------- | -------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| [`@burger-editor/mcp-server`](./)（このパッケージ） | MCPサーバー（AIクライアント向けのインターフェース）            | AIクライアントから、自然言語で操作する                                      |
+| [`@burger-editor/cli`](../cli/)                     | 非対話型のCLI（標準出力にはJSONだけを出力する）                | スクリプト、パイプライン、CIに組み込む。人がコマンドを直接実行する          |
+| [`@burger-editor/local`](../local/)                 | ブラウザの編集画面とHTTPサーバー                               | 編集者がGUIで操作する。MCPサーバーやCLIと同じ`burgereditor.config.js`を使う |
+| [`@burger-editor/core`](../core/)                   | エディタエンジンの本体と、カスタムアイテムを実装するための基盤 | 独自のブロックやアイテムを実装する                                          |
 
-| パッケージ                                             | 役割                                              | CLI vs MCP の使い分け                                                       |
-| ------------------------------------------------------ | ------------------------------------------------- | --------------------------------------------------------------------------- |
-| [`@burger-editor/mcp-server`](./) **（本パッケージ）** | MCP サーバー（AI クライアント向けインタフェース） | 自然言語で操作したいとき / AI クライアントから叩くとき                      |
-| [`@burger-editor/cli`](../cli/)                        | 非対話 CLI（JSON-only stdout）                    | パイプライン・スクリプト統合・人間が直接叩く・CI 組み込み                   |
-| [`@burger-editor/local`](../local/)                    | ブラウザ UI + HTTP サーバー                       | 編集者が GUI で操作するとき。MCP / CLI と同じ`burgereditor.config.js`を共有 |
-| [`@burger-editor/core`](../core/)                      | エディタエンジン本体・カスタムアイテム実装基盤    | 独自ブロック / アイテムを実装するとき                                       |
+## インストール
 
-## Installation
-
-グローバルか npx 経由で使う:
+グローバルにインストールするか、`npx`で実行する。
 
 ```sh
+# グローバルにインストールする
 yarn global add @burger-editor/mcp-server
-# または npx -y @burger-editor/mcp-server
+
+# インストールせずに実行する
+npx -y @burger-editor/mcp-server
 ```
 
-## AI クライアント別の接続設定
+4.0.0-alpha.68以降、公開しているコマンド名（`bin`）は`bge-mcp-server`だけである。`mcp-server`という汎用的な名前にすると、`node_modules/.bin/`やグローバルの`PATH`で、ほかのMCPサーバーのパッケージと衝突するためである。
 
-stdio トランスポートをサポートする任意の MCP クライアントで使用可能。代表例:
+- `npx @burger-editor/mcp-server`でも、このコマンドが実行される。npmは、`bin`が1つだけのパッケージでは、コマンド名に関係なくその`bin`を実行する
+- グローバルにインストールした後は、`bge-mcp-server`コマンドで起動できる
+
+## AIクライアント別の接続設定
+
+stdioトランスポートに対応しているMCPクライアントであれば、いずれからでも使える。代表的なAIクライアントの設定を次に示す。
 
 ### Claude Desktop
 
-`~/Library/Application Support/Claude/claude_desktop_config.json`（macOS）/`%APPDATA%\Claude\claude_desktop_config.json`（Windows）:
+次の設定ファイルに書く。
+
+- macOS：`~/Library/Application Support/Claude/claude_desktop_config.json`
+- Windows：`%APPDATA%\Claude\claude_desktop_config.json`
 
 ```json
 {
 	"mcpServers": {
 		"burger-editor": {
 			"command": "npx",
-			"args": ["-y", "@burger-editor/mcp-server"],
-			"disabled": false,
-			"autoApprove": []
+			"args": ["-y", "@burger-editor/mcp-server"]
 		}
 	}
 }
@@ -70,11 +81,13 @@ stdio トランスポートをサポートする任意の MCP クライアント
 
 ### Claude Code
 
+次のコマンドで追加する。
+
 ```sh
 claude mcp add burger-editor -- npx -y @burger-editor/mcp-server
 ```
 
-または`.claude/settings.json`に直接追記:
+または、プロジェクトのルートの`.mcp.json`に書く。
 
 ```json
 {
@@ -89,7 +102,7 @@ claude mcp add burger-editor -- npx -y @burger-editor/mcp-server
 
 ### Cursor
 
-`.cursor/mcp.json`（プロジェクトルート、なければ作成）:
+プロジェクトのルートの`.cursor/mcp.json`に書く。ファイルがなければ作成する。
 
 ```json
 {
@@ -104,27 +117,31 @@ claude mcp add burger-editor -- npx -y @burger-editor/mcp-server
 
 ### Cline
 
-VS Code 設定の`cline.mcpServers`に同じ shape で追記:
+ClineのMCP Serversの画面で「Configure」タブを開き、「Configure MCP Servers」を押すと、設定ファイルが開く。その`mcpServers`に追加する。
 
 ```json
 {
-	"burger-editor": {
-		"command": "npx",
-		"args": ["-y", "@burger-editor/mcp-server"]
+	"mcpServers": {
+		"burger-editor": {
+			"command": "npx",
+			"args": ["-y", "@burger-editor/mcp-server"],
+			"disabled": false,
+			"autoApprove": []
+		}
 	}
 }
 ```
 
 ## 起動オプション
 
-| フラグ     | 環境変数          | 既定値                                | 説明                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| ---------- | ----------------- | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--mode`   | `BGE_MCP_MODE`    | `auto`                                | `auto` … `local`の`GET /api/agent/status`を探索し、応答があれば転送、無ければディスクに直接適用（セッション中の起動・停止にも追従）。`local` … 転送のみ（到達不能なら`local-unreachable`エラー）。`disk` … 探索せず常にディスク                                                                                                                                                                                                                                                        |
-| `--url`    | `BGE_LOCAL_URL`   | `http://localhost:5255`               | 転送先の`@burger-editor/local`の URL                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `--config` | `BGE_CONFIG`      | なし（`burgereditor.config.*`を探索） | 読み込む設定ファイル。指定すると探索せずにこのファイルを使い、存在しなければディスクへ直接適用する呼び出しがエラーになる（`local`への転送はそのまま動く）。`--config`の後にパスが無い場合は起動時にエラーで終了する。相対パスはサーバープロセスのカレントディレクトリ基準で、MCP host によって異なるため絶対パスが確実。`local`を`--config` / `BGE_CONFIG`で起動しているなら同じファイルを指定する（ディスクへの直接適用に使う設定と、後述のトークンを探すディレクトリがこれで決まる） |
-| —          | `BGE_AGENT_TOKEN` | なし                                  | `local`が非ループバックアドレス（LAN IP）に bind されているときだけ意味を持つ。未設定なら`<configDir>/.burgereditor/agent-token`（`local`が書く起動ごとのトークン）を自動で読むので、同一マシンなら設定不要。別マシンの`local`に繋ぐときや値を明示したいときに起動バナーのトークンを設定する。`Authorization: Bearer`として送られる                                                                                                                                                    |
+| フラグ     | 環境変数          | デフォルト値                              | 説明                                                              |
+| ---------- | ----------------- | ----------------------------------------- | ----------------------------------------------------------------- |
+| `--mode`   | `BGE_MCP_MODE`    | `auto`                                    | ツールの呼び出しを、`local`に転送するか、ディスクに直接適用するか |
+| `--url`    | `BGE_LOCAL_URL`   | `http://localhost:5255`                   | 転送先の`@burger-editor/local`のURL                               |
+| `--config` | `BGE_CONFIG`      | なし（`burgereditor.config.*`を探索する） | 読み込む設定ファイルのパス                                        |
+| なし       | `BGE_AGENT_TOKEN` | なし                                      | `local`に接続するときのトークン                                   |
 
-CLI フラグは環境変数より優先される。ループバック（`localhost`/`127.0.0.1`/`::1`）に bind された`local`にはトークン不要。
+フラグと環境変数の両方を指定した場合は、フラグを優先する。
 
 ```json
 {
@@ -138,9 +155,34 @@ CLI フラグは環境変数より優先される。ループバック（`localh
 }
 ```
 
-### 1 つのリポジトリで複数サイトを扱う
+### `--mode`
 
-本体サイトと子サイトを別々の設定ファイルで運用している場合は、サイトごとにサーバーを登録し、`--config`と`--url`をそれぞれの`local`に合わせる。1 つのサーバープロセスが扱う設定ファイルは 1 つだけ。
+| 値      | 動作                                                                                                                                                                               |
+| ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auto`  | `local`の`GET /api/agent/status`に問い合わせる。応答があれば`local`に転送し、応答がなければディスクに直接適用する。セッションの途中で`local`が起動・停止しても、自動的に切り替わる |
+| `local` | 常に`local`に転送する。接続できなければ`local-unreachable`エラーになる                                                                                                             |
+| `disk`  | `local`には問い合わせず、常にディスクに直接適用する                                                                                                                                |
+
+### `--config`
+
+指定すると、設定ファイルを探索せずに、このファイルを読み込む。
+
+- ファイルが存在しない場合、ディスクに直接適用する呼び出しはエラーになる。`local`への転送には影響しない
+- `--config`の後にパスがない場合は、起動時にエラーで終了する
+- 相対パスは、サーバーのプロセスのカレントディレクトリを基準に解決する。カレントディレクトリはAIクライアントによって異なるので、絶対パスで指定するのが確実である
+- 設定ファイルを`--config`か`BGE_CONFIG`で指定して`local`を起動しているときは、同じファイルを指定する。このファイルによって、ディスクに直接適用するときの設定と、トークンを読み込むディレクトリが決まる
+
+### `BGE_AGENT_TOKEN`
+
+トークンが必要なのは、`local`がループバックアドレス（`localhost`・`127.0.0.1`・`::1`）以外のアドレス（LANのIPアドレスなど）で待ち受けている場合だけである。
+
+設定しない場合は、設定ファイルと同じディレクトリの`.burgereditor/agent-token`を自動的に読み込む。`local`は、起動するたびにトークンを生成し、このファイルに書き込む。このため、`local`と同じマシンで使うときは、設定する必要がない。
+
+別のマシンの`local`に接続するときや、トークンを明示的に指定したいときは、`local`の起動時に表示されるURLの`token`の値を設定する。トークンは`Authorization: Bearer`ヘッダーで送信する。
+
+### 1つのリポジトリで複数のサイトを扱う
+
+本体サイトと子サイトを別々の設定ファイルで運用している場合は、サイトごとにサーバーを登録し、`--config`と`--url`をそれぞれの`local`に合わせる。1つのサーバーのプロセスが扱う設定ファイルは、1つだけである。
 
 ```json
 {
@@ -164,7 +206,9 @@ CLI フラグは環境変数より優先される。ループバック（`localh
 }
 ```
 
-`--config`を指定すると起動ログの`starting`行に`config=<path>`が出るので、どちらのサーバーかを host のログで区別できる（`BGE_CONFIG`で渡した場合は出ない）。実際に使われている`documentRoot`などは`config_resolve`ツールで確認できる。
+`--config`を指定すると、起動時のログの`starting`の行に`config=<path>`が出力される。AIクライアントのログで、どちらのサーバーかを区別できる。`BGE_CONFIG`で指定した場合は出力されない。
+
+実際に使われている`documentRoot`などの設定は、`config_resolve`ツールで確認できる。
 
 ## プログラムからの起動
 
@@ -173,119 +217,123 @@ import { run } from '@burger-editor/mcp-server';
 
 const handle = await run();
 
-// サーバーを止めるとき
+// サーバーを停止するとき
 await handle[Symbol.asyncDispose]();
 ```
 
-## v3 互換ツール（3 個）
+## v3互換ツール（3個）
 
-| ツール                     | パラメータ                         | 戻り値                                       |
-| -------------------------- | ---------------------------------- | -------------------------------------------- |
-| `get_block_type`           | なし                               | 一般的な v3 ブロックタイプの説明テキスト     |
-| `get_block_data_params_v3` | `blockName: string`                | 指定ブロックが必要とするデータパラメータ一覧 |
-| `create_block_v3`          | `blockName: string`, `data: array` | 生成済みの v3 ブロック HTML                  |
+| ツール                     | パラメータ                         | 戻り値                                           |
+| -------------------------- | ---------------------------------- | ------------------------------------------------ |
+| `get_block_type`           | なし                               | 一般的なv3のブロックの種類を説明するテキスト     |
+| `get_block_data_params_v3` | `blockName: string`                | 指定したブロックに必要なデータのパラメータの一覧 |
+| `create_block_v3`          | `blockName: string`、`data: array` | 生成したv3のブロックのHTML                       |
 
-呼び出し例（Claude への自然言語指示）:
+たとえば、Claudeに次のように指示する。
 
 ```
-text-image ブロックを作成して。テキストは「ようこそ」、画像は「/images/welcome.jpg」、alt は「ようこそ画像」で。
+text-imageブロックを作成して。テキストは「ようこそ」、画像は「/images/welcome.jpg」、altは「ようこそ画像」で。
 ```
 
-Claude は自動的に`create_block_v3`を呼び出す。
+Claudeは、`create_block_v3`を自動的に呼び出す。
 
-## AI エージェント向けツール（28 個）
+## AIエージェント向けツール（28個）
 
-`burgereditor.config.{js,mjs,ts,cjs}`が見つかるディレクトリ階層内で動作する。定義の正は[`@burger-editor/cli`](../cli/)の`src/agent-tools/tools/*.ts`（説明・入力スキーマ・annotations）。「readToken」列が✓のツールは、直前にそのページを読んだときの`readToken`を渡さないと`read-required`/`stale`で失敗する（契約の詳細は[`skills/burger-editor-v4/SKILL.md`](../../../skills/burger-editor-v4/SKILL.md)と`cli/src/agent-tools/read-token.ts`の JSDoc）。
+ツールの説明、入力スキーマ、annotationsは、[`@burger-editor/cli`](../cli/)の`src/agent-tools/tools/*.ts`で定義している。
+
+「readToken」の列に✓があるツールには、直前にそのページを読み取ったときの`readToken`を渡す。渡さないと`read-required`で、ページの内容が変わっていると`stale`で失敗する（`page_blocks`の1回目の呼び出しだけは、渡さなくてよい）。詳細は、[`skills/editing-burger-editor-pages/SKILL.md`](../../../skills/editing-burger-editor-pages/SKILL.md)と、`cli/src/agent-tools/read-token.ts`のJSDocを参照。
 
 ### ページ操作
 
-| ツール        | 説明                                                                                                        | readToken |
-| ------------- | ----------------------------------------------------------------------------------------------------------- | :-------: |
-| `page_list`   | documentRoot 配下のページツリー（`invalidPages`付き）                                                       |           |
-| `page_get`    | Front Matter + 編集可能領域の生コンテンツ                                                                   |           |
-| `page_blocks` | 全ブロックの要約一覧。1 回目は件数 + `readToken`、同じ`readToken`を渡した 2 回目で一覧を返す 2 段プロトコル |     ✓     |
-| `page_create` | 新規ページ作成（atomic、初期ブロック任意）。対象が未存在なので readToken 不要。宛先が既存なら`exists`       |           |
-| `page_delete` | ページ削除                                                                                                  |     ✓     |
-| `page_rename` | リネーム / 移動。宛先が既存なら`exists`（上書きしない）                                                     |     ✓     |
-| `page_copy`   | 複製。宛先が既存なら`exists`                                                                                |     ✓     |
-| `page_concat` | 複数 source の編集可能領域を`to`に append。source は 1 つ以上必須、各 source（と既存の`to`）に readToken    |     ✓     |
+| ツール        | 説明                                                                                                                        | readToken |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------- | :-------: |
+| `page_list`   | `documentRoot`の中のページをツリーで返す。`invalidPages`も含む                                                              |           |
+| `page_get`    | Front Matterと、それを除いたファイルの内容全体を返す                                                                        |           |
+| `page_blocks` | ページにあるすべてのブロックの要約を返す。2回に分けて呼び出す（後述）                                                       |     ✓     |
+| `page_create` | 新しいページを作成する。最初のブロックも指定できる。同じパスのページがすでに存在する場合は、`exists`で失敗する              |           |
+| `page_delete` | ページを削除する                                                                                                            |     ✓     |
+| `page_rename` | ページの名前を変更する。別のディレクトリへの移動もできる。変更先がすでに存在する場合は、上書きせずに`exists`で失敗する      |     ✓     |
+| `page_copy`   | ページを複製する。複製先がすでに存在する場合は、`exists`で失敗する                                                          |     ✓     |
+| `page_concat` | `sources`のページの編集可能領域の内容を、`to`のページの編集可能領域の末尾に追加する。`sources`には1つ以上のページを指定する |     ✓     |
+
+- `page_blocks`は、1回目の呼び出しでは、ブロックの数や`readToken`などを返し、ブロックの一覧は返さない。その`readToken`を渡して2回目を呼び出すと、要約の一覧を返す
+- `page_create`は、まだ存在しないページを作成するので、`readToken`が必要ない。同じパスで同時に実行しても、成功するのは1つだけである
+- `page_concat`には、`sources`のすべてのページの`readToken`を渡す。`to`がすでに存在する場合は、`to`の`readToken`も必要である
 
 ### Front Matter
 
-| ツール             | 説明                                                     | readToken |
-| ------------------ | -------------------------------------------------------- | :-------: |
-| `front_matter_get` | Front Matter 取得                                        |           |
-| `front_matter_set` | Front Matter 更新（既定 merge、`replace: true`で全置換） |     ✓     |
+| ツール             | 説明                                                                                        | readToken |
+| ------------------ | ------------------------------------------------------------------------------------------- | :-------: |
+| `front_matter_get` | Front Matterを返す                                                                          |           |
+| `front_matter_set` | Front Matterを更新する。デフォルトではマージし、`replace: true`を指定すると全体を置き換える |     ✓     |
 
 ### ブロック操作
 
-ブロックは`target: { index }`（並び順）または`target: { id }`（`block_ensure_id`で付与した安定 id）で指す。書き込み系は`dryRun: true`を受け付け、書き込まずに`diff: { before, after }`を返す。
+操作するブロックは、`target: { index }`（並び順）か`target: { id }`（`block_ensure_id`で付けた`id`）で指定する。`index`はブロックを追加・削除・移動するとずれるが、`id`は変わらない。
 
-| ツール            | 説明                                                                                                   | readToken |
-| ----------------- | ------------------------------------------------------------------------------------------------------ | :-------: |
-| `block_get`       | 単一ブロック（`data` / `html`）取得                                                                    |     ✓     |
-| `block_insert`    | 指定 index に spec から生成したブロックを挿入                                                          |     ✓     |
-| `block_replace`   | target のブロックを spec で置換                                                                        |     ✓     |
-| `block_delete`    | target のブロックを削除                                                                                |     ✓     |
-| `block_move`      | 移動。`to`は最終配列における index（splice 慣用）                                                      |     ✓     |
-| `block_duplicate` | target の複製を直後に挿入（複製側の id は付かない）                                                    |     ✓     |
-| `block_ensure_id` | id を持たないブロックに`bge-<n>`を付与（idempotent）                                                   |     ✓     |
-| `item_update`     | ブロック内の 1 アイテムのデータにマージ（省略フィールドは維持）                                        |     ✓     |
-| `page_update`     | レンダリング済み`blockHtml`を使う`BlockOp[]`を順次適用。全 op 成功時のみ 1 回で保存する all-or-nothing |     ✓     |
+| ツール            | 説明                                                                                                                                  | readToken |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------- | :-------: |
+| `block_get`       | 1つのブロックのデータ（`data`）とHTML（`html`）を返す                                                                                 |     ✓     |
+| `block_insert`    | `index`の位置に、`spec`から生成したブロックを挿入する                                                                                 |     ✓     |
+| `block_replace`   | `target`のブロックを、`spec`から生成したブロックに置き換える                                                                          |     ✓     |
+| `block_delete`    | `target`のブロックを削除する                                                                                                          |     ✓     |
+| `block_move`      | `target`のブロックを移動する。`to`は、移動した後の並びでの位置である                                                                  |     ✓     |
+| `block_duplicate` | `target`のブロックを複製し、直後に挿入する。複製したブロックには`id`を付けない                                                        |     ✓     |
+| `block_ensure_id` | `id`がないブロックに、`bge-<n>`という`id`を付ける。すでに`id`がある場合は変更しない                                                   |     ✓     |
+| `item_update`     | ブロックの中の1つのアイテムのデータに、指定したデータをマージする。省略したフィールドは変更しない                                     |     ✓     |
+| `page_update`     | レンダリング済みのHTML（`blockHtml`）を使う複数の操作（`BlockOp[]`）を、順番に適用する。すべての操作が成功したときだけ、1回で保存する |     ✓     |
 
-アイテムのデータを書くツール（`block_insert`/`block_replace`/`item_update`/`page_create`/`page_update`。`page_update`は`insert`/`replace`の`blockHtml`の中のアイテムも）は、画面（エディタ）の保存と同じ補正をかけて保存する（ブラウザのタブを通さずディスクに書くときは、標準のアイテム（`@burger-editor/blocks`）の定義で補正する）。画像の 2 枚目以降の空の`media`は、設定の`mediaQueries`の先頭（省略時は`(max-width: 767px)`）で埋まる。
+この表のツールのうち、`block_get`と`block_ensure_id`以外は、`dryRun: true`を指定できる。指定すると、書き込まずに`diff: { before, after }`を返す。
 
-### スキーマ参照
+アイテムのデータを書き込む`block_insert`・`block_replace`・`item_update`・`page_create`・`page_update`は、編集画面で保存するときと同じ補正をデータに適用する。
 
-| ツール                   | 説明                                                                                             | readToken |
-| ------------------------ | ------------------------------------------------------------------------------------------------ | :-------: |
-| `catalog_list`           | プロジェクトのブロックカタログ一覧                                                               |           |
-| `catalog_get`            | 個別カタログエントリ（そのまま spec に渡せる`template`付き）                                     |           |
-| `item_list`              | 標準アイテム名一覧                                                                               |           |
-| `item_schema`            | 個別アイテムの template + camelCase `dataKeys`                                                   |           |
-| `style_options_list`     | ブロックオプションダイアログが出す`--bge-options-*`軸とバリアント（`containerType`で絞り込み可） |           |
-| `container_options_list` | grid / inline / float のオプション（grid の折り返し基準幅は`style_options_list`の軸）            |           |
-| `config_resolve`         | 解決済み`config`の要約                                                                           |           |
+- `page_update`では、`insert`と`replace`の`blockHtml`に含まれるアイテムも補正する
+- ブラウザのタブを使わずにディスクに書き込むときは、標準のアイテム（`@burger-editor/blocks`）の定義だけを使って補正する
+- たとえば、画像の2枚目以降の`media`が空の場合は、設定ファイルの`mediaQueries`の先頭の値を使う（`mediaQueries`を省略した場合は`(max-width: 767px)`）
 
-### エディタ状態（`local`連携）
+### スキーマと設定の参照
 
-| ツール                  | 説明                                                                                                              | readToken |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------------- | :-------: |
-| `editor_state_get`      | 開いているエディタタブとその状態（mode / revision / uiState）。`local`に到達できないときは空の`sessions`を返す    |           |
-| `editor_wait_for_event` | エディタイベント（ui-state 変化・保存・ページイベント）を long-poll。`local`必須 — 到達できないと`local-required` |           |
+この節のツールには、`readToken`は必要ない。
 
-### 起動時のログ（トラブルシューティング）
+| ツール                   | 説明                                                                                                                                                                                |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `catalog_list`           | カタログにあるブロックの一覧（カテゴリ・表示名・名前）を返す                                                                                                                        |
+| `catalog_get`            | カタログにある1つのブロックの定義と、`spec`にそのまま渡せる`template`を返す                                                                                                         |
+| `item_list`              | 標準のアイテムの名前の一覧を返す                                                                                                                                                    |
+| `item_schema`            | アイテムのテンプレートと、データのキーの一覧（キャメルケースの`dataKeys`）を返す                                                                                                    |
+| `style_options_list`     | ブロックオプションダイアログで選べるスタイルオプション（`--bge-options-{カテゴリ}--{値名}`）の一覧を返す。`containerType`を指定すると、その種類のコンテナで使えるカテゴリだけを返す |
+| `container_options_list` | コンテナ（`grid`・`inline`・`float`）のレイアウトの選択肢を返す。グリッドの折り返し基準幅は含まれず、`style_options_list`で確認する                                                 |
+| `config_resolve`         | 解決済みの設定の要約を返す                                                                                                                                                          |
 
-起動時に **stderr** に以下のフォーマットでログを出します（stdout は MCP プロトコル専用なので汚さない）:
+### 編集画面の状態（`local`との連携）
 
-```
-[burger-editor mcp] starting (pid 12345, mode=auto, url=http://localhost:5255)
-[burger-editor mcp] ready on stdio (boot 8ms) — v3 + agent tools registered
-```
+この節のツールにも、`readToken`は必要ない。
 
-Claude Code/Claude Desktop/Cursor などの MCP host はサーバの stderr を自分のログに転送するので、ここを見ればサーバが立ち上がったか/どこで落ちたかを特定できます。起動失敗（不正な`--mode`、モジュール読み込みエラー、ツール登録失敗、transport connect 失敗）は次の形で出ます:
+| ツール                  | 説明                                                                                                                                                                  |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `editor_state_get`      | 編集画面を開いているタブの一覧（`sessions`）と、その状態（`revision`や`uiState`など）を返す。`local`に接続できないときは、空の`sessions`を返す                        |
+| `editor_wait_for_event` | 編集画面のイベント（UIの状態の変化、保存、ページの作成・削除・名前の変更など）をロングポーリングで待つ。`local`が必要で、接続できないときは`local-required`で失敗する |
 
-```
-[burger-editor mcp] FATAL during startup: <message>
-<stack trace>
-```
+## 応答と動作の仕様
 
-`tools/list`が空になる場合は、`bge-mcp-server` bin が実在ファイルを指しているか（`npx @burger-editor/mcp-server --version`）を確認してください。汎用名`mcp-server`は他パッケージとの衝突を避けるため意図的に公開していません。
+- エージェント向けツールの結果は、`JSON.stringify`した文字列として、MCPの`text`コンテンツに入れて返す。MCPクライアントで`JSON.parse`する必要がある
+- 設定と仮想ファイルツリーの情報は、最初に必要になったときに読み込み、それ以降の呼び出しで再利用する。読み込みに失敗した場合は、次の呼び出しでもう一度読み込む
+- 失敗しても例外をスローせず、`isError: true`を付けた応答を返すので、MCPのセッションは終了しない。検証の失敗、ファイルの読み書きの失敗、`readToken`の不一致、`local`に接続できない場合のすべてが対象である
+- 書き込みをするツールが成功すると、応答に`appliedTo`（`'browser'`か`'disk'`）が含まれる。変更をどこに適用したかを示す情報で、どちらの場合もツールの使い方は同じである。読み取り専用のツールの応答には含まれない
+- `dryRun: true`の応答には、`deleted`や`moved`のような、操作が完了したことを表すフィールドは含まれない
+- `editableArea`のセレクタに一致する要素がページにないときは、エラーメッセージに、候補のセレクタ（`candidates near root: #site-header, .content, .sidebar`など）を付ける。設定ファイルのセレクタの書き間違いを見つけるために使う
 
-## 設計上の不変条件
+### エラーの形式
 
-- **JSON は text ペイロード内**: すべてのレスポンスは MCP の`text` content として返り、その文字列の中に`JSON.stringify`済みデータが入る。MCP クライアント側で`JSON.parse`が必要
-- **context は 1 回ロード**: `loadContext()`（cosmiconfig + virtualTree resolver scan）は MCP サーバープロセス内で初回呼び出し時に 1 回だけ実行され、以降の全ツール呼び出しで再利用される。テスト時のリセット用に`__resetV4ContextCache()`を export
-- **エラーは throw しない**: 検証失敗・I/O 失敗・`readToken`不一致・`local`到達不能はすべて MCP の`{ isError: true }` payload として返る。throw して MCP セッションを落とさない。payload はフラットな`{ error, message, next?, readToken?, currentBlocks? }`（`@burger-editor/cli`の`agentErrorSchema`）で、CLI の stderr や`local`の`POST /api/agent/invoke`と同じ shape
-- **`appliedTo`**: 書き込み系ツールの成功応答には`appliedTo: 'browser' | 'disk'`が付く（読み取り専用ツールには付かない）。情報提供のみで、契約はどちらでも同一
-- **dryRun 契約**: dryRun=true のレスポンスは書き込みを行わず`diff: { before, after }`を返す。`deleted`/`moved`等の imperative-tense フィールドは含まれない
-- **NoEditableAreaError**: `editableArea`セレクタが外れた場合、エラーメッセージに「near root: #site-header, .content, .sidebar」のような candidate selector hint が付く（typo 復旧用）
+エージェント向けツールのエラーは、`{ error, message, next?, readToken?, currentBlocks? }`という形式のJSONで返す。この形式は`@burger-editor/cli`の`agentErrorSchema`で定義していて、CLIが標準エラー出力に出力するエラーや、`local`の`POST /api/agent/invoke`のエラーと同じである。
+
+`local`に転送した呼び出しが失敗したときは、`error`と`message`だけを返す。`read-required`か`stale`で失敗したら、`page_blocks`でページを読み取り直し、新しい`readToken`を受け取る。
 
 ## アーキテクチャ
 
 ```
 ┌─────────────────┐
-│  AI Assistant   │  (Claude, etc.)
+│  AI Assistant   │  (Claudeなど)
 │   (MCP Client)  │
 └────────┬────────┘
          │ MCP Protocol (stdio)
@@ -295,47 +343,69 @@ Claude Code/Claude Desktop/Cursor などの MCP host はサーバの stderr を�
 │   /mcp-server   │
 └────────┬────────┘
          │
-         ├─► @burger-editor/cli      (agentTools 定義 — disk mode ではその run() を直接呼ぶ)
+         ├─► @burger-editor/cli      (agentToolsの定義。ディスクに適用するときは、run()を直接呼び出す)
          │       │
-         │       ├─► @burger-editor/file-io  (config / fs / virtual-path)
-         │       └─► @burger-editor/core     (block-ops / Front Matter / HTML detection)
+         │       ├─► @burger-editor/file-io  (設定、ファイルの読み書き、パスの変換)
+         │       └─► @burger-editor/core     (ブロックの操作、Front Matter、HTMLの判定)
          │
-         ├─► @burger-editor/local    (HTTP: POST /api/agent/invoke — 到達可能なとき転送)
+         ├─► @burger-editor/local    (HTTP: POST /api/agent/invoke。接続できるときに転送する)
          │
-         ├─► @burger-editor/core      (v3 互換)
-         ├─► @burger-editor/legacy    (v3 互換)
-         └─► @burger-editor/migrator  (v3 互換)
+         ├─► @burger-editor/core      (v3互換)
+         ├─► @burger-editor/legacy    (v3互換)
+         └─► @burger-editor/migrator  (v3互換)
 ```
 
 ## トラブルシューティング
 
-### サーバーが起動しない
+### 起動時のログ
 
-1. Node.js のバージョンが本リポジトリ標準（`package.json`の`volta.node`を参照）と一致しているか確認
-2. パッケージが正しくインストールされているか確認:
+サーバーは、起動時に次の形式のログを標準エラー出力に出力する。標準出力はMCPのプロトコルだけに使うので、ログを出力しない。
 
-```sh
-npx @burger-editor/mcp-server --version
+```
+[burger-editor mcp] starting (pid 12345, mode=auto, url=http://localhost:5255)
+[burger-editor mcp] ready on stdio (boot 8ms) — v3 + agent tools registered
 ```
 
-### AI クライアントがツールを認識しない
+Claude Code、Claude Desktop、CursorなどのAIクライアントは、サーバーの標準エラー出力を自分のログに転送する。このログで、サーバーが起動したかどうかと、どの段階で失敗したかを確認できる。
 
-1. クライアントを完全に終了して再起動（Claude Desktop はメニューから Quit、Dock からも消えていることを確認）
-2. 設定 JSON の構文が正しいか確認
-3. `disabled: false`になっているか確認（Claude Desktop の場合）
-4. プロジェクトルートに`burgereditor.config.{js,mjs,ts,cjs}`が存在するか確認
+不正な`--mode`、ツールの登録の失敗、トランスポートの接続の失敗によって起動できなかったときは、次の形式で出力する。
+
+```
+[burger-editor mcp] FATAL during startup: <message>
+<stack trace>
+```
+
+モジュールの読み込みに失敗したときは、`[burger-editor mcp] FATAL: <message>`とスタックトレースを出力する。
+
+### サーバーが起動しない
+
+1. Node.jsのバージョンが、このリポジトリの標準（`package.json`の`volta.node`を参照）と一致していることを確認する
+2. パッケージが正しくインストールされていることを確認する。次のコマンドを実行し、`ready on stdio`の行が表示されれば、サーバーは起動している（Ctrl+Cで終了する）
+
+```sh
+npx @burger-editor/mcp-server
+```
+
+### AIクライアントがツールを認識しない
+
+1. AIクライアントを完全に終了し、再起動する（Claude Desktopでは、メニューから終了し、Dockからも消えたことを確認する）
+2. 設定のJSONの構文が正しいことを確認する
+3. Clineでは、設定の`disabled`が`false`になっていることを確認する
+4. プロジェクトのルートに`burgereditor.config.{js,mjs,ts,cjs}`があることを確認する
+
+`tools/list`が空になるときは、AIクライアントに設定したコマンドでサーバーが起動することを確認する（「サーバーが起動しない」を参照）。`mcp-server`というコマンド名は、ほかのパッケージと衝突するのを避けるため、公開していない。
 
 ## 検索キーワード
 
-トラブルシューティング/仕様確認時に役立つ検索語:
+トラブルシューティングや仕様の確認には、次の検索語が役立つ。
 
 - 「BurgerEditor MCP server dryRun diff」
 - 「BurgerEditor MCP --mode auto local disk」
 - 「BGE_AGENT_TOKEN unauthorized」
-- 「bge-mcp-server PATH collision」 — 汎用名`mcp-server`は公開せず、`bge-mcp-server`のみ
+- 「bge-mcp-server PATH collision」（公開しているコマンド名は`bge-mcp-server`だけで、汎用的な`mcp-server`は公開していない）
 - 「MCP catalog_get template field」
 - 「BurgerEditor item_schema dataKeys」
 
-## License
+## ライセンス
 
 Dual Licensed under MIT OR Apache-2.0

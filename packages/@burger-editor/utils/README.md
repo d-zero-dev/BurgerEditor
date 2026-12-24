@@ -1,14 +1,14 @@
 # `@burger-editor/utils`
 
-BurgerEditor 各パッケージで共有される汎用ユーティリティ関数集。
+BurgerEditorの各パッケージで共有する、汎用のユーティリティ関数。
 
-## Installation
+## インストール
 
 ```sh
 yarn add @burger-editor/utils
 ```
 
-## Usage
+## 使い方
 
 ```ts
 import {
@@ -20,11 +20,11 @@ import {
 
 camelCase('my-property-name'); // => 'myPropertyName'
 kebabCase('backgroundColor'); // => 'background-color'
-markdownToHtml('# Title'); // => '<h1>Title</h1>'
+markdownToHtml('# Title'); // => '<h1>Title</h1>\n'
 ```
 
-提供関数（文字列ケース変換/Markdown ↔ HTML 変換/日付フォーマット/HTML 操作系）と各シグネチャは`src/index.ts`および型定義を参照。
+キャメルケースとケバブケースの変換、MarkdownとHTMLの相互変換、日付の書式設定、HTMLの操作などの関数を提供する。関数の一覧とシグネチャは、パッケージに含まれる型定義（`dist/index.d.ts`）を参照。
 
-## License
+## ライセンス
 
 Dual Licensed under MIT OR Apache-2.0

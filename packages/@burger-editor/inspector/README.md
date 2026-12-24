@@ -1,14 +1,14 @@
 # `@burger-editor/inspector`
 
-BurgerEditor HTML を解析・検索するユーティリティ群。CSS 変数検索と jsdom 互換シムを提供。
+BurgerEditorのHTMLを解析して検索するためのユーティリティ。スタイルオプション（CSS変数）の検索と、jsdomの要素の`style`を反復処理できるようにする関数を提供する。
 
-## Installation
+## インストール
 
 ```sh
 yarn add @burger-editor/inspector
 ```
 
-## Usage
+## 使い方
 
 ```ts
 import { scanHtmlFiles, parseSearchQuery } from '@burger-editor/inspector';
@@ -17,19 +17,28 @@ const params = parseSearchQuery('margin=normal');
 const matches = await scanHtmlFiles('/path/to/documentRoot', params);
 ```
 
-クエリ形式: `key=value`（完全一致）、`key=*`（ワイルドカード）、`key=a,b`（OR）。AND 検索は`scanHtmlFilesWithMultipleQueries`。
+クエリーは`{カテゴリ}={値名}`の形式で書く。カテゴリと値名には、スタイルオプションのCSS変数`--bge-options-{カテゴリ}--{値名}`の名前に含まれるものを使う。
 
-## jsdom 互換シム
+- `margin=normal`：`margin`の値名が`normal`のブロックを検索する（完全一致）
+- `margin=*`：値名に関係なく、`margin`を指定しているブロックを検索する
+- `margin=normal,large`：`margin`の値名が`normal`か`large`のブロックを検索する（OR検索）
 
-jsdom の`CSSStyleDeclaration`は iterable ではないため、`@burger-editor/core`の`exportStyleOptions`等をそのまま使うには Proxy ラップが必要:
+複数のクエリーのすべてに一致するブロックを検索するとき（AND検索）は、`scanHtmlFilesWithMultipleQueries`を使う。
+
+## jsdomの要素の`style`を反復処理する
+
+jsdomの`CSSStyleDeclaration`は反復可能（iterable）ではないので、ブラウザと違い、`element.style`を`for...of`で処理できない。`proxyJsdomElementForIterableStyle`で要素をラップすると、ブラウザと同じように反復処理できる。
 
 ```ts
 import { proxyJsdomElementForIterableStyle } from '@burger-editor/inspector';
-import { exportStyleOptions } from '@burger-editor/core';
 
-const proxied = proxyJsdomElementForIterableStyle(jsdomElement);
-const styleOptions = exportStyleOptions(proxied);
+const element = proxyJsdomElementForIterableStyle(jsdomElement);
+for (const property of element.style) {
+	console.log(property, element.style.getPropertyValue(property));
+}
 ```
+
+`@burger-editor/core`の`exportStyleOptions`は、`for...of`を使わずに`style`を読み取るので、jsdomの要素をそのまま渡せる。
 
 ## ライセンス
 

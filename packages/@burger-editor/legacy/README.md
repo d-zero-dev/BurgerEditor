@@ -1,11 +1,11 @@
-# @burger-editor/legacy
+# `@burger-editor/legacy`
 
-BurgerEditor v3までのブロックとアイテム（旧名:タイプ）のHTMLテンプレートを参照できるパッケージ。
+BurgerEditor v3までのブロックとアイテムのHTMLテンプレートを参照できるパッケージ。アイテムは、v3では「タイプ」という名前だった。
 
 ```ts
 import { blocks, items } from '@burger-editor/legacy/v3';
 
-// 中身はHTML文字列
+// 値はHTMLの文字列
 blocks; // { [blockName: string]: string }
 items; // { [exTypeName: string]: string }
 ```
