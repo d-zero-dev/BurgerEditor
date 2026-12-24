@@ -9,13 +9,13 @@ disable-model-invocation: true
 
 - 利用者に影響する変更が3日たっても公開されていないと、`Release PR`ワークフローが系列ごとにRelease PRを作成する。手動で起動すると、3日を待たずに作成できる
 - Release PRをマージすると、`Publish`ワークフローが公開し、npmのバージョンとdist-tagを検証する。現行系列では、`main`を`dev`に反映する
-- このリポジトリのレビュー方式は単独メンテナーである。共同開発の方式では、Approveされると、Full CIの後に自動でマージされる。単独メンテナーの方式では、本人が手動でマージする
+- このリポジトリのコードオーナーは1人なので、Release PRは、Approveされても自動ではマージされない。ユーザーが内容を確認して、手動でマージする
 - 系列は、`dev`（現行系列のv4。alphaの段階で、`main`から公開する）と`v3`（旧系列のv3。`v3`から公開する）である。`.github/release-lines.json`で定義している。v4の正式版をリリースするときは、`major-rotation`スキルも読む
 - 公開するパッケージは、`@burger-editor/`の16パッケージ（`blocks`、`build`、`cli`、`client`、`core`、`css`、`custom-element`、`file-io`、`frozen-patty`、`inspector`、`legacy`、`local`、`mcp-server`、`migrator`、`runtime`、`utils`）である。Lernaのfixedモードで管理し、バージョンは`lerna.json`の1つだけである
   - プレリリース（現在の`dev`の`alpha`）のリリースは、`release-automation`が`--force-publish`で実行するので、全パッケージが同じバージョンに上がる
   - 正式版のリリースでは、前回のリリースから変更のあったパッケージだけが新しいバージョンで公開される。変更のなかったパッケージは前のバージョンのままになるが、これは正しい動作である
 - **公開は取り消せない**。マージ、ワークフローの手動での起動、再実行の前に、対象と内容を提示してユーザーの確認を取る
-- タグの作成、`npm publish`、`main`や系列のブランチへの直接のpushはしない。すべてワークフローが実行する
+- タグの作成、`lerna version`、`npm publish`、`main`や系列のブランチへの直接のpushを、手動で実行しない。すべてワークフローが実行する
 - `git push`など、`.claude/settings.json`の`deny`で禁止されているコマンドがある。その場合は`!`の付いたコマンドを提示し、完了の報告を待つ
 
 # 1. 状況の確認
@@ -37,7 +37,7 @@ gh issue list --repo d-zero-dev/BurgerEditor --label release-blocker --state ope
 gh workflow run release-pr.yml --repo d-zero-dev/BurgerEditor -f line=<branch> -f promote=none
 ```
 
-- 昇格（alphaからbeta、betaからrc、rcから正式版）では、`promote`に`beta`、`rc`、`stable`のいずれかを指定する。ユーザーが明示したときだけ指定する
+- 昇格（alphaからbeta、betaからrc、rcから正式版）では、`promote`に`beta`、`rc`、`stable`のいずれかを指定する。ユーザーが明示したときだけ指定する。途中の段階は省略できる（alphaから正式版など）。前の段階に戻すことと、同じ段階への昇格はできない
 - v4の正式版は、`dev`のRelease PRを`promote=stable`で作成する。作成する前に、`major-rotation`スキルの「v4を正式版にする」を読む
 
 # 3. Release PRの確認
@@ -50,7 +50,8 @@ gh pr checks <number> --repo d-zero-dev/BurgerEditor
 
 バージョン、変更履歴、利用者に影響する変更の一覧、`full-ci-ok`と`release-pr-verified`の結果を、ユーザーに提示する。
 
-- Release PRにはpushしない。内容を変更するには、系列のブランチに修正をマージする。ApproveされていないRelease PRは、次に`Release PR`ワークフローが実行されたとき（毎日1回。手動でも起動できる）に、修正を含む内容に更新される
+- Release PRにはpushしない。内容を変更するには、系列のブランチに修正をマージする
+- 利用者に影響する変更（`feat`、`fix`、公開パッケージの`dependencies`の変更）か、`@d-zero/release-automation`のバージョンが変わると、ApproveされていないRelease PRは、次に`Release PR`ワークフローが実行されたとき（毎日1回。手動でも起動できる）に更新される。CIやlintの設定など、利用者に影響しない変更だけでは更新されない（判定は`up-to-date`）。再作成したいときは、そのRelease PRを閉じてから、ワークフローを手動で起動する
 - Approveが1件でもあるRelease PRは、内容が固定される。その後の変更は、次のRelease PRに含まれる
 - 破壊的変更のコミット（`!`か`BREAKING CHANGE:`）が含まれているかを、変更履歴で確認する。v4のalphaの間は、マーカーを付けない（`git`スキル）。付いたコミットが含まれていても、プレリリース番号が上がるだけなので、リリースしてよい。v3には**含まれていてはならない**（v3系ではメジャーバージョンを上げない）
 - 前回のバージョン（Release PRの差分で、変更前の`lerna.json`にあるバージョン）より後のコミットから、`Behavior change`の段落を抽出し、リリース内容の一部としてユーザーに提示する（段落の書き方は、`git`スキルの「破壊的変更と振る舞いの変更」を参照）。Release PRの本文と変更履歴には、この段落は含まれない
@@ -62,8 +63,7 @@ gh pr checks <number> --repo d-zero-dev/BurgerEditor
 
 # 4. マージ
 
-- 共同開発の方式では、人がApproveすると、Full CIの後に自動でマージされる。ClaudeはApproveもマージもしない
-- 単独メンテナーの方式では、ユーザーが内容を確認した時点のheadのSHAを指定してマージする。ユーザーの明示的な指示があるときだけ実行する
+Approveは必要ない。ユーザーが内容を確認した時点のheadのSHAを指定してマージする。Claudeが実行するのは、ユーザーがこのマージを明示的に指示したときだけである。
 
 ```bash
 gh pr merge <number> --repo d-zero-dev/BurgerEditor --merge --match-head-commit <sha>
@@ -73,7 +73,7 @@ gh pr merge <number> --repo d-zero-dev/BurgerEditor --merge --match-head-commit 
 
 ```bash
 gh run list --repo d-zero-dev/BurgerEditor --workflow publish.yml --limit 1
-gh run watch <run-id> --repo d-zero-dev/BurgerEditor
+gh run watch <run-id> --repo d-zero-dev/BurgerEditor --exit-status
 ```
 
 完了したら、Release PRでバージョンが変わったパッケージのバージョンとdist-tagを確認する。プレリリースでは全パッケージ、正式版では、Release PRの差分に`packages/@burger-editor/*/package.json`が含まれるパッケージが対象である。
@@ -83,7 +83,8 @@ npm view <package> dist-tags
 ```
 
 - `dev`から公開した後は、系列の定義の`distTag`（`latest`）が、今回のバージョン（`4.0.0-alpha.N`）を指していることを確認する。`alpha`のdist-tagは付かない。`distTag`を外した後は、プレリリースは段階と同じ名前のdist-tag（`alpha`、`beta`、`rc`）、正式版は`latest`で公開される
-- provenance（来歴の証明）が付いていることを確認する（`npm view <package> --json`の`dist.attestations`）
+- provenance（来歴の証明）が付いていることを確認する（`npm view <package>@<version> dist.attestations.provenance.predicateType`が`https://slsa.dev/provenance/v1`になる）
+- タグ`v<version>`が作成されていることを確認する（`gh api repos/d-zero-dev/BurgerEditor/git/ref/tags/v<version>`）
 - fixedモードでも、一部のパッケージだけが公開されることがある。対象のパッケージを1つずつ確認し、公開されていないものがあればユーザーに報告する
 
 現行系列では、`dev`に反映されたことも確認する（`git fetch origin`の後に、`git merge-base --is-ancestor origin/main origin/dev`を実行する）。
