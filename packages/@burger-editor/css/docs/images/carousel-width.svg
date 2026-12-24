@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 452" width="800" height="452" role="img" aria-labelledby="title desc" font-family="system-ui, -apple-system, 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic', sans-serif">
+	<title id="title">表示枚数、余白、スライドの幅の関係</title>
+	<desc id="desc">スライドの幅は、リストの幅から余白を引いて表示枚数で割った値になる。表示枚数が3のときは3枚と余白2つがリストの幅に収まる。2.5のときは2枚と、3枚目の一部が見える。</desc>
+	<rect x="0.5" y="0.5" width="799" height="451" rx="8" fill="#ffffff" stroke="#d1d9e0"/>
+	<text x="100" y="26" font-size="14" fill="#1f2328" font-weight="600">表示枚数が3のとき</text>
+	<line x1="100" y1="48" x2="700" y2="48" stroke="#1a7f37" stroke-width="1.5"/><line x1="100" y1="43" x2="100" y2="53" stroke="#1a7f37" stroke-width="1.5"/><line x1="700" y1="43" x2="700" y2="53" stroke="#1a7f37" stroke-width="1.5"/>
+	<rect x="282.0" y="38" width="236" height="20" fill="#ffffff"/>
+	<text x="400.0" y="53" font-size="13" fill="#1a7f37" text-anchor="middle">スライドのリストの幅（100%）</text>
+	<rect x="100" y="70" width="184.0" height="84" rx="0" fill="#fbf8ff" stroke="#8250df" stroke-width="1.2"/>
+	<text x="192.0" y="118" font-size="18" fill="#8250df" text-anchor="middle" font-weight="600">1</text>
+	<rect x="308.0" y="70" width="184.0" height="84" rx="0" fill="#fbf8ff" stroke="#8250df" stroke-width="1.2"/>
+	<text x="400.0" y="118" font-size="18" fill="#8250df" text-anchor="middle" font-weight="600">2</text>
+	<rect x="516.0" y="70" width="184.0" height="84" rx="0" fill="#fbf8ff" stroke="#8250df" stroke-width="1.2"/>
+	<text x="608.0" y="118" font-size="18" fill="#8250df" text-anchor="middle" font-weight="600">3</text>
+	<rect x="724.0" y="70" width="68.0" height="84" rx="0" fill="#f6f8fa" stroke="#d1d9e0" stroke-width="1.2"/>
+	<rect x="100" y="64" width="600" height="96" rx="2" fill="none" stroke="#1a7f37" stroke-width="2.5"/>
+	<line x1="100" y1="176" x2="284.0" y2="176" stroke="#8250df" stroke-width="1.5"/><line x1="100" y1="171" x2="100" y2="181" stroke="#8250df" stroke-width="1.5"/><line x1="284.0" y1="171" x2="284.0" y2="181" stroke="#8250df" stroke-width="1.5"/>
+	<text x="192.0" y="196" font-size="13" fill="#8250df" text-anchor="middle">スライドの幅</text>
+	<line x1="284.0" y1="176" x2="308.0" y2="176" stroke="#bc4c00" stroke-width="1.5"/><line x1="284.0" y1="171" x2="284.0" y2="181" stroke="#bc4c00" stroke-width="1.5"/><line x1="308.0" y1="171" x2="308.0" y2="181" stroke="#bc4c00" stroke-width="1.5"/>
+	<text x="316.0" y="181" font-size="13" fill="#bc4c00">余白（--bge-carousel-gap）</text>
+	<text x="100" y="226" font-size="14" fill="#1f2328" font-weight="600">表示枚数が2.5のとき</text>
+	<line x1="100" y1="248" x2="700" y2="248" stroke="#1a7f37" stroke-width="1.5"/><line x1="100" y1="243" x2="100" y2="253" stroke="#1a7f37" stroke-width="1.5"/><line x1="700" y1="243" x2="700" y2="253" stroke="#1a7f37" stroke-width="1.5"/>
+	<rect x="282.0" y="238" width="236" height="20" fill="#ffffff"/>
+	<text x="400.0" y="253" font-size="13" fill="#1a7f37" text-anchor="middle">スライドのリストの幅（100%）</text>
+	<rect x="100" y="270" width="225.6" height="84" rx="0" fill="#fbf8ff" stroke="#8250df" stroke-width="1.2"/>
+	<text x="212.8" y="318" font-size="18" fill="#8250df" text-anchor="middle" font-weight="600">1</text>
+	<rect x="349.6" y="270" width="225.6" height="84" rx="0" fill="#fbf8ff" stroke="#8250df" stroke-width="1.2"/>
+	<text x="462.4" y="318" font-size="18" fill="#8250df" text-anchor="middle" font-weight="600">2</text>
+	<rect x="599.2" y="270" width="192.8" height="84" rx="0" fill="#fbf8ff" stroke="#8250df" stroke-width="1.2"/>
+	<text x="649.6" y="318" font-size="18" fill="#8250df" text-anchor="middle" font-weight="600">3</text>
+	<rect x="700" y="271" width="91" height="82" fill="#ffffff" opacity="0.8"/>
+	<rect x="100" y="264" width="600" height="96" rx="2" fill="none" stroke="#1a7f37" stroke-width="2.5"/>
+	<line x1="100" y1="376" x2="325.6" y2="376" stroke="#8250df" stroke-width="1.5"/><line x1="100" y1="371" x2="100" y2="381" stroke="#8250df" stroke-width="1.5"/><line x1="325.6" y1="371" x2="325.6" y2="381" stroke="#8250df" stroke-width="1.5"/>
+	<text x="212.8" y="396" font-size="13" fill="#8250df" text-anchor="middle">スライドの幅</text>
+	<line x1="325.6" y1="376" x2="349.6" y2="376" stroke="#bc4c00" stroke-width="1.5"/><line x1="325.6" y1="371" x2="325.6" y2="381" stroke="#bc4c00" stroke-width="1.5"/><line x1="349.6" y1="371" x2="349.6" y2="381" stroke="#bc4c00" stroke-width="1.5"/>
+	<text x="357.6" y="381" font-size="13" fill="#bc4c00">余白（--bge-carousel-gap）</text>
+	<text x="100" y="430" font-size="14" fill="#1f2328" font-weight="600">スライドの幅 ＝（100% − 余白 ×（表示枚数 − 1））÷ 表示枚数</text>
+</svg>
