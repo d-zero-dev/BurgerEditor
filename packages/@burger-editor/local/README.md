@@ -112,9 +112,7 @@ npx bge --config ./burgereditor.child.config.js   # 設定ファイルを指定�
 
 ### カルーセルのパターン（`itemOptions.carousel.patterns`）
 
-編集画面で選べるカルーセルのパターンを、表示する順に書く。先頭のパターンがデフォルトになる。
-
-省略すると、組み込みのパターンを使う。指定すると、組み込みのパターンを完全に置き換える（マージはしない）。
+編集画面で選べるカルーセルのパターンを、表示する順に書く。先頭のパターンがデフォルトになる。省略すると、組み込みのパターンを使う。
 
 ```js
 export default {
@@ -134,12 +132,7 @@ export default {
 };
 ```
 
-文字列には、組み込みのパターン名を書く。`label`と`useProps`は、組み込みのパターンと同じになる。
-
-オブジェクトの`useProps`には、編集画面に表示して保存するプロパティを、`autoplay`・`loop`・`slidesPerView`・`slidesPerMove`・`accessibleName`から選んで書く。
-
-- `useProps`に書いていないプロパティは、保存するとテンプレートのデフォルト値に戻る。編集画面で保存したときも、エージェントがタブやディスクに書き込んだときも同じである。ただし、設定にないパターン名で保存されたカルーセルでは、デフォルト値に戻らない
-- `useProps`を省略すると`[]`になり、上の5つのプロパティはすべてデフォルト値で保存される。組み込みのパターンと同じ名前を付けても、組み込みの`useProps`は引き継がない
+各項目の意味、`useProps`にない設定の扱い、組み込みのパターンの一覧、独自のパターンの書き方は、[`@burger-editor/runtime`の`docs/carousel-patterns.md`](../runtime/docs/carousel-patterns.md)を参照。編集画面のプレビューでは、パターンは動作しない。
 
 次の場合は、起動時にエラーになる。
 
@@ -150,9 +143,6 @@ export default {
 - 独自のパターンに`module`がない
 
 公開ページでは、[`@burger-editor/build`](../build/README.md)のViteとesbuildのプラグインが、この設定の`module`をインポートしてランタイムを初期化する。
-
-- `./`か`../`で始まる`module`は、設定ファイルのディレクトリを基準に解決する
-- 関数の`module`は、プラグインでは使えない（ビルドエラーになる）。公開ページのコードで、`initBurgerEditorRuntime()`に直接渡す
 
 ### TypeScriptの型の補完
 

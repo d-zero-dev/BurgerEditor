@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 480" width="800" height="480" role="img" aria-labelledby="title desc" font-family="system-ui, -apple-system, 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic', sans-serif">
+	<title id="title">カルーセルの各部の名前とセレクタ</title>
+	<desc id="desc">アイテム、ラッパー、スライドのリスト、スライド、スライドの内容、画像、キャプションの順に入れ子になる。パターンが表示する操作用の要素は、ラッパーの中に配置される。</desc>
+	<rect x="0.5" y="0.5" width="799" height="479" rx="8" fill="#ffffff" stroke="#d1d9e0"/>
+	<rect x="20" y="20" width="760" height="440" rx="6" fill="#f6f8fa" stroke="#1f2328" stroke-width="1.5"/>
+	<text x="34" y="44" font-size="14" fill="#1f2328" font-weight="600">アイテム</text>
+	<text x="110" y="44" font-size="13" fill="#59636e" font-family="ui-monospace, Menlo, Consolas, monospace">[data-bgi='carousel']</text>
+	<rect x="40" y="60" width="720" height="384" rx="6" fill="#ffffff" stroke="#0969da" stroke-width="1.5"/>
+	<text x="54" y="84" font-size="14" fill="#0969da" font-weight="600">ラッパー</text>
+	<text x="130" y="84" font-size="13" fill="#59636e" font-family="ui-monospace, Menlo, Consolas, monospace">:has(&gt; [data-bge-list])</text>
+	<rect x="60" y="100" width="680" height="266" rx="6" fill="#f3faf5" stroke="#1a7f37" stroke-width="1.5"/>
+	<text x="74" y="124" font-size="14" fill="#1a7f37" font-weight="600">スライドのリスト（横にスクロールする）</text>
+	<text x="362" y="124" font-size="13" fill="#59636e" font-family="ui-monospace, Menlo, Consolas, monospace">[data-bge-list]</text>
+	<rect x="80" y="140" width="310" height="210" rx="6" fill="#ffffff" stroke="#8250df" stroke-width="1.5"/>
+	<text x="94" y="163" font-size="14" fill="#8250df" font-weight="600">スライド</text>
+	<text x="170" y="163" font-size="13" fill="#59636e" font-family="ui-monospace, Menlo, Consolas, monospace">figure</text>
+	<rect x="94" y="175" width="282" height="122" rx="6" fill="#ffffff" stroke="#bc4c00" stroke-width="1.5"/>
+	<text x="106" y="197" font-size="14" fill="#bc4c00" font-weight="600">スライドの内容</text>
+	<text x="220" y="197" font-size="13" fill="#59636e" font-family="ui-monospace, Menlo, Consolas, monospace">div / a / button</text>
+	<rect x="106" y="208" width="258" height="78" rx="4" fill="#eaeef2" stroke="#59636e" stroke-width="1.5"/>
+	<text x="120" y="252" font-size="14" fill="#1f2328" font-weight="600">画像</text>
+	<text x="170" y="252" font-size="13" fill="#59636e" font-family="ui-monospace, Menlo, Consolas, monospace">picture &gt; img</text>
+	<rect x="94" y="306" width="282" height="32" rx="4" fill="#ffffff" stroke="#59636e" stroke-width="1.5"/>
+	<text x="106" y="327" font-size="14" fill="#1f2328" font-weight="600">キャプション</text>
+	<text x="206" y="327" font-size="13" fill="#59636e" font-family="ui-monospace, Menlo, Consolas, monospace">figcaption</text>
+	<rect x="410" y="140" width="310" height="210" rx="6" fill="#ffffff" stroke="#8250df" stroke-width="1.5"/>
+	<text x="424" y="163" font-size="14" fill="#8250df" font-weight="600">スライド</text>
+	<text x="500" y="163" font-size="13" fill="#59636e" font-family="ui-monospace, Menlo, Consolas, monospace">figure</text>
+	<rect x="424" y="175" width="282" height="122" rx="6" fill="#ffffff" stroke="#d1d9e0" stroke-width="1.5"/>
+	<rect x="436" y="208" width="258" height="78" rx="4" fill="#f6f8fa" stroke="#d1d9e0" stroke-width="1.5"/>
+	<rect x="424" y="306" width="282" height="32" rx="4" fill="#ffffff" stroke="#d1d9e0" stroke-width="1.5"/>
+	<rect x="60" y="382" width="680" height="46" rx="6" fill="none" stroke="#59636e" stroke-width="1.5" stroke-dasharray="6 4"/>
+	<text x="400" y="410" font-size="14" fill="#59636e" text-anchor="middle">パターンが表示する操作用の要素（パターンによって異なる）</text>
+</svg>

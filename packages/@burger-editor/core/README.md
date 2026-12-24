@@ -323,12 +323,9 @@ UIは、`BurgerEditorEngineOptions`の`view`と`defineCustomElement`で差し替
 - アイテムは、候補の前後の空白を取り除く。空白だけの候補は除外し、重複は1つにまとめる
 - 候補が残らないときは、`['(max-width: 767px)']`を使う
 
-`itemOptions.carousel.patterns`は、カルーセルのパターンの配列である。要素には、`'native'`などの組み込みのパターン名か、`{ name, label, module?, useProps?, override? }`を指定する。
+`itemOptions.carousel.patterns`は、カルーセルのパターンの配列である。要素には、`'native'`などの組み込みのパターン名か、`{ name, label, module?, useProps?, override? }`を指定する。各項目の意味は、[`@burger-editor/runtime`の`docs/carousel-patterns.md`](../runtime/docs/carousel-patterns.md#設定)を参照。
 
-- 省略すると、組み込みのパターンを使う。指定すると、組み込みのパターンを指定した内容で置き換える。1件以上が必要
-- 先頭のパターンがデフォルトになる
-- パターンの`useProps`に含まれない全体の設定は、保存のたびにテンプレートのデフォルト値に戻る
-- `module`はサーバー側の設定で、ブラウザに送信する`Config`には含まれない
+`core`は値を保持するだけで、標準の`carousel`アイテム（`@burger-editor/blocks`）が`name`・`label`・`useProps`を使う。`@burger-editor/local`は、ブラウザに送信する設定から`module`と`override`を除外する。
 
 `button`と`wysiwyg`のオプションは、`experimental.itemOptions`にある。
 

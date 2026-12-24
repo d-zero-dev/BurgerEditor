@@ -28,7 +28,7 @@ const wysiwygItem = items.wysiwyg;
 const catalog = defaultCatalog;
 ```
 
-`resolveCarouselPatterns()`は、設定の`itemOptions.carousel.patterns`を、エディタが使う形（`name`・`label`・`useProps`）に解決する。省略した場合は、組み込みのパターンを返す。指定した場合は、組み込みのパターンを指定した内容で完全に置き換え、先頭のパターンをデフォルトにする。空の配列などの使えない設定では、`CarouselPatternConfigError`をスローする。DOMにもNode.jsにも依存しない。
+`resolveCarouselPatterns()`は、設定の`itemOptions.carousel.patterns`（[`@burger-editor/runtime`の`docs/carousel-patterns.md`](../runtime/docs/carousel-patterns.md#設定)を参照）を、エディタが使う形（`name`・`label`・`useProps`）に解決する。省略した場合は、組み込みのパターンを返す。空の配列などの使えない設定では、`CarouselPatternConfigError`をスローする。DOMにもNode.jsにも依存しない。
 
 ```ts
 import { resolveCarouselPatterns } from '@burger-editor/blocks';
@@ -87,13 +87,12 @@ import { items } from '@burger-editor/blocks/editor';
 全体の設定（パターン・自動再生・ループ・移動枚数・アクセシブルな名前）は、ラッパーの`data-bge-*`属性として保存する。設定の名前は`@burger-editor/core`の`CarouselProps`と同じ。
 
 - パターン名は、保存のたびに必ず記録する。空の場合は、設定の先頭のパターン名を記録する
-- エディタは、選んだパターンの`useProps`に含まれる項目だけを表示する
-- 登録済みのパターンでは、`useProps`に含まれない項目を、保存のたびにテンプレートの値に戻す。未登録のパターンでは戻さない
+- エディタは、選んだパターンの`useProps`に含まれる項目だけを表示する。含まれない項目の扱いは、[`@burger-editor/runtime`の`docs/carousel-patterns.md`](../runtime/docs/carousel-patterns.md#usepropsにない設定)を参照
 - 未登録のパターンで保存されたカルーセルを開くと、エディタは、その名前に「（未登録）」を付けた一時的な選択肢と警告を表示する。このとき、設定の項目は表示しない。別のパターンを選ぶと、一時的な選択肢は表示されなくなる
 
 表示枚数だけは、CSSの計算に使えるように、ラッパーの`style`の`--per-view`として保存する。プロジェクトのCSSでは、画面幅ごとの上限を`--bge-carousel-max-per-view`で指定できる。このパッケージのCSSは、この2つから実際の表示枚数`--bge-carousel-per-view`を計算する。詳細は[`@burger-editor/css`の`docs/carousel.md`](../css/docs/carousel.md)を参照。
 
-同梱のCSSだけで、スライドが横に並び、1枚ずつスナップしてスクロールする。パターンが`native`のカルーセルでは、`::scroll-button()`と`::scroll-marker`に対応したブラウザで、矢印とドットもCSSだけで表示する。公開ページでの動作はカルーセルのパターンで決まり、[`@burger-editor/runtime`](../runtime/README.md)が初期化する。
+同梱のCSSだけで、スライドが横に並び、1枚ずつスナップしてスクロールする。公開ページでの動作はカルーセルのパターンで決まり、[`@burger-editor/runtime`](../runtime/README.md)が初期化する。
 
 ### `image`と`carousel`の必須入力
 
