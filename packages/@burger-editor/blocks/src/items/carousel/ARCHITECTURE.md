@@ -29,26 +29,20 @@
 ```mermaid
 flowchart TD
     config["burgereditor.config.*<br>itemOptions.carousel.patterns"]
-    subgraph edit["編集とエージェントの書き込み（blocks）"]
-        resolve["resolveCarouselPatterns()<br>name、label、useProps"]
-        normalize["normalizeItemData()<br>パターン名の記録と、usePropsにない設定のリセット"]
-    end
-    subgraph bundle["公開ページのビルド（build）"]
-        entry["generateRuntimeEntry()<br>moduleの静的なインポート"]
-    end
-    subgraph page["公開ページ"]
-        html["保存済みのHTML<br>data-bge-*、--per-view"]
-        css["blocksのCSS<br>レイアウトと実際の表示枚数"]
-        init["initBurgerEditorRuntime()<br>CarouselPropsの作成とパターンの選択"]
-        pattern["パターン<br>CarouselPatternSetup"]
-    end
+    resolve["blocks（保存時）<br>resolveCarouselPatterns()<br>name、label、useProps"]
+    normalize["blocks（保存時）<br>normalizeItemData()<br>パターン名を記録<br>useProps以外の<br>設定をリセット"]
+    entry["build（ビルド時）<br>generateRuntimeEntry()<br>moduleの静的な<br>インポート"]
+    html["保存済みの<br>HTML"]
+    css["blocks（CSS）<br>レイアウトと<br>実際の表示枚数"]
+    init["runtime（公開ページ）<br>initBurgerEditorRuntime()<br>CarouselPropsの作成と<br>パターンの選択"]
+    pattern["パターンの関数<br>CarouselPatternSetup"]
     config --> resolve
     resolve --> normalize
     normalize --> html
     config --> entry
     entry -->|"パターンの関数"| init
-    html --> css
-    html --> init
+    html -->|"--per-view"| css
+    html -->|"data-bge-*、--per-view"| init
     init --> pattern
     css -.->|"--bge-carousel-per-view"| pattern
 ```
