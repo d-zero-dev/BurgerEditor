@@ -13,7 +13,10 @@ import { hostGuard } from './agent/host-guard.js';
 import { createAgentRoutes } from './agent/route.js';
 import { HEALTH_CHECK_END_POINT } from './constants.js';
 import { defaultConfig } from './model/default-config.js';
-import { createResolverStateStore } from './resolver-state-store.js';
+import {
+	createResolverStateStore,
+	type ResolverStateStore,
+} from './resolver-state-store.js';
 import { createContentApi } from './routes/content-api.js';
 import { createFileApi } from './routes/file-api.js';
 import { createPageRoutes } from './routes/pages.js';
@@ -29,6 +32,11 @@ export interface CreateAppOptions {
 	readonly config: LocalServerConfig;
 	/** Pre-loaded resolver state. `null`/omitted when `virtualTree.enabled` is `false`. */
 	readonly resolverState?: ResolverState | null;
+	/**
+	 * The store to read and write through, when something outside the app has to
+	 * share its lock (the file watcher). `resolverState` is ignored then.
+	 */
+	readonly store?: ResolverStateStore;
 	/** `null`/omitted (agent.enabled: false) mounts the agent/WS sub-apps in a 404-everything state. */
 	readonly agent?: AgentDeps | null;
 	/**
@@ -70,7 +78,7 @@ export interface CreateAppOptions {
  */
 export function createApp(options: CreateAppOptions) {
 	const { config } = options;
-	const store = createResolverStateStore(options.resolverState ?? null);
+	const store = options.store ?? createResolverStateStore(options.resolverState ?? null);
 	const agent = options.agent ?? null;
 	const ctx: AppContext = { config, store, agent };
 	// Resolved once here, so a patterns list that cannot be used fails when the

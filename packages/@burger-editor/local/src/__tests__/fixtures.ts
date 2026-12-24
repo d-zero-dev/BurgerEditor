@@ -7,8 +7,10 @@ import type { LocalServerConfig } from '../types.js';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
+import { computeContentHash } from '@burger-editor/cli';
 import { mkdtempDisposable } from '@d-zero/shared/mkdtemp-disposable';
 import { testClient } from 'hono/testing';
+import { vi } from 'vitest';
 import { WebSocket } from 'ws';
 
 import { createAgentAuth } from '../agent/auth.js';
@@ -332,3 +334,37 @@ export function nextClose(ws: WebSocket): Promise<{ code: number; reason: string
 // second import from `ws`.
 
 export { WebSocketServer } from 'ws';
+
+/** What an external editor saves in {@link externalSaveAfterWrite}. */
+export const EXTERNAL_PAGE =
+	'<html><body><div class="content"><p>saved by an external editor</p></div></body></html>';
+
+/**
+ * Saves {@link EXTERNAL_PAGE} over the page right after the next write by
+ * `local` has replaced it — between the write and everything `local` does
+ * next. `writtenHash()` is the hash of what `local` wrote.
+ * @param filePath - The page `local` is about to write, saved over by the external editor
+ * @example
+ * ```ts
+ * using external = externalSaveAfterWrite(filePath);
+ * await app.request('/api/content', init);
+ * external.writtenHash();
+ * ```
+ */
+export function externalSaveAfterWrite(
+	filePath: string,
+): Disposable & { readonly writtenHash: () => string | undefined } {
+	const rename = fs.rename;
+	let written: string | undefined;
+	const spy = vi.spyOn(fs, 'rename').mockImplementationOnce(async (from, to) => {
+		await rename(from, to);
+		written = await computeContentHash(filePath);
+		await fs.writeFile(filePath, EXTERNAL_PAGE, 'utf8');
+	});
+	return {
+		writtenHash: () => written,
+		[Symbol.dispose]() {
+			spy.mockRestore();
+		},
+	};
+}

@@ -16,6 +16,7 @@ import { createApp } from '../app.js';
 import { createLocalServer } from '../create-local-server.js';
 import { log } from '../helpers/debug.js';
 import { getUserConfig } from '../model/get-user-config.js';
+import { createResolverStateStore } from '../resolver-state-store.js';
 
 import { loadResolverStateOrExit } from './load-resolver-state-or-exit.js';
 
@@ -70,6 +71,9 @@ export async function bootLocalServer(
 	// watcher/hub timer holding the event loop open. Ownership moves to the
 	// returned handle only once the server is listening.
 	await using stack = new AsyncDisposableStack();
+	// Shared by the app's writes and the file watcher, which must not judge a
+	// page halfway through one
+	const store = createResolverStateStore(resolverState);
 	// Created regardless of `agent.enabled`: on a non-loopback bind the token
 	// gates the pages and `/api/content` / `/api/file` too, not only the agent.
 	const auth = stack.use(await createAgentAuth(config.host, configDir));
@@ -84,13 +88,14 @@ export async function bootLocalServer(
 			stack.use(
 				createFsWatcher(config.documentRoot, {
 					hub,
+					store,
 					indexFileName: config.indexFileName,
 				}),
 			);
 		}
 	}
 
-	const app = createApp({ config, resolverState, agent, auth });
+	const app = createApp({ config, store, agent, auth });
 	const local = stack.use(
 		await createLocalServer({ app, hostname: config.host, port: config.port }),
 	);

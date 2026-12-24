@@ -4,8 +4,11 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 
 import { computeContentHash } from '@burger-editor/cli';
+import { writeFileAtomically } from '@burger-editor/file-io';
 import { mkdtempDisposable } from '@d-zero/shared/mkdtemp-disposable';
 import { afterEach, describe, expect, test, vi } from 'vitest';
+
+import { createResolverStateStore } from '../resolver-state-store.js';
 
 import { createFsWatcher, __handleChangeForTest, type FsWatcher } from './fs-watcher.js';
 import { createAgentHub } from './hub.js';
@@ -280,7 +283,11 @@ describe('createFsWatcher', () => {
 			// (2 -> 3), which is what `sent` should end up carrying.
 			hub.revisions.bump('/a.html', await computeContentHash(filePath));
 
-			watcher = createFsWatcher(tmp.path, { hub, indexFileName: 'index.html' });
+			watcher = createFsWatcher(tmp.path, {
+				hub,
+				store: createResolverStateStore(null),
+				indexFileName: 'index.html',
+			});
 			await waitForProbe(tmp.path, trackProcessedPages(hub));
 			await fs.writeFile(filePath, '<p>externally edited</p>', 'utf8');
 
@@ -340,7 +347,11 @@ describe('createFsWatcher', () => {
 		hub = createAgentHub({ pingIntervalMs: 60_000 });
 		const { sent } = connectTab(hub, '/untouched.html');
 
-		watcher = createFsWatcher(tmp.path, { hub, indexFileName: 'index.html' });
+		watcher = createFsWatcher(tmp.path, {
+			hub,
+			store: createResolverStateStore(null),
+			indexFileName: 'index.html',
+		});
 		await fs.writeFile(filePath, '<p>externally edited</p>', 'utf8');
 
 		// No baseline means nothing to compare against — give the watcher a
@@ -366,7 +377,11 @@ describe('createFsWatcher', () => {
 		// what it just wrote, BEFORE the (debounced) fs.watch callback fires.
 		hub.revisions.bump('/a.html', await computeContentHash(filePath));
 
-		watcher = createFsWatcher(tmp.path, { hub, indexFileName: 'index.html' });
+		watcher = createFsWatcher(tmp.path, {
+			hub,
+			store: createResolverStateStore(null),
+			indexFileName: 'index.html',
+		});
 
 		await new Promise((resolve) => setTimeout(resolve, 200));
 		expect(sent).toEqual([
@@ -384,7 +399,11 @@ describe('createFsWatcher', () => {
 		const { sent } = connectTab(hub, '/a.html');
 		hub.revisions.bump('/a.html', await computeContentHash(filePath));
 
-		watcher = createFsWatcher(tmp.path, { hub, indexFileName: 'index.html' });
+		watcher = createFsWatcher(tmp.path, {
+			hub,
+			store: createResolverStateStore(null),
+			indexFileName: 'index.html',
+		});
 		watcher.dispose();
 
 		await fs.writeFile(filePath, '<p>externally edited after dispose</p>', 'utf8');
@@ -409,7 +428,11 @@ describe('createFsWatcher', () => {
 			hub = createAgentHub({ pingIntervalMs: 60_000 });
 			const { sent } = connectTab(hub, '/untouched.html');
 
-			watcher = createFsWatcher(tmp.path, { hub, indexFileName: 'index.html' });
+			watcher = createFsWatcher(tmp.path, {
+				hub,
+				store: createResolverStateStore(null),
+				indexFileName: 'index.html',
+			});
 			const processed = trackProcessedPages(hub);
 			await waitForProbe(tmp.path, processed);
 
@@ -446,7 +469,11 @@ describe('createFsWatcher', () => {
 			// file, so there is still no baseline to compare against.
 			hub.revisions.ensure('/a.html');
 
-			watcher = createFsWatcher(tmp.path, { hub, indexFileName: 'index.html' });
+			watcher = createFsWatcher(tmp.path, {
+				hub,
+				store: createResolverStateStore(null),
+				indexFileName: 'index.html',
+			});
 			const processed = trackProcessedPages(hub);
 			await waitForProbe(tmp.path, processed);
 
@@ -487,7 +514,11 @@ describe('createFsWatcher', () => {
 			await fs.writeFile(stagingPath, newContent, 'utf8');
 			const newHash = await computeContentHash(stagingPath);
 
-			watcher = createFsWatcher(tmp.path, { hub, indexFileName: 'index.html' });
+			watcher = createFsWatcher(tmp.path, {
+				hub,
+				store: createResolverStateStore(null),
+				indexFileName: 'index.html',
+			});
 			const processed = trackProcessedPages(hub);
 			await waitForProbe(tmp.path, processed);
 
@@ -518,7 +549,11 @@ describe('createFsWatcher', () => {
 			const { sent } = connectTab(hub, '/a.html');
 			hub.revisions.bump('/a.html', await computeContentHash(filePath));
 
-			watcher = createFsWatcher(tmp.path, { hub, indexFileName: 'index.html' });
+			watcher = createFsWatcher(tmp.path, {
+				hub,
+				store: createResolverStateStore(null),
+				indexFileName: 'index.html',
+			});
 			const processed = trackProcessedPages(hub);
 			await waitForProbe(tmp.path, processed);
 			watcher.dispose();
@@ -537,6 +572,7 @@ describe('createFsWatcher', () => {
 			controlHub = createAgentHub({ pingIntervalMs: 60_000 });
 			controlWatcher = createFsWatcher(tmp.path, {
 				hub: controlHub,
+				store: createResolverStateStore(null),
 				indexFileName: 'index.html',
 			});
 			const controlProcessed = trackProcessedPages(controlHub);
@@ -558,6 +594,92 @@ describe('createFsWatcher', () => {
 				{ type: 'welcome', sessionId: expect.any(String), revision: 1 },
 			]);
 			expect(hub.events.since(0).events).toEqual([]);
+		},
+	);
+});
+
+describe('a change judged while local holds the lock', () => {
+	/** Longer than the watcher's debounce, so the judgement of a change is waiting. */
+	const PAST_DEBOUNCE_MS = 500;
+	const sleep = () => new Promise((resolve) => setTimeout(resolve, PAST_DEBOUNCE_MS));
+	const reloads = (sent: readonly unknown[]) =>
+		sent.filter((m) => (m as { type: string }).type === 'reload');
+
+	/** A watched page with a baseline and an open tab. */
+	async function watchPage() {
+		tmp = await mkdtempDisposable('bge-fs-watcher-lock-');
+		const filePath = path.join(tmp.path, 'a.html');
+		await fs.writeFile(filePath, '<p>original</p>', 'utf8');
+		hub = createAgentHub({ pingIntervalMs: 60_000 });
+		const { sent } = connectTab(hub, '/a.html');
+		hub.revisions.bump('/a.html', await computeContentHash(filePath));
+		const store = createResolverStateStore(null);
+		watcher = createFsWatcher(tmp.path, { hub, store, indexFileName: 'index.html' });
+		await waitForProbe(tmp.path, trackProcessedPages(hub));
+		return { filePath, sent, store };
+	}
+
+	test('waits for a save in progress, and then sees its own write', async () => {
+		const { filePath, sent, store } = await watchPage();
+
+		await store.withStateLock(async () => {
+			await fs.writeFile(filePath, '', 'utf8');
+			await sleep();
+			await fs.writeFile(filePath, '<p>saved by local</p>', 'utf8');
+			hub?.revisions.bump('/a.html', await computeContentHash(filePath));
+		});
+		await sleep();
+		await store.withStateLock(async () => {});
+
+		expect(hub?.revisions.get('/a.html')?.revision).toBe(3);
+		expect(reloads(sent)).toEqual([]);
+		expect(hub?.events.since(0).events).toEqual([]);
+	});
+
+	test('is dropped when the watcher is disposed while it waits', async () => {
+		const { filePath, sent, store } = await watchPage();
+
+		await store.withStateLock(async () => {
+			await fs.writeFile(filePath, '<p>external</p>', 'utf8');
+			await sleep();
+			watcher?.[Symbol.dispose]();
+		});
+		await store.withStateLock(async () => {});
+
+		expect(hub?.revisions.get('/a.html')?.revision).toBe(2);
+		expect(reloads(sent)).toEqual([]);
+	});
+});
+
+describe('watching a page that a save replaced', () => {
+	test(
+		'still detects the changes made after the page file was replaced',
+		{ timeout: testTimeoutFor(3) },
+		async () => {
+			tmp = await mkdtempDisposable('bge-fs-watcher-replaced-');
+			const filePath = path.join(tmp.path, 'a.html');
+			await fs.writeFile(filePath, '<p>original</p>', 'utf8');
+			hub = createAgentHub({ pingIntervalMs: 60_000 });
+			const { sent } = connectTab(hub, '/a.html');
+			hub.revisions.bump('/a.html', await computeContentHash(filePath));
+			watcher = createFsWatcher(tmp.path, {
+				hub,
+				store: createResolverStateStore(null),
+				indexFileName: 'index.html',
+			});
+			await waitForProbe(tmp.path, trackProcessedPages(hub));
+			const reloads = () =>
+				sent.filter((m) => (m as { type: string }).type === 'reload').length;
+
+			for (const [i, content] of ['<p>first</p>', '<p>second</p>'].entries()) {
+				await writeFileAtomically(filePath, content);
+				await waitUntil(() => reloads() > i, {
+					what: `a reload for external change ${i + 1}`,
+					state: () => ({ sent }),
+				});
+			}
+
+			expect(reloads()).toBe(2);
 		},
 	);
 });
