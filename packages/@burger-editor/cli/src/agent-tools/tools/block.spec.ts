@@ -9,8 +9,13 @@ import { itemImport } from '@burger-editor/core';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 
 import * as h from '../../handlers.js';
-import { type AgentToolFixture, makeFixture } from '../__tests__/fixture.js';
+import {
+	type AgentToolFixture,
+	externalSaveAfter,
+	makeFixture,
+} from '../__tests__/fixture.js';
 import { AgentError, toAgentError } from '../errors.js';
+import { verifyReadToken } from '../read-token.js';
 
 import {
 	blockDeleteTool,
@@ -508,5 +513,62 @@ describe('a write that leaves a link or a slide without a name is refused with `
 		expect(await fs.readFile(path.join(fixture.docRoot, 'about.html'), 'utf8')).toBe(
 			before,
 		);
+	});
+});
+
+describe('readToken after a write is stale when an external editor saved in between', () => {
+	const writes: readonly (readonly [
+		string,
+		{ run: (ctx: never, args: never) => Promise<unknown> },
+		Record<string, unknown>,
+	])[] = [
+		['block_insert', blockInsertTool, { index: 0, spec: { catalog: 'wysiwyg' } }],
+		[
+			'block_replace',
+			blockReplaceTool,
+			{ target: { index: 0 }, spec: { catalog: 'wysiwyg' } },
+		],
+		['block_delete', blockDeleteTool, { target: { index: 0 } }],
+		['block_move', blockMoveTool, { target: { index: 0 }, to: 1 }],
+		['block_duplicate', blockDuplicateTool, { target: { index: 0 } }],
+		['block_ensure_id', blockEnsureIdTool, { target: { index: 0 } }],
+		[
+			'item_update',
+			itemUpdateTool,
+			{ target: { index: 1 }, itemIndex: 0, data: { wysiwyg: '<p>x</p>' } },
+		],
+		['page_update', pageUpdateTool, { ops: [{ op: 'delete', index: 0 }] }],
+	];
+
+	test.each(writes)(
+		'%s returns a token the next call is accepted with, without an external save',
+		async (_name, tool, args) => {
+			const filePath = path.join(fixture.docRoot, 'about.html');
+			const token = await readToken();
+
+			const result = (await tool.run(
+				fixture.ctx as never,
+				{ path: 'about.html', readToken: token, ...args } as never,
+			)) as { readToken: string };
+
+			await expect(
+				verifyReadToken(result.readToken, 'about.html', filePath),
+			).resolves.toEqual({ ok: true });
+		},
+	);
+
+	test.each(writes)('%s', async (_name, tool, args) => {
+		const filePath = path.join(fixture.docRoot, 'about.html');
+		const token = await readToken();
+		using _ = externalSaveAfter('rename', filePath);
+
+		const result = (await tool.run(
+			fixture.ctx as never,
+			{ path: 'about.html', readToken: token, ...args } as never,
+		)) as { readToken: string };
+
+		await expect(
+			verifyReadToken(result.readToken, 'about.html', filePath),
+		).resolves.toEqual({ ok: false, reason: 'stale' });
 	});
 });

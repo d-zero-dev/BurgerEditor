@@ -137,6 +137,7 @@ graph TD
 - `createItem()`の戻り値は、スプレッド構文で展開できない。テスト用のゲッター（`_`）が例外をスローするためである。定義を組み合わせるときは、`createItem()`に渡す前の定義オブジェクトを使う。
 - React Compilerは、オブジェクトのメソッドの短縮記法で書いたコンポーネントを、警告なしに対象から除外する。そのため、アイテムの`Editor`は`editor.tsx`に名前付きの関数として定義する。`eslint-disable-next-line react-hooks/exhaustive-deps`を書いた場合も、そのコンポーネント全体が対象外になる（`useMountEffect()`か`useEffectEvent`を使って避ける）。アイテムごとに期待するコンパイル状態は、CIの`yarn verify:react-compiler`で検査する。`BGE_NO_COMPILER=1`を指定すると、React Compilerを使わずにビルドとテストを実行できる。
 - `readToken`はセキュリティ境界ではない。エージェントに、書き込みの前に必ずページを読み取らせるためのトークンで、ページのパスと内容のハッシュを含む。偽造は防がない。パスのセキュリティ境界は、documentRootの外を指すパスを拒否する`resolvePathInput()`である（`PathOutsideDocumentRootError`をスローする）。
+- `local`が自分の保存を外部の変更と取り違えないように、次の条件を守る。ページの保存は、`file-io`の`writeFileAtomically()`で置き換える。`local`の書き込みと、ファイル監視（`fs-watcher.ts`）の判定は、`ResolverStateStore`の同じロックの中で行う。記録するハッシュと`readToken`は、ファイルを読み直さず、書き込んだ内容から作る。ページを書くエージェント向けツールは、書いたページの`readToken`を返す（返さないと、`local`は何も書いていないと判定する）。
 - 同じ範囲を2つの`runtime`が管理しないように、documentに共有レジストリ（`Symbol.for()`のキー）を置く。別々のバンドルに含まれる`runtime`の間でも有効である（`runtime/src/registry.ts`）。
 - `local`のすべてのルートに認証を適用する。`createApp()`は、`hostGuard`（DNSリバインディング対策）、`tokenLogin`、`requireAuth`（ループバックアドレス以外で待ち受けるときは認証を必須にする）の3つのミドルウェアを、この順に全ルートの前で実行する。`requireAuth`の対象外は、`/api/health`（機密情報を返さない）と、独自に認証する`/api/agent/*`と`/ws/*`だけである。この2つの配下にルートを追加するときは、そのルートに認証を実装する。`requireAuth`は、Agent Hubを無効にしても有効である。
 

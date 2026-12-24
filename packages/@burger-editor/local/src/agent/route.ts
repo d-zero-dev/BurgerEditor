@@ -7,6 +7,8 @@ import type { BlockOp } from '@burger-editor/cli/block-op';
 import type { ResolverState } from '@burger-editor/file-io';
 import type { Context } from 'hono';
 
+import path from 'node:path';
+
 import {
 	agentInstructions,
 	agentTools,
@@ -14,6 +16,9 @@ import {
 	applyBlockOps,
 	applyBlockOpToHtml,
 	computeContentHash,
+	decodeReadToken,
+	encodeReadToken,
+	hashContent,
 	issueReadToken,
 	renderBlockHtml,
 	toAgentError,
@@ -23,12 +28,15 @@ import { listBlocks, NoEditableAreaError } from '@burger-editor/core';
 import {
 	loadContent,
 	loadResolverState,
+	PathOutsideDocumentRootError,
 	saveContent,
 	resolvePathInput,
+	toLogicalPath,
 } from '@burger-editor/file-io';
 import { Hono } from 'hono';
 import { z } from 'zod';
 
+import { contentHashOrMissing } from '../helpers/content-hash-or-missing.js';
 import { log } from '../helpers/debug.js';
 import { normalizeLogicalPath } from '../helpers/normalize-logical-path.js';
 
@@ -454,7 +462,16 @@ async function runOnDisk(
 			);
 			deps.setResolverState(state);
 		}
-		await syncRegistryAfterDiskApply(hub, tool, toolName, pathInput, userConfig, ctx);
+		await syncRegistryAfterDiskApply(
+			hub,
+			tool,
+			toolName,
+			result,
+			pathInput,
+			userConfig,
+			ctx,
+			deps.getResolverState(),
+		);
 		notifyPageEvent(hub, toolName, result);
 		if (
 			!tool.annotations?.readOnlyHint &&
@@ -467,7 +484,7 @@ async function runOnDisk(
 			// passed, not necessarily the same key a subscriber comparing
 			// pages across events would expect.
 			const normalizedPage = pathInput
-				? normalizeLogicalPath(pathInput, userConfig.indexFileName)
+				? toPageKey(pathInput, userConfig, ctx, deps.getResolverState())
 				: undefined;
 			hub.events.append(
 				toolName === 'front_matter_set' ? 'front-matter-changed' : 'content-saved',
@@ -488,47 +505,66 @@ async function runOnDisk(
  * without going through it — leaving `persistedHash` pointing at the
  * pre-write content. The very next relayed op would then trip the
  * "external-change" check against a change WE made and reject as
- * `stale` with no way out. So: re-hash, bump when the content moved, and
- * tell every tab on that page to reload (they're now behind disk). A
- * read-only tool only seeds `persistedHash` when the page has never been
- * seen, so the external-change check has a baseline from the first read.
+ * `stale` with no way out. So: record the hash of what was written, bump when
+ * the content moved, and tell every tab on that page to reload (they're now
+ * behind disk). A call that wrote nothing (a read, a dry run) seeds
+ * `persistedHash` when the page has never been seen, so the external-change
+ * check has a baseline from the first read, and reports a difference from a
+ * recorded one as an external change.
  * @param hub
  * @param tool
  * @param toolName
+ * @param result - What `tool.run` returned
  * @param pathInput
  * @param userConfig
- * @param ctx
+ * @param ctx - The one the tool ran with
+ * @param stateAfter - The resolver state after the tool ran
  */
 async function syncRegistryAfterDiskApply(
 	hub: AgentHub,
 	tool: AgentTool<unknown, unknown>,
 	toolName: string,
+	result: unknown,
 	pathInput: string | undefined,
 	userConfig: LocalServerConfig,
 	ctx: CliContext,
+	stateAfter: ResolverState | null,
 ): Promise<void> {
-	if (!pathInput) {
+	// A tool that wrote a page returns a readToken of what it wrote, naming the
+	// page: the `to` of `page_concat` and the like, which `pathInput` is not.
+	// Reading the file instead could record an external editor's later save as ours
+	const written = tool.annotations?.readOnlyHint
+		? null
+		: decodeReadToken((result as { readToken?: string }).readToken ?? '');
+	const writtenPath = written?.path ?? pathInput;
+	if (!writtenPath) {
 		return;
 	}
-	const normalizedPage = normalizeLogicalPath(pathInput, userConfig.indexFileName);
+	const normalizedPage = toPageKey(writtenPath, userConfig, ctx, stateAfter);
 	let currentHash: string;
-	try {
-		const filePath = resolvePathInput(pathInput, ctx.config, ctx.resolverState);
-		currentHash = await computeContentHash(filePath);
-	} catch (error) {
-		// page_delete / page_rename leave nothing to hash at `pathInput`.
-		if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
-			return;
+	if (written) {
+		currentHash = written.contentHash;
+	} else {
+		try {
+			const filePath = resolvePathInput(writtenPath, ctx.config, ctx.resolverState);
+			currentHash = await computeContentHash(filePath);
+		} catch (error) {
+			// page_delete leaves nothing to hash
+			if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+				return;
+			}
+			throw error;
 		}
-		throw error;
 	}
 	const entry = hub.revisions.ensure(normalizedPage);
-	if (tool.annotations?.readOnlyHint) {
-		// A read is the agent's acknowledgement of the current disk state:
-		// re-seed persistedHash so an external edit that already happened is
-		// not re-reported as `stale` on the next browser-relayed op after the
-		// agent has re-read the page (the tabs were told to reload when the
-		// drift was first detected).
+	if (!written) {
+		// Nothing was written (a read, a dry run), so a difference is somebody
+		// else's save. The watcher waits for this call, so it would find the hash
+		// recorded and report nothing: report it here
+		if (isExternallyChanged(entry, currentHash)) {
+			recordExternalChange(hub, normalizedPage, currentHash);
+			return;
+		}
 		hub.revisions.setPersistedHash(normalizedPage, currentHash);
 		return;
 	}
@@ -670,7 +706,7 @@ async function runViaBrowserOrDisk(
 	// same way (`/` -> `/<indexFileName>`) before using either as a TabHub /
 	// RevisionRegistry key, or a root-page tab never matches an agent's
 	// fully-qualified path (see create-editor.ts's matching normalization).
-	const normalizedPage = normalizeLogicalPath(pathInput, userConfig.indexFileName);
+	const normalizedPage = toPageKey(pathInput, userConfig, ctx);
 	// Only whether some tab has the page open decides browser vs disk here; the
 	// tab to relay to is chosen once, below, when the disk hash is known
 	const tabOpen = hub.tabHub.primaryTabFor(normalizedPage) !== null;
@@ -707,22 +743,8 @@ async function runViaBrowserOrDisk(
 				currentHash,
 				entry.persistedHash,
 			);
-			// Bump persistedHash to currentHash here, same as
-			// `fs-watcher.ts`'s `handleChange` does for the same condition —
-			// whichever of the two independent detectors (this invoke-time
-			// check, or fs.watch) observes the drift first must claim it by
-			// advancing persistedHash. Otherwise the other detector later
-			// compares against the same stale persistedHash, also concludes
-			// "changed", and double-reports: two `content-changed` events and
-			// two tab reloads for one external edit.
-			const bumped = hub.revisions.bump(normalizedPage, currentHash);
-			hub.tabHub.reloadOthers(normalizedPage, null, bumped.revision, 'external-change');
-			hub.events.append('content-changed', { page: normalizedPage });
-			throw new AgentError(
-				'stale',
-				'The page on disk changed outside local (e.g. an external editor). ' +
-					'Re-read with page_blocks and retry.',
-			);
+			recordExternalChange(hub, normalizedPage, currentHash);
+			throw externalChangeError();
 		}
 		// Now that the disk hash is known, prefer a tab showing it over one that is
 		// behind (a tab told to reload, or served older content), even if the one
@@ -773,13 +795,14 @@ async function runViaBrowserOrDisk(
 			// would be applied by index to the tab — so take the tab's content
 			// onto disk once, and make the agent re-read before it mutates.
 			log('primary tab for %s has unsaved normalization — writing it', normalizedPage);
-			await saveContent(
+			await refuseIfChanged(hub, normalizedPage, filePath, currentHash);
+			const written = await saveContent(
 				filePath,
 				primary.normalizedHtml,
 				ctx.config.editableArea,
 				loaded.frontMatter,
 			);
-			const normalizedHash = await computeContentHash(filePath);
+			const normalizedHash = hashContent(written);
 			const bumped = hub.revisions.bump(normalizedPage, normalizedHash);
 			hub.tabHub.commit(primary.id, normalizedHash);
 			hub.tabHub.reloadOthers(normalizedPage, primary.id, bumped.revision, 'other-tab');
@@ -789,7 +812,9 @@ async function runViaBrowserOrDisk(
 				'The open tab had normalized this page (e.g. wrapped raw HTML into blocks) ' +
 					'without saving it, so its blocks differed from disk. That content is now ' +
 					'on disk — re-read with page_blocks and retry.',
-				{ readToken: await issueReadToken(pathInput, filePath) },
+				{
+					readToken: encodeReadToken({ path: pathInput, contentHash: normalizedHash }),
+				},
 			);
 		}
 
@@ -869,14 +894,26 @@ async function runViaBrowserOrDisk(
 			throw error;
 		}
 
-		await saveContent(filePath, lastHtml, ctx.config.editableArea, loaded.frontMatter);
-		const newHash = await computeContentHash(filePath);
+		// The tab may have taken a while to answer, and the watcher waits for this
+		// call to finish. An external save made meanwhile would be overwritten
+		// without anybody being told, so it is not written over. One made after
+		// this check, while `saveContent` formats, still is: the check and the
+		// write cannot be one operation
+		await refuseIfChanged(hub, normalizedPage, filePath, currentHash);
+
+		const written = await saveContent(
+			filePath,
+			lastHtml,
+			ctx.config.editableArea,
+			loaded.frontMatter,
+		);
+		const newHash = hashContent(written);
 		const bumped = hub.revisions.bump(normalizedPage, newHash);
 		hub.tabHub.setSyncedHash(primary.id, newHash);
 		hub.tabHub.reloadOthers(normalizedPage, primary.id, bumped.revision, 'other-tab');
 		hub.events.append('content-saved', { page: normalizedPage, appliedTo: 'browser' });
 
-		const readToken = await issueReadToken(pathInput, filePath);
+		const readToken = encodeReadToken({ path: pathInput, contentHash: newHash });
 		const result = buildBrowserResult(toolName, pathInput, ops, lastHtml);
 		return c.json({
 			ok: true,
@@ -887,6 +924,99 @@ async function runViaBrowserOrDisk(
 	} catch (error) {
 		return errorResponse(c, error);
 	}
+}
+
+/**
+ * Take a change somebody else made to the page on disk: record it, tell every
+ * tab on the page to reload, and publish `content-changed`.
+ *
+ * Why record it here: `fs-watcher.ts`'s `handleChange` detects the same
+ * condition. Whichever of the two sees it first must claim it by advancing
+ * `persistedHash`, or the other one compares against the same stale hash and
+ * reports one external edit twice (two `content-changed` events, two reloads).
+ * @param hub
+ * @param normalizedPage
+ * @param currentHash - Of the file as it is now
+ */
+function recordExternalChange(
+	hub: AgentHub,
+	normalizedPage: string,
+	currentHash: string,
+): void {
+	const bumped = hub.revisions.bump(normalizedPage, currentHash);
+	hub.tabHub.reloadOthers(normalizedPage, null, bumped.revision, 'external-change');
+	hub.events.append('content-changed', { page: normalizedPage });
+}
+
+/** What the agent is told when its call met an external change. */
+function externalChangeError(): AgentError {
+	return new AgentError(
+		'stale',
+		'The page on disk changed outside local (e.g. an external editor). ' +
+			'Re-read with page_blocks and retry.',
+	);
+}
+
+/**
+ * Right before a write of the relay path: refuse it when the file no longer is
+ * what the call verified.
+ * @param hub
+ * @param normalizedPage
+ * @param filePath
+ * @param verifiedHash
+ * @throws {AgentError} `stale`, after recording the external change
+ */
+async function refuseIfChanged(
+	hub: AgentHub,
+	normalizedPage: string,
+	filePath: string,
+	verifiedHash: string,
+): Promise<void> {
+	const hash = await contentHashOrMissing(filePath);
+	if (hash === verifiedHash) {
+		return;
+	}
+	log('%s changed on disk during the call', normalizedPage);
+	recordExternalChange(hub, normalizedPage, hash);
+	throw externalChangeError();
+}
+
+/**
+ * The key a page has in the Agent Hub, whichever way the agent named it. A
+ * browser tab and `/api/content` use logical paths with a leading `/`, while
+ * `resolvePathInput` also accepts `about.html`, an absolute disk path and,
+ * under `virtualTree`, the file name of the page. Two keys for one page would
+ * make `local` take its own save for somebody else's.
+ * @param pathInput
+ * @param userConfig
+ * @param ctx - With the state `pathInput` is resolved in
+ * @param stateAfter - The state after the call, when it wrote: a write can give
+ * the page another logical path
+ */
+function toPageKey(
+	pathInput: string,
+	userConfig: LocalServerConfig,
+	ctx: CliContext,
+	stateAfter: ResolverState | null = ctx.resolverState,
+): string {
+	let logical = pathInput;
+	try {
+		const filePath = resolvePathInput(pathInput, ctx.config, ctx.resolverState);
+		const diskName = path
+			.relative(userConfig.documentRoot, filePath)
+			.split(path.sep)
+			.join('/');
+		logical = (stateAfter && toLogicalPath(stateAfter, diskName)) || diskName;
+	} catch (error) {
+		// Outside documentRoot: the call that resolves it reports that
+		if (!(error instanceof PathOutsideDocumentRootError)) {
+			throw error;
+		}
+	}
+	return normalizeLogicalPath(
+		'/' + logical.replace(/^\/+/, ''),
+		userConfig.indexFileName,
+	);
 }
 
 /**

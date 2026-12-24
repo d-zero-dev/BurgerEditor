@@ -1,3 +1,4 @@
+import type { ResolverStateStore } from '../resolver-state-store.js';
 import type { AgentHub } from './hub.js';
 
 import fs from 'node:fs';
@@ -17,6 +18,12 @@ export interface FsWatcher extends Disposable {
 
 export interface FsWatcherOptions {
 	readonly hub: AgentHub;
+	/**
+	 * The store whose lock every write of `local` runs under. A change is judged
+	 * under the same lock, so that a save is either not started or written and
+	 * recorded — never halfway.
+	 */
+	readonly store: ResolverStateStore;
 	readonly indexFileName: string;
 }
 
@@ -44,14 +51,21 @@ const FS_WATCH_DEBOUNCE_MS = 50;
  * this is the proactive complement `editor_wait_for_event` needs to report a
  * `content-changed` event without the agent polling anything itself).
  *
+ * **Own saves**: a change is judged under the lock `local` writes under, after
+ * the write has recorded its hash. A write from another process (the CLI, or
+ * the MCP server when it does not route through `local`) is an external change.
+ *
+ * **Replaced files**: a save replaces the page with another file, and the
+ * recursive watcher goes on reporting changes to it, so the watcher is not
+ * created again after a save.
+ *
  * **Scope**: only meaningful when `virtualTree` is disabled, i.e. a page's
  * disk-relative path IS its logical path. Under `virtualTree`, a disk
  * filename (`<id>.html`) only maps back to a logical path through the live
  * `ResolverState` the `ResolverStateStore` (`resolver-state-store.ts`) owns —
- * this watcher does not consume that store, since the existing per-`invoke`
- * passive check already covers virtualTree-enabled sites correctly, and
- * wiring the store through for a proactive nice-to-have isn't worth the
- * extra coupling. `commands/server.ts`'s `bootLocalServer` only calls
+ * this watcher takes that store's lock but does not map file names through its
+ * state, since the existing per-`invoke` passive check already covers
+ * virtualTree-enabled sites correctly. `commands/server.ts`'s `bootLocalServer` only calls
  * {@link createFsWatcher} when `virtualTree.enabled` is `false`.
  *
  * **Start-up window**: on macOS `fs.watch` returns before it is actually
@@ -73,6 +87,7 @@ export function createFsWatcher(
 	options: FsWatcherOptions,
 ): FsWatcher {
 	const pendingByPath = new Map<string, NodeJS.Timeout>();
+	let disposed = false;
 
 	const watcher = fs.watch(documentRoot, { recursive: true }, (_eventType, filename) => {
 		if (!filename) {
@@ -92,17 +107,22 @@ export function createFsWatcher(
 			relativePath,
 			setTimeout(() => {
 				pendingByPath.delete(relativePath);
-				handleChange(options.hub, documentRoot, normalizedPage, relativePath).catch(
-					(error) => {
+				options.store
+					.withStateLock(async () => {
+						if (!disposed) {
+							await handleChange(options.hub, documentRoot, normalizedPage, relativePath);
+						}
+					})
+					.catch((error) => {
 						log('fs-watcher failed to process a change for %s: %o', relativePath, error);
-					},
-				);
+					});
 			}, FS_WATCH_DEBOUNCE_MS),
 		);
 	});
 
 	/** Real teardown; `[Symbol.dispose]` and the deprecated `dispose()` both forward here — neither depends on `this`. */
 	function dispose(): void {
+		disposed = true;
 		watcher.close();
 		for (const timer of pendingByPath.values()) {
 			clearTimeout(timer);
@@ -164,22 +184,15 @@ async function handleChange(
 		throw error;
 	}
 
-	// Re-read AFTER the hash computation, not before it: Linux's inotify
-	// commonly delivers two `fs.watch` callbacks for a single write (unlike
-	// macOS's FSEvents, which coalesces them) — reading `entry` once up
-	// front and awaiting `computeContentHash` would let both callbacks see
-	// the same stale `persistedHash`, both conclude "changed", and both
-	// `bump()` (revision advancing twice, two `reload`s, two
-	// `content-changed` events for one real edit). No further `await`
-	// happens between this re-read and `bump()` below, so whichever
-	// callback's continuation runs second always observes the first one's
-	// already-applied bump and no-ops here instead.
+	// Read again AFTER the hash computation, with no `await` between here and
+	// `bump()`: two calls for one write (Linux's inotify commonly delivers two
+	// `fs.watch` callbacks for it) then cannot both see the old `persistedHash`
+	// and report it twice. `createFsWatcher` also serializes them with its lock
 	const entry = hub.revisions.get(normalizedPage);
 	if (!entry || !isExternallyChanged(entry, currentHash)) {
 		// Either unchanged, a race with another callback for the same write
-		// (see above), or this IS local's own write — `local` already bumped
-		// `persistedHash` to `currentHash` synchronously before this
-		// (debounced, async) fs.watch callback ever fires.
+		// (see above), or this IS local's own write — `local` records it under
+		// the lock this runs under.
 		return;
 	}
 

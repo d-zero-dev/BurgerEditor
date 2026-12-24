@@ -5,11 +5,14 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import {
 	createTestApp,
+	externalSaveAfterWrite,
 	makeLocalServerConfig,
 	makeTmpRoots,
 	type TestApp,
 	type TmpRoots,
 } from './__tests__/fixtures.js';
+import { createApp } from './app.js';
+import { createResolverStateStore } from './resolver-state-store.js';
 
 /**
  * Spin up a fresh tmp documentRoot + assetsRoot pair. Each test gets its own
@@ -1306,5 +1309,82 @@ describe('POST /api/content keeps the Front Matter as written in the file', () =
 		const saved = await fs.readFile(path.join(documentRoot, 'page.html'), 'utf8');
 		expect(saved.slice(0, frontMatter.length + 8)).toBe(`---\n${frontMatter}---\n`);
 		expect(saved).toContain('<h1>B</h1>');
+	});
+});
+
+describe('POST /api/content when an external editor saves right after it', () => {
+	let documentRoot: string;
+	let assetsRoot: string;
+	let tmp: ({ path: string } & AsyncDisposable) | undefined;
+
+	beforeEach(async () => {
+		({ documentRoot, assetsRoot, tmp } = await makeTmpDocumentRoot());
+	});
+
+	afterEach(async () => {
+		await tmp?.[Symbol.asyncDispose]();
+	});
+
+	test('answers the hash of what it wrote, so the next save from the tab is refused', async () => {
+		const filePath = path.join(documentRoot, 'a.html');
+		await fs.writeFile(filePath, '<p>original</p>', 'utf8');
+		const app = await buildApp(documentRoot, assetsRoot, { virtualTreeEnabled: false });
+		const save = (body: Record<string, unknown>) =>
+			app.request('/api/content', {
+				method: 'POST',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify({ path: 'a.html', ...body }),
+			});
+		using external = externalSaveAfterWrite(filePath);
+
+		const first = await save({ content: '<p>from the tab</p>' });
+		const { contentHash } = (await first.json()) as { contentHash: string };
+		const second = await save({ content: '<p>again</p>', baseHash: contentHash });
+
+		expect(contentHash).toBe(external.writtenHash());
+		expect(second.status).toBe(409);
+	});
+});
+
+describe('createApp with a store of its own', () => {
+	let tmp: TmpRoots | undefined;
+
+	afterEach(async () => {
+		await tmp?.[Symbol.asyncDispose]();
+	});
+
+	test('writes under the lock of that store', async () => {
+		tmp = await makeTmpRoots('bge-route-store-', { pages: { 'a.html': '<p>a</p>' } });
+		const store = createResolverStateStore(null);
+		const app = createApp({
+			config: makeLocalServerConfig({
+				documentRoot: tmp.documentRoot,
+				editableArea: null,
+				agent: { enabled: false },
+			}),
+			store,
+		});
+		const gate = Promise.withResolvers<void>();
+		const held = store.withStateLock(() => gate.promise);
+		let answered = false;
+
+		const save = Promise.resolve(
+			app.request('/api/content', {
+				method: 'POST',
+				headers: { 'content-type': 'application/json', host: 'localhost' },
+				body: JSON.stringify({ path: '/a.html', content: '<p>b</p>' }),
+			}),
+		).then((res) => {
+			answered = true;
+			return res;
+		});
+		await new Promise((resolve) => setTimeout(resolve, 200));
+		const answeredWhileHeld = answered;
+		gate.resolve();
+		await held;
+
+		expect(answeredWhileHeld).toBe(false);
+		const res = await save;
+		expect(res.status).toBe(200);
 	});
 });

@@ -1,16 +1,19 @@
 import type { AppType } from '../app.js';
 import type { LocalServerConfig } from '../types.js';
 
+import { writeFileSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
 import { items } from '@burger-editor/blocks';
-import { computeContentHash, encodeReadToken } from '@burger-editor/cli';
+import { computeContentHash, decodeReadToken, encodeReadToken } from '@burger-editor/cli';
 import { itemImport } from '@burger-editor/core';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import {
 	createTestApp,
+	EXTERNAL_PAGE,
+	externalSaveAfterWrite,
 	makeLocalServerConfig,
 	makeTmpRoots,
 	type TestApp,
@@ -1812,5 +1815,374 @@ describe('a human save that moves the page to another logical path (virtual tree
 			'/about.html',
 		);
 		expect(sent.map((m) => (m as { type: string }).type)).toEqual(['welcome']);
+	});
+});
+
+describe('an external save right after a write by local', () => {
+	const filePath = () => path.join(documentRoot, 'a.html');
+
+	/**
+	 * @param hub
+	 * @param normalizedHtml - What the tab reports as its unsaved normalization on open
+	 * @param page
+	 */
+	function connect(
+		hub: Awaited<ReturnType<typeof buildApp>>['hub'],
+		normalizedHtml?: string,
+		page = '/a.html',
+	) {
+		const sent: unknown[] = [];
+		const sessionId = hub.tabHub.register({
+			send: (data) => sent.push(JSON.parse(data)),
+			close: () => {},
+		});
+		hub.tabHub.hello(sessionId, {
+			page,
+			revision: 1,
+			serverSession: hub.serverSession,
+			uiState: idleUiState(),
+			normalizedHtml,
+		});
+		return { sessionId, sent };
+	}
+
+	const reloads = (sent: readonly unknown[]) =>
+		sent.filter((m) => (m as { reason?: string }).reason === 'external-change');
+
+	test('a human save: the next save from the tab is refused, and the tab reloads', async () => {
+		const { app, hub } = await buildApp(makeConfig(documentRoot));
+		const { sessionId, sent } = connect(hub);
+		using external = externalSaveAfterWrite(filePath());
+		const save = (content: string) =>
+			postJson(app, '/api/content', { path: '/a.html', content, sessionId });
+
+		const first = await save(PAGE_INNER);
+		await __handleChangeForTest(hub, documentRoot, '/a.html', 'a.html');
+		const second = await save(PAGE_INNER);
+
+		expect(((await first.json()) as { contentHash: string }).contentHash).toBe(
+			external.writtenHash(),
+		);
+		expect(reloads(sent)).toHaveLength(1);
+		expect(second.status).toBe(409);
+	});
+
+	test('an agent write to disk: the token and the record are of what was written', async () => {
+		const { app, hub } = await buildApp(makeConfig(documentRoot));
+		const token = await readToken(app, '/a.html');
+		using external = externalSaveAfterWrite(filePath());
+
+		const res = await postJson(app, '/api/agent/invoke', {
+			tool: 'front_matter_set',
+			args: { path: '/a.html', patch: { title: 'x' }, readToken: token },
+		});
+
+		const body = (await res.json()) as { result: { readToken: string } };
+		expect(res.status).toBe(200);
+		expect(decodeReadToken(body.result.readToken)?.contentHash).toBe(
+			external.writtenHash(),
+		);
+		expect(hub.revisions.get('/a.html')?.persistedHash).toBe(external.writtenHash());
+	});
+
+	test('an agent op applied in a tab: the token and the record are of what was written', async () => {
+		const { app, hub } = await buildApp(makeConfig(documentRoot));
+		const { sessionId, sent } = connect(hub);
+		const token = await readToken(app, '/a.html');
+		using external = externalSaveAfterWrite(filePath());
+
+		const invoke = postJson(app, '/api/agent/invoke', {
+			tool: 'block_delete',
+			args: { path: '/a.html', target: { index: 0 }, readToken: token },
+		});
+		const apply = await waitForApply(sent);
+		hub.tabHub.resolveAck(sessionId, apply.id, 2, '');
+		const res = await invoke;
+
+		const body = (await res.json()) as { result: { readToken: string } };
+		expect(res.status).toBe(200);
+		expect(decodeReadToken(body.result.readToken)?.contentHash).toBe(
+			external.writtenHash(),
+		);
+		expect(hub.revisions.get('/a.html')?.persistedHash).toBe(external.writtenHash());
+	});
+
+	test('an external save while the tab applies the op: nothing is written, and the tab reloads', async () => {
+		const { app, hub } = await buildApp(makeConfig(documentRoot));
+		const { sessionId, sent } = connect(hub);
+		const token = await readToken(app, '/a.html');
+
+		const invoke = postJson(app, '/api/agent/invoke', {
+			tool: 'block_delete',
+			args: { path: '/a.html', target: { index: 0 }, readToken: token },
+		});
+		const apply = await waitForApply(sent);
+		await fs.writeFile(filePath(), EXTERNAL_PAGE, 'utf8');
+		hub.tabHub.resolveAck(sessionId, apply.id, 2, '');
+		const res = await invoke;
+
+		expect(res.status).toBe(409);
+		expect(((await res.json()) as { error: string }).error).toBe('stale');
+		await expect(fs.readFile(filePath(), 'utf8')).resolves.toBe(EXTERNAL_PAGE);
+		expect(reloads(sent)).toHaveLength(1);
+		expect(hub.revisions.get('/a.html')?.persistedHash).toBe(
+			await computeContentHash(filePath()),
+		);
+	});
+
+	test("an agent op that first writes the tab's normalization: the token and the record are of what was written", async () => {
+		const { app, hub } = await buildApp(makeConfig(documentRoot));
+		connect(hub, PAGE_INNER);
+		const token = await readToken(app, '/a.html');
+		using external = externalSaveAfterWrite(filePath());
+
+		const res = await postJson(app, '/api/agent/invoke', {
+			tool: 'block_delete',
+			args: { path: '/a.html', target: { index: 0 }, readToken: token },
+		});
+
+		const body = (await res.json()) as { error: string; readToken: string };
+		expect(res.status).toBe(409);
+		expect(body.error).toBe('stale');
+		expect(decodeReadToken(body.readToken)?.contentHash).toBe(external.writtenHash());
+		expect(hub.revisions.get('/a.html')?.persistedHash).toBe(external.writtenHash());
+	});
+
+	test('a read by the agent reports an external save that nothing has reported yet', async () => {
+		const { app, hub } = await buildApp(makeConfig(documentRoot));
+		const { sent } = connect(hub);
+		await readToken(app, '/a.html');
+		await fs.writeFile(filePath(), EXTERNAL_PAGE, 'utf8');
+
+		await readToken(app, '/a.html');
+
+		expect(reloads(sent)).toHaveLength(1);
+		expect(hub.events.since(0).events.map((e) => e.type)).toContain('content-changed');
+		expect(hub.revisions.get('/a.html')?.persistedHash).toBe(
+			await computeContentHash(filePath()),
+		);
+	});
+
+	test('a dry run reports an external save that nothing has reported yet', async () => {
+		const { app, hub } = await buildApp(makeConfig(documentRoot));
+		await readToken(app, '/a.html');
+		await fs.writeFile(filePath(), PAGE_HTML.replace('hello', 'external'), 'utf8');
+		const token = encodeReadToken({
+			path: '/a.html',
+			contentHash: await computeContentHash(filePath()),
+		});
+
+		const res = await postJson(app, '/api/agent/invoke', {
+			tool: 'block_delete',
+			args: { path: '/a.html', target: { index: 0 }, readToken: token, dryRun: true },
+		});
+
+		expect(res.status).toBe(200);
+		expect(hub.events.since(0).events.map((e) => e.type)).toEqual(['content-changed']);
+	});
+
+	test('a page the agent concatenated onto is recorded as written by local', async () => {
+		const { app, hub } = await buildApp(makeConfig(documentRoot));
+		await fs.writeFile(path.join(documentRoot, 'b.html'), PAGE_HTML, 'utf8');
+		const to = await readToken(app, '/a.html');
+		const source = await readToken(app, '/b.html');
+
+		const res = await postJson(app, '/api/agent/invoke', {
+			tool: 'page_concat',
+			args: {
+				sources: [{ path: '/b.html', readToken: source }],
+				to: { path: '/a.html', readToken: to },
+			},
+		});
+		await __handleChangeForTest(hub, documentRoot, '/a.html', 'a.html');
+
+		expect(res.status).toBe(200);
+		expect(hub.revisions.get('/a.html')?.persistedHash).toBe(
+			await computeContentHash(filePath()),
+		);
+		expect(hub.events.since(0).events.map((e) => e.type)).not.toContain(
+			'content-changed',
+		);
+	});
+
+	const eventTypes = (hub: Awaited<ReturnType<typeof buildApp>>['hub']) =>
+		hub.events.since(0).events.map((e) => e.type);
+
+	test("an external save just before the tab's normalization is written: it is not written over", async () => {
+		const { app, hub } = await buildApp(makeConfig(documentRoot));
+		const { sent } = connect(hub, PAGE_INNER);
+		const token = await readToken(app, '/a.html');
+		const primaryTabFor = hub.tabHub.primaryTabFor.bind(hub.tabHub);
+		// The second lookup of the tab comes right after the file was verified
+		using _ = vi
+			.spyOn(hub.tabHub, 'primaryTabFor')
+			.mockImplementationOnce(primaryTabFor)
+			.mockImplementationOnce((...args) => {
+				writeFileSync(filePath(), EXTERNAL_PAGE, 'utf8');
+				return primaryTabFor(...args);
+			});
+
+		const res = await postJson(app, '/api/agent/invoke', {
+			tool: 'block_delete',
+			args: { path: '/a.html', target: { index: 0 }, readToken: token },
+		});
+
+		expect(res.status).toBe(409);
+		await expect(fs.readFile(filePath(), 'utf8')).resolves.toBe(EXTERNAL_PAGE);
+		expect(reloads(sent)).toHaveLength(1);
+	});
+
+	test('a page deleted while the tab applies the op is not written back', async () => {
+		const { app, hub } = await buildApp(makeConfig(documentRoot));
+		const { sessionId, sent } = connect(hub);
+		const token = await readToken(app, '/a.html');
+
+		const invoke = postJson(app, '/api/agent/invoke', {
+			tool: 'block_delete',
+			args: { path: '/a.html', target: { index: 0 }, readToken: token },
+		});
+		const apply = await waitForApply(sent);
+		await fs.rm(filePath());
+		hub.tabHub.resolveAck(sessionId, apply.id, 2, '');
+		const res = await invoke;
+
+		expect(res.status).toBe(409);
+		await expect(fs.access(filePath())).rejects.toThrow('ENOENT');
+		expect(reloads(sent)).toHaveLength(1);
+	});
+
+	test('a save by the tab is no external change to an agent that names the page without a slash', async () => {
+		const { app, hub } = await buildApp(makeConfig(documentRoot));
+		const { sessionId } = connect(hub);
+		await readToken(app, 'a.html');
+		await postJson(app, '/api/content', {
+			path: '/a.html',
+			content: PAGE_INNER.replace('hello', 'saved'),
+			sessionId,
+		});
+
+		await readToken(app, 'a.html');
+
+		expect(eventTypes(hub)).not.toContain('content-changed');
+		expect(hub.revisions.get('a.html')).toBeUndefined();
+	});
+
+	test('a write by an agent that names the page without a slash is no external change', async () => {
+		const { app, hub } = await buildApp(makeConfig(documentRoot));
+		await readToken(app, '/a.html');
+		const token = await readToken(app, 'a.html');
+
+		await postJson(app, '/api/agent/invoke', {
+			tool: 'front_matter_set',
+			args: { path: 'a.html', patch: { title: 'x' }, readToken: token },
+		});
+		await __handleChangeForTest(hub, documentRoot, '/a.html', 'a.html');
+
+		expect(eventTypes(hub)).not.toContain('content-changed');
+	});
+
+	test('under virtualTree, a page named by its file is recorded under its logical path', async () => {
+		await fs.writeFile(
+			path.join(documentRoot, '1.html'),
+			'---\npath: about.html\n---\n' + PAGE_HTML,
+			'utf8',
+		);
+		await fs.rm(filePath());
+		const { app, hub } = await buildApp(
+			makeLocalServerConfig({
+				documentRoot,
+				virtualTree: { enabled: true, pathKey: 'path' },
+			}),
+		);
+
+		await readToken(app, '1.html');
+
+		expect(hub.revisions.get('/about.html')?.persistedHash).toBeDefined();
+		expect(hub.revisions.get('1.html')).toBeUndefined();
+	});
+
+	test.each(['page_copy', 'page_rename'])(
+		'%s records the page it wrote and reloads a tab showing it',
+		async (tool) => {
+			const { app, hub } = await buildApp(makeConfig(documentRoot));
+			const { sent } = connect(hub, undefined, '/c.html');
+			const token = await readToken(app, '/a.html');
+
+			const res = await postJson(app, '/api/agent/invoke', {
+				tool,
+				args: { from: '/a.html', to: '/c.html', readToken: token },
+			});
+
+			expect(res.status).toBe(200);
+			expect(hub.revisions.get('/c.html')?.persistedHash).toBe(
+				await computeContentHash(path.join(documentRoot, 'c.html')),
+			);
+			expect(sent.at(-2)).toMatchObject({ type: 'reload', reason: 'other-tab' });
+		},
+	);
+
+	describe('under virtualTree, when a page takes another logical path', () => {
+		const virtualConfig = () =>
+			makeLocalServerConfig({
+				documentRoot,
+				editableArea: '.content',
+				virtualTree: { enabled: true, pathKey: 'path' },
+			});
+
+		beforeEach(async () => {
+			await fs.writeFile(
+				path.join(documentRoot, '1.html'),
+				'---\npath: about.html\n---\n' + PAGE_HTML,
+				'utf8',
+			);
+			await fs.rm(filePath());
+		});
+
+		test('a move and a move back by the editor are no external change', async () => {
+			const { app, hub } = await buildApp(virtualConfig());
+			await readToken(app, '/about.html');
+			const save = (from: string, to: string) =>
+				postJson(app, '/api/content', {
+					path: from,
+					content: PAGE_INNER,
+					frontMatter: { path: to },
+				});
+			await save('/about.html', 'moved.html');
+			await save('/moved.html', 'about.html');
+
+			await readToken(app, '/about.html');
+
+			expect(eventTypes(hub)).not.toContain('content-changed');
+		});
+
+		test('a page created by the editor is recorded as written by local', async () => {
+			const { app, hub } = await buildApp(virtualConfig());
+
+			const res = await postJson(app, '/api/content/create', {
+				id: '2',
+				path: 'new.html',
+				content: PAGE_HTML,
+			});
+
+			expect(res.status).toBe(200);
+			expect(hub.revisions.get('/new.html')?.persistedHash).toBe(
+				await computeContentHash(path.join(documentRoot, '2.html')),
+			);
+		});
+
+		test('a front matter change that moves the page records it under its new path', async () => {
+			const { app, hub } = await buildApp(virtualConfig());
+			const token = await readToken(app, '/about.html');
+
+			const res = await postJson(app, '/api/agent/invoke', {
+				tool: 'front_matter_set',
+				args: { path: '/about.html', patch: { path: 'moved.html' }, readToken: token },
+			});
+
+			expect(res.status).toBe(200);
+			expect(hub.revisions.get('/moved.html')?.persistedHash).toBe(
+				await computeContentHash(path.join(documentRoot, '1.html')),
+			);
+		});
 	});
 });

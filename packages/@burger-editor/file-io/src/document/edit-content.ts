@@ -1,7 +1,6 @@
 import type { LoadContentResult } from '@burger-editor/core';
 
 import fs from 'node:fs/promises';
-import path from 'node:path';
 
 import {
 	extractContentFromHtml,
@@ -11,6 +10,8 @@ import {
 	updateHtmlContent,
 } from '@burger-editor/core';
 import { format, resolveConfig } from 'prettier';
+
+import { writeFileAtomically } from './write-file-atomically.js';
 
 class FileNotFoundError extends Error {
 	readonly filePath: string;
@@ -82,9 +83,7 @@ export async function loadContent(
 	let fileContent: string;
 	if (readFileContent instanceof FileNotFoundError) {
 		if (createMissingFile) {
-			const dir = path.dirname(filePath);
-			await fs.mkdir(dir, { recursive: true });
-			await fs.writeFile(filePath, newFileContent, 'utf8');
+			await writeFileAtomically(filePath, newFileContent);
 		}
 		fileContent = newFileContent;
 	} else {
@@ -116,7 +115,12 @@ export async function loadContent(
 /**
  * Write `newContent` into a page's editable area (or as the whole page when
  * `editableArea` is `null`), keeping the rest of the file and its Front
- * Matter, and format the result with Prettier.
+ * Matter, and format the result with Prettier. The file is replaced, not
+ * overwritten in place (see `writeFileAtomically`).
+ *
+ * Returns the content of the file as this call wrote it. Hash that, rather
+ * than reading the file again, to know whether somebody changed the page
+ * afterwards.
  *
  * Front Matter is written with the quotes it has in the file on disk,
  * so an untouched value is written back as it was (see
@@ -126,6 +130,7 @@ export async function loadContent(
  * @param editableArea
  * @param frontMatterData
  * @param options
+ * @returns The whole content written to the file
  * @throws {Error} `JavaScriptFrontMatterError` of `@burger-editor/core` when the page on disk, or the new
  * content written with Front Matter, starts with JavaScript Front Matter
  * (`---js`). It is not executed, and the file is not written
@@ -145,7 +150,7 @@ export async function saveContent(
 	editableArea: string | null,
 	frontMatterData?: Record<string, unknown>,
 	options: SaveContentOptions = {},
-): Promise<void> {
+): Promise<string> {
 	const prettierConfig = await resolveConfig(filePath);
 	const prettierOptions = {
 		parser: 'html',
@@ -197,9 +202,8 @@ export async function saveContent(
 	}
 
 	finalContent = await format(finalContent, prettierOptions);
-	const dir = path.dirname(filePath);
-	await fs.mkdir(dir, { recursive: true });
-	await fs.writeFile(filePath, finalContent, 'utf8');
+	await writeFileAtomically(filePath, finalContent);
+	return finalContent;
 }
 
 export { FileNotFoundError };

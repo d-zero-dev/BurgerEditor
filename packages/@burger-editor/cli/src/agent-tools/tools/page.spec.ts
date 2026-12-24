@@ -6,8 +6,13 @@ import path from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 
-import { type AgentToolFixture, makeFixture } from '../__tests__/fixture.js';
+import {
+	type AgentToolFixture,
+	externalSaveAfter,
+	makeFixture,
+} from '../__tests__/fixture.js';
 import { AgentError } from '../errors.js';
+import { verifyReadToken } from '../read-token.js';
 
 import { pageBlocksTool } from './page-blocks.js';
 import {
@@ -208,5 +213,109 @@ describe('page_concat', () => {
 			.catch((error_: unknown) => error_);
 		expect(error).toBeInstanceOf(AgentError);
 		expect((error as AgentError).code).toBe('read-required');
+	});
+});
+
+describe('readToken after a write is stale when an external editor saved in between', () => {
+	/**
+	 * @param token
+	 * @param pathInput
+	 */
+	async function check(token: string, pathInput: string) {
+		return verifyReadToken(token, pathInput, path.join(fixture.docRoot, pathInput));
+	}
+
+	const stale = { ok: false, reason: 'stale' };
+
+	test('page_create', async () => {
+		using _ = externalSaveAfter('rename', path.join(fixture.docRoot, 'new.html'));
+
+		const result = (await pageCreateTool.run(fixture.ctx, { path: 'new.html' })) as {
+			readToken: string;
+		};
+
+		await expect(check(result.readToken, 'new.html')).resolves.toEqual(stale);
+	});
+
+	test('page_concat', async () => {
+		await fs.copyFile(
+			path.join(fixture.docRoot, 'about.html'),
+			path.join(fixture.docRoot, 'source.html'),
+		);
+		const source = await readToken('source.html');
+		const to = await readToken('about.html');
+		using _ = externalSaveAfter('rename', path.join(fixture.docRoot, 'about.html'));
+
+		const result = (await pageConcatTool.run(fixture.ctx, {
+			sources: [{ path: 'source.html', readToken: source }],
+			to: { path: 'about.html', readToken: to },
+		})) as { readToken: string };
+
+		await expect(check(result.readToken, 'about.html')).resolves.toEqual(stale);
+	});
+
+	test('page_copy', async () => {
+		const token = await readToken();
+		using _ = externalSaveAfter('copyFile', path.join(fixture.docRoot, 'copy.html'));
+
+		const result = (await pageCopyTool.run(fixture.ctx, {
+			from: 'about.html',
+			to: 'copy.html',
+			readToken: token,
+		})) as { readToken: string };
+
+		await expect(check(result.readToken, 'copy.html')).resolves.toEqual(stale);
+	});
+
+	test('page_rename', async () => {
+		const token = await readToken();
+		using _ = externalSaveAfter('unlink', path.join(fixture.docRoot, 'moved.html'));
+
+		const result = (await pageRenameTool.run(fixture.ctx, {
+			from: 'about.html',
+			to: 'moved.html',
+			readToken: token,
+		})) as { readToken: string };
+
+		await expect(check(result.readToken, 'moved.html')).resolves.toEqual(stale);
+	});
+});
+
+describe('readToken after a write is accepted when nobody else saved', () => {
+	/**
+	 * @param token
+	 * @param pathInput
+	 */
+	async function check(token: string, pathInput: string) {
+		return verifyReadToken(token, pathInput, path.join(fixture.docRoot, pathInput));
+	}
+
+	test('page_create, page_concat, page_copy, page_rename', async () => {
+		const created = (await pageCreateTool.run(fixture.ctx, { path: 'new.html' })) as {
+			readToken: string;
+		};
+		await expect(check(created.readToken, 'new.html')).resolves.toEqual({ ok: true });
+
+		const concatenated = (await pageConcatTool.run(fixture.ctx, {
+			sources: [{ path: 'about.html', readToken: await readToken() }],
+			to: { path: 'new.html', readToken: created.readToken },
+		})) as { readToken: string };
+		await expect(check(concatenated.readToken, 'new.html')).resolves.toEqual({
+			ok: true,
+		});
+
+		const copied = (await pageCopyTool.run(fixture.ctx, {
+			from: 'new.html',
+			to: 'copy.html',
+			readToken: concatenated.readToken,
+		})) as { readToken: string };
+		await expect(check(copied.readToken, 'copy.html')).resolves.toEqual({ ok: true });
+
+		const renamed = (await pageRenameTool.run(fixture.ctx, {
+			from: 'copy.html',
+			to: 'moved.html',
+			readToken: copied.readToken,
+		})) as { readToken: string };
+		await expect(check(renamed.readToken, 'moved.html')).resolves.toEqual({ ok: true });
 	});
 });
