@@ -11,7 +11,7 @@ PR：$ARGUMENTS
 
 # ルール
 
-- 内容をユーザーに提示せずにGitHubへ書き込まない。コメントもクローズも1件ずつ提示し、`AskUserQuestion`（種別：投稿内容）で同意を得てから実行する。応答の本文に質問を書くとターンが終了し、残りの手順が実行されない
+- 内容をユーザーに提示せずにGitHubへ書き込まない。コメントもクローズも1件ずつ提示し、`AskUserQuestion`（種別：内容の確認）で同意を得てから実行する。応答の本文に質問を書くとターンが終了し、残りの手順が実行されない
 - ownerは、このセッションを実行しているメンテナーを指す。`gh api user --jq .login`で1回だけ取得し、`gh pr view <n> --json author --jq .author.login`や`gh issue view <m> --json author --jq .author.login`の結果と比較する
   - 取得されるのは、現在使っている`gh`のトークンの所有者で、メンテナー本人とは限らない（`GH_TOKEN`、bot、別のアカウント）。投稿する文を提示するときに、取得したログイン名も明示する
   - `gh repo view --json owner`は組織を返すので使わない

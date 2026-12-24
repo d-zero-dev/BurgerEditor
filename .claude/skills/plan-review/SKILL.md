@@ -1,6 +1,6 @@
 ---
 name: plan-review
-description: プランモードで書いた計画ファイル（implのフェーズA）を、別のコンテキストのサブエージェントでレビューする。判定が「書き直す」なら、計画全体を書き直して再びレビューする。ユーザーが`/plan-review`で起動する
+description: プランモードで書いた計画ファイル（implの計画フェーズ）を、別のコンテキストのサブエージェントでレビューする。判定が「書き直す」なら、計画全体を書き直して再びレビューする。ユーザーが`/plan-review`で起動する
 disable-model-invocation: true
 argument-hint: '[計画ファイルのパス]'
 ---
