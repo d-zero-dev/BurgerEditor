@@ -9,6 +9,7 @@ export { clearConfigCache, ConfigFileError, resolveConfig } from './config/resol
 
 export type { LoadContentOptions, SaveContentOptions } from './document/edit-content.js';
 export { loadContent, saveContent, FileNotFoundError } from './document/edit-content.js';
+export { writeFileAtomically } from './document/write-file-atomically.js';
 
 export type { DirInfo, FileInfo, LogicalEntry, Tree } from './file-tree.js';
 export { buildFileTreeFromLogicalPaths, generateFileTree } from './file-tree.js';

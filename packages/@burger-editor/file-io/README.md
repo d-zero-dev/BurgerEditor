@@ -27,6 +27,7 @@ yarn add @burger-editor/file-io
 | ------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
 | `burgereditor.config.*`の読み込み（cosmiconfigで、`package.json`がある祖先のディレクトリまでさかのぼって探索する。ファイルを直接指定することもできる） | `resolveConfig(searchFrom?, { configPath? })`・`clearConfigCache()`・`ConfigFileError`                         |
 | ページのHTMLの読み書き（Front Matterと編集可能領域を扱い、Prettierで整形する）                                                                         | `loadContent(...)`・`saveContent(...)`・`FileNotFoundError`                                                    |
+| ファイルを、途中の内容が読まれないように置き換えて書き込む                                                                                             | `writeFileAtomically(...)`                                                                                     |
 | HTMLファイルのツリーの作成（ディスクのディレクトリか、論理パスの一覧から作成する）                                                                     | `generateFileTree(dir)`・`buildFileTreeFromLogicalPaths(input)`                                                |
 | 論理パスと実際のファイル名の相互変換（`virtualTree.enabled: true`のとき）                                                                              | `loadResolverState(documentRoot, pathKey)`・`registerEntry`・`setLogicalPath`・`toDiskPath`・`listEntries`など |
 | ユーザーが入力したパス（実際のファイルのパス、論理パス、末尾が`/`のパスなど）を、`documentRoot`の中の絶対パスに変換                                    | `resolvePathInput(input, config, resolverState)`                                                               |
@@ -155,6 +156,18 @@ cosmiconfigの`searchStrategy`に`'project'`を指定している（cosmiconfig 
 
 ### `loadContent`と`saveContent`の動作
 
+- `saveContent`は、ファイルに書き込んだ内容の全体を返す。保存の後に他者がページを変更したかどうかは、ファイルを読み直さず、この戻り値と比較して判断する
+- `saveContent`は、ファイルを直接上書きせず、同じディレクトリの一時ファイルに書き込んでから置き換える（`writeFileAtomically(...)`としても使える）。上書きすると、書き込みの途中で読み込んだ側に、空や途中までの内容が見えるためである
+  - パーミッションと所有者は変わらない。シンボリックリンクはリンクのまま、リンク先を置き換える
+  - 拡張属性とACLは引き継がない。LinuxでPOSIX ACLのあるファイルは、所有グループの権限が、ACLのmaskの値になる
+  - 書き込み中にプロセスが強制終了されると、一時ファイル（`.<名前>.<乱数>.tmp`）が残ることがある
+  - 次の場合は置き換えず、直接上書きする（途中の内容が読まれることがある）
+    - ハードリンクがある
+    - 所有者かパーミッションを引き継げない
+    - 通常のファイルでない
+    - リンク先のないシンボリックリンクである
+    - 置き換えが拒否された（`EACCES`、`EPERM`、`EBUSY`、`EXDEV`、`EROFS`、`ENAMETOOLONG`）
+  - 書き込み権限のないファイルも置き換えないので、上書きと同じくエラーになる
 - `loadContent`は、ファイルがなければ`newFileContent`の内容で作成する
   - 表示するだけでファイルを作成したくない場合は、`{ createMissingFile: false }`を渡す（例：`local`でページを開くとき）
   - ファイルがないことをエラーとして扱いたい場合は、呼び出す前に`fs.access`で確認する（例：`cli`の`pageConcat`が、`source`のページを読み込むとき）

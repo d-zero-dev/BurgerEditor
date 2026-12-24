@@ -374,3 +374,20 @@ title: 'Null Area Test'
 		});
 	});
 });
+
+describe('saveContent returns what it wrote', () => {
+	test.each([
+		['an editable area', '.content', '<div class="content"><p>old</p></div>'],
+		['the whole page', null, '<p>old</p>'],
+	])('with %s', async (_name, editableArea, page) => {
+		await using tmp = await mkdtempDisposable('bge-save-return-');
+		const filePath = path.join(tmp.path, 'page.html');
+		await fs.writeFile(filePath, page, 'utf8');
+
+		const written = await saveContent(filePath, '<h1>new</h1>', editableArea, {
+			title: 'Page',
+		});
+
+		await expect(fs.readFile(filePath, 'utf8')).resolves.toBe(written);
+	});
+});
