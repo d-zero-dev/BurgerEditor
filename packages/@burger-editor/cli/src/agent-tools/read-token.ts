@@ -30,8 +30,22 @@ export interface ReadTokenPayload {
  * ```
  */
 export async function computeContentHash(filePath: string): Promise<string> {
-	const buf = await fs.readFile(filePath);
-	return createHash('sha256').update(buf).digest('hex').slice(0, 16);
+	return hashContent(await fs.readFile(filePath));
+}
+
+/**
+ * `computeContentHash` of content at hand: what a file holding `content` hashes
+ * to. For a write, hash what was written — reading the file again could hash
+ * somebody else's later save and report it as ours.
+ * @param content - A string is hashed as the UTF-8 bytes it is written as
+ * @example
+ * ```ts
+ * const written = await saveContent(filePath, html, '.content');
+ * const hash = hashContent(written);
+ * ```
+ */
+export function hashContent(content: string | Buffer): string {
+	return createHash('sha256').update(content).digest('hex').slice(0, 16);
 }
 
 /**
@@ -74,6 +88,20 @@ export function decodeReadToken(token: string): ReadTokenPayload | null {
 	} catch {
 		return null;
 	}
+}
+
+/**
+ * The `readToken` of a page as a write left it: stale as soon as the file holds
+ * anything else, including what somebody saved right after that write.
+ * @param pathInput - The string the agent addresses the page by
+ * @param content - The whole content of the file as written
+ * @example
+ * ```ts
+ * const readToken = readTokenOfContent('about.html', written);
+ * ```
+ */
+export function readTokenOfContent(pathInput: string, content: string): string {
+	return encodeReadToken({ path: pathInput, contentHash: hashContent(content) });
 }
 
 /**

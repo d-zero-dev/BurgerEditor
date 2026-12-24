@@ -106,3 +106,41 @@ export async function makeFixture(): Promise<AgentToolFixture> {
 	};
 	return { tmp, docRoot, assetsRoot, ctx };
 }
+
+/** What an external editor saves in {@link externalSaveAfter}. */
+export const EXTERNAL_PAGE = `<div class="content"><p>saved by an external editor</p></div>`;
+
+/**
+ * Saves {@link EXTERNAL_PAGE} over `filePath` right after the next call of
+ * `fs[method]`, i.e. between that step of a tool and everything it does next.
+ * @param method - A `node:fs/promises` call: the one that ends the tool's
+ * write, or the one that reads the page
+ * @param filePath - The page the external editor saves
+ * @example
+ * ```ts
+ * using _ = externalSaveAfter('rename', filePath);
+ * ```
+ */
+export function externalSaveAfter(
+	method: 'rename' | 'copyFile' | 'unlink' | 'readFile',
+	filePath: string,
+): Disposable {
+	// Patched by hand: this file is no spec, so it cannot use `vi` of vitest
+	const target = fs as unknown as Record<
+		string,
+		(...args: unknown[]) => Promise<unknown>
+	>;
+	const original = target[method]!;
+	target[method] = async (...args) => {
+		// Only the next call: the write below may call it too
+		target[method] = original;
+		const result = await original(...args);
+		await fs.writeFile(filePath, EXTERNAL_PAGE, 'utf8');
+		return result;
+	};
+	return {
+		[Symbol.dispose]() {
+			target[method] = original;
+		},
+	};
+}

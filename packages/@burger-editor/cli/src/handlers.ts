@@ -28,11 +28,13 @@ import {
 	loadContent,
 	resolvePathInput,
 	saveContent,
+	writeFileAtomically,
 } from '@burger-editor/file-io';
 import { parseFields } from '@burger-editor/frozen-patty/parse-fields';
 
 import { renderBlockHtml } from './block-builder.js';
 import { importItemData } from './import-item-data.js';
+import { withWrittenContent, writtenContentOf } from './written-content.js';
 
 /**
  *
@@ -153,6 +155,7 @@ export async function pageCreate(
 		}),
 	);
 
+	// Not `writeFileAtomically`, which would replace a page that exists.
 	// Atomically reserve the file: fs.writeFile with `wx` either creates it
 	// (when missing) or rejects with EEXIST. This closes the race window
 	// between access-check and write that two concurrent page_create calls
@@ -179,8 +182,16 @@ export async function pageCreate(
 	if (rendered.length > 0) {
 		editableHtml = (editableHtml ? editableHtml + '\n' : '') + rendered.join('\n');
 	}
-	await saveContent(filePath, editableHtml, ctx.config.editableArea, frontMatter);
-	return { path: pathInput, realPath: filePath, created: true };
+	const written = await saveContent(
+		filePath,
+		editableHtml,
+		ctx.config.editableArea,
+		frontMatter,
+	);
+	return withWrittenContent(
+		{ path: pathInput, realPath: filePath, created: true },
+		written,
+	);
 }
 
 /**
@@ -327,6 +338,7 @@ export async function pageCopy(ctx: CliContext, fromInput: string, toInput: stri
 	const from = expectPath(fromInput, ctx);
 	const to = expectPath(toInput, ctx);
 	await fs.mkdir(path.dirname(to), { recursive: true });
+	// Not `writeFileAtomically`, which would replace a page that exists.
 	// COPYFILE_EXCL makes the exists-check atomic (unlike rename, copyFile
 	// has a flag for it) — no separate fs.access race window.
 	try {
@@ -391,13 +403,16 @@ export async function pageConcat(
 		}
 		pieces.push(sourceResult.editableContent);
 	}
-	await saveContent(
+	const written = await saveContent(
 		target,
 		pieces.filter((p) => p.trim().length > 0).join('\n'),
 		ctx.config.editableArea,
 		targetResult.frontMatter,
 	);
-	return { target: targetInput, sources: sourceInputs, concatenated: true };
+	return withWrittenContent(
+		{ target: targetInput, sources: sourceInputs, concatenated: true },
+		written,
+	);
 }
 
 // --------------------------------------------------- front matter ----------
@@ -444,8 +459,8 @@ export async function frontMatterSet(
 		next,
 		parsed.originalFrontMatter,
 	);
-	await fs.writeFile(filePath, final, 'utf8');
-	return { path: pathInput, frontMatter: next };
+	await writeFileAtomically(filePath, final);
+	return withWrittenContent({ path: pathInput, frontMatter: next }, final);
 }
 
 // ---------------------------------------------------------------- blocks ----
@@ -630,8 +645,22 @@ async function writeEditable(
 	if (options.dryRun) {
 		return { filePath, previewContent: next, dryRun: true };
 	}
-	await saveContent(filePath, next, ctx.config.editableArea, result.frontMatter);
-	return { filePath, previewContent: next, dryRun: false };
+	const written = await saveContent(
+		filePath,
+		next,
+		ctx.config.editableArea,
+		result.frontMatter,
+	);
+	return withWrittenContent({ filePath, previewContent: next, dryRun: false }, written);
+}
+
+/**
+ * Pass what `writeEditable` wrote on to the result of a handler built on it.
+ * @param write
+ * @param result
+ */
+function forwardWritten<T extends object>(write: WriteEditableResult, result: T): T {
+	return write.dryRun ? result : withWrittenContent(result, writtenContentOf(write));
 }
 
 /**
@@ -656,12 +685,12 @@ export async function blockInsert(
 		(html) => insertBlock(html, null, atIndex, blockHtml),
 		options,
 	);
-	return {
+	return forwardWritten(write, {
 		path: pathInput,
 		atIndex,
 		dryRun: write.dryRun,
 		...(write.dryRun && { previewContent: write.previewContent }),
-	};
+	});
 }
 
 /**
@@ -691,12 +720,12 @@ export async function blockReplace(
 		},
 		options,
 	);
-	return {
+	return forwardWritten(write, {
 		path: pathInput,
 		target,
 		dryRun: write.dryRun,
 		...(write.dryRun && { previewContent: write.previewContent }),
-	};
+	});
 }
 
 /**
@@ -727,12 +756,12 @@ export async function blockDelete(
 	// success is implicit from a non-throwing return. The earlier shape
 	// `deleted: !dryRun` lied (it read 'the delete failed' when actually the
 	// dry-run preview succeeded).
-	return {
+	return forwardWritten(write, {
 		path: pathInput,
 		target,
 		dryRun: write.dryRun,
 		...(write.dryRun && { previewContent: write.previewContent }),
-	};
+	});
 }
 
 /**
@@ -765,13 +794,13 @@ export async function blockMove(
 	);
 	// No `moved: bool` — see the note on blockDelete. Non-throwing return is
 	// success; dryRun carries the rest.
-	return {
+	return forwardWritten(write, {
 		path: pathInput,
 		target,
 		to,
 		dryRun: write.dryRun,
 		...(write.dryRun && { previewContent: write.previewContent }),
-	};
+	});
 }
 
 /**
@@ -800,12 +829,12 @@ export async function blockDuplicate(
 		},
 		options,
 	);
-	return {
+	return forwardWritten(write, {
 		path: pathInput,
 		target,
 		dryRun: write.dryRun,
 		...(write.dryRun && { previewContent: write.previewContent }),
-	};
+	});
 }
 
 /**
@@ -868,7 +897,7 @@ export async function blockEnsureId(
 	target: BlockTarget,
 ) {
 	let outcome!: { index: number; id: string; created: boolean };
-	await writeEditable(ctx, pathInput, (html) => {
+	const write = await writeEditable(ctx, pathInput, (html) => {
 		const blocks = listBlocks(html, null);
 		if (blocks instanceof NoEditableAreaError) return blocks;
 		const index = resolveIndexInBlocks(blocks, target, pathInput);
@@ -883,7 +912,7 @@ export async function blockEnsureId(
 		outcome = { index, id, created: true };
 		return replaceBlock(html, null, index, withId);
 	});
-	return { path: pathInput, ...outcome };
+	return forwardWritten(write, { path: pathInput, ...outcome });
 }
 
 /**
@@ -965,13 +994,13 @@ export async function itemUpdate(
 		},
 		options,
 	);
-	return {
+	return forwardWritten(write, {
 		path: pathInput,
 		target,
 		itemIndex,
 		dryRun: write.dryRun,
 		...(write.dryRun && { previewContent: write.previewContent }),
-	};
+	});
 }
 
 // ------------------------------------------------ catalog / item ----

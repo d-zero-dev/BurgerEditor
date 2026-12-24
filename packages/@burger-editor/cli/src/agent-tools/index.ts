@@ -85,6 +85,7 @@ export type { AgentErrorPayload } from './errors.js';
 export { agentInstructions } from './instructions.js';
 export {
 	computeContentHash,
+	hashContent,
 	decodeReadToken,
 	encodeReadToken,
 	issueReadToken,

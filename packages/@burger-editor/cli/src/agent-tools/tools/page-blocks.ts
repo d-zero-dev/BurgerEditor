@@ -128,9 +128,12 @@ export const pageBlocksTool = defineAgentTool({
 		const filePath = resolvePathInput(args.path, ctx.config, ctx.resolverState);
 
 		if (!args.readToken) {
+			// Issued before the blocks are read: a save made in between leaves the
+			// token stale, where one issued afterwards would accept a write over
+			// content the caller never saw
+			const readToken = await issueReadToken(args.path, filePath);
 			const blocks = await readBlocks(ctx, args.path);
 			const summaries = blocks.map((b) => summarizeBlock(b));
-			const readToken = await issueReadToken(args.path, filePath);
 			const recommendation =
 				blocks.length > BLOCK_COUNT_HINT_THRESHOLD ? 'filter-first' : 'fetch-all';
 			return {
@@ -154,7 +157,8 @@ export const pageBlocksTool = defineAgentTool({
 			const { from, to } = args.range;
 			summaries = summaries.filter((s) => s.index >= from && s.index < to);
 		}
-		const readToken = await issueReadToken(args.path, filePath);
-		return { readToken, blocks: summaries };
+		// The verified token, not a new one: it goes stale if the page was saved
+		// after the verification, whether or not the blocks show it
+		return { readToken: args.readToken, blocks: summaries };
 	},
 });

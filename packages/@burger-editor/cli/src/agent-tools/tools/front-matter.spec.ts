@@ -1,10 +1,17 @@
 // dom-shim side-effect — must come before any handler call that touches DOMParser.
 import '@burger-editor/file-io';
 
+import path from 'node:path';
+
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 
-import { type AgentToolFixture, makeFixture } from '../__tests__/fixture.js';
+import {
+	type AgentToolFixture,
+	externalSaveAfter,
+	makeFixture,
+} from '../__tests__/fixture.js';
 import { AgentError } from '../errors.js';
+import { verifyReadToken } from '../read-token.js';
 
 import { frontMatterGetTool, frontMatterSetTool } from './front-matter.js';
 import { pageBlocksTool } from './page-blocks.js';
@@ -69,5 +76,23 @@ describe('front_matter_set', () => {
 			readToken: token,
 		})) as { frontMatter: Record<string, unknown> };
 		expect(result.frontMatter).toEqual({ description: 'only-this' });
+	});
+});
+
+describe('readToken after a write', () => {
+	test('front_matter_set returns a token of what it wrote, not of a later external save', async () => {
+		const filePath = path.join(fixture.docRoot, 'about.html');
+		const token = await readToken();
+		using _ = externalSaveAfter('rename', filePath);
+
+		const result = (await frontMatterSetTool.run(fixture.ctx, {
+			path: 'about.html',
+			patch: { description: 'desc' },
+			readToken: token,
+		})) as { readToken: string };
+
+		await expect(
+			verifyReadToken(result.readToken, 'about.html', filePath),
+		).resolves.toEqual({ ok: false, reason: 'stale' });
 	});
 });
