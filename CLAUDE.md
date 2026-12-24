@@ -43,6 +43,8 @@ BurgerEditor v4は、CMSに埋め込むHTMLブロックエディタである。L
 
 - `dev`へのマージはマージキューで行う。必須のチェックは、`test.yml`の`ci-ok`と`lines-check`である。`ci-ok`は、`checks`（`checks.yml`の`test`と`test-no-compiler`）と`commit-check`の結果を集約する。ジョブを追加したら、`ci-ok`の`needs`にも追加する
 - PRを作成したらCIの完了を待つ。マージはマージキューが実行する（RenovateのPRは、自動マージによってキューに追加される）
+- 書き込み権限のある人が承認したPRも、必須のチェックが成功すると、自動でキューに追加される（`approval.yml`と`auto-merge.yml`）。承認されてもまだマージしないPRは、ドラフトにしておく
+- Release PRと、`.github/workflows/`のファイルを変更するPRは、承認されても自動ではマージされないので、手動でマージする。Release PRは、メンテナーが内容を確認してマージするためである（`npm-publish`スキル）。ワークフローのファイルを変更するPRは、`auto-merge.yml`が使うトークンに、ワークフローを変更する権限がないためである
 - `test.yml`は、`dev`へのpushでは実行されない。マージキューが、マージ後の状態に対して`merge_group`で実行するためである。管理者がルールをバイパスして`dev`に直接pushすると、CIは実行されない
 - 公開前（Release PR）と毎晩（Nightly）の検査には`full-ci.yml`を使う。検査の内容は`test.yml`と同じ`checks.yml`である
 - lintの結果を変える依存関係の更新は、自動ではマージされず、CIが失敗したままになる。`@d-zero/*`の設定、eslint、stylelint、prettier、textlintの更新や、lock file maintenanceによって整形の結果が変わると、lintの後に差分がないことを確認する`checks.yml`の検査が失敗する。Renovateでは修正できないので、`yarn build`の後に`yarn lint`を実行し、書き換えられたファイルをそのPRに追加する
@@ -50,7 +52,7 @@ BurgerEditor v4は、CMSに埋め込むHTMLブロックエディタである。L
 
 ### `v3`への変更
 
-`v3`から作成したトピックブランチで変更し、baseを`v3`にしてPRを作成する。`v3`は別のコードベースなので、`dev`をマージしない。リリースは`v3`向けのRelease PRで行い、`v3`のワークフローが正式版だけを公開する。手順は`npm-publish`スキルの「v3のリリース」に従う。
+`v3`から作成したトピックブランチで変更し、baseを`v3`にしてPRを作成する。`v3`は別のコードベースなので、`dev`をマージしない。マージキューはなく、承認されたPRは、必須のチェックが成功するとそのままマージされる（対象外のPRとドラフトの扱いは、`dev`と同じ）。リリースは`v3`向けのRelease PRで行い、`v3`のワークフローが正式版だけを公開する。手順は`npm-publish`スキルの「v3のリリース」に従う。
 
 ### dist-tag
 
