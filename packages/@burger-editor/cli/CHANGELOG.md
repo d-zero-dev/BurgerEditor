@@ -3,6 +3,15 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [4.0.0-alpha.82](https://github.com/d-zero-dev/BurgerEditor/compare/v4.0.0-alpha.81...v4.0.0-alpha.82) (2026-12-25)
+
+### Bug Fixes
+
+* **cli:** issue readToken for the content that was written ([feb161f](https://github.com/d-zero-dev/BurgerEditor/commit/feb161f870466e9519ba0f6945c47fcfac3ffa9e))
+* **cli:** list the wrap width as a style axis ([8a0fcd0](https://github.com/d-zero-dev/BurgerEditor/commit/8a0fcd0fa6bba092c9e5b75d4e530964ef26ea6d))
+* **cli:** pass itemOptions to the saves of the agent tools ([e9896ef](https://github.com/d-zero-dev/BurgerEditor/commit/e9896ef8ed56d5b0f24672d27a71bf4f5eccb8b8))
+
+
 # [4.0.0-alpha.81](https://github.com/d-zero-dev/BurgerEditor/compare/v4.0.0-alpha.80...v4.0.0-alpha.81) (2026-12-08)
 
 **Note:** Version bump only for package @burger-editor/cli
