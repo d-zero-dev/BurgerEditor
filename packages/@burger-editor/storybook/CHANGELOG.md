@@ -3,6 +3,19 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [4.0.0-alpha.82](https://github.com/d-zero-dev/BurgerEditor/compare/v4.0.0-alpha.81...v4.0.0-alpha.82) (2026-12-25)
+
+### Bug Fixes
+
+* update dependency @tabler/icons-react to v3.55.0 ([be67cf2](https://github.com/d-zero-dev/BurgerEditor/commit/be67cf2d8b000cb8b78bd89dfdea72fd4c9329a4))
+* update dependency @tabler/icons-react to v3.56.0 ([b24cfe3](https://github.com/d-zero-dev/BurgerEditor/commit/b24cfe3380d0bd2271ef2ae62dddf397774a0421))
+* update dependency @tabler/icons-react to v3.57.0 ([ae3c6ae](https://github.com/d-zero-dev/BurgerEditor/commit/ae3c6ae864614ab93e68e55714fbc279f3ead8be))
+* update dependency @tabler/icons-react to v3.58.0 ([60c77a5](https://github.com/d-zero-dev/BurgerEditor/commit/60c77a5ba314ab0d1faff292778b685dcbccc9ec))
+* update dependency @tabler/icons-react to v3.59.0 ([4eff78c](https://github.com/d-zero-dev/BurgerEditor/commit/4eff78cceeaf639ddbab061a974d9246f0ab40bb))
+* update dependency @tabler/icons-react to v3.60.0 ([ef79c30](https://github.com/d-zero-dev/BurgerEditor/commit/ef79c30f0af582a41d1831ad297e473913f15e85))
+* update dependency @tabler/icons-react to v3.61.0 ([2b310eb](https://github.com/d-zero-dev/BurgerEditor/commit/2b310ebc36a7dac7b14ec7ca90a6d197c31f1eb2))
+
+
 # [4.0.0-alpha.81](https://github.com/d-zero-dev/BurgerEditor/compare/v4.0.0-alpha.80...v4.0.0-alpha.81) (2026-12-08)
 
 ### Bug Fixes

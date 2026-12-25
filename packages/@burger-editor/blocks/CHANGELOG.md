@@ -3,6 +3,23 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [4.0.0-alpha.82](https://github.com/d-zero-dev/BurgerEditor/compare/v4.0.0-alpha.81...v4.0.0-alpha.82) (2026-12-25)
+
+### Bug Fixes
+
+* **blocks:** accept a unitless zero as the radius of the carousel dots ([d28f2aa](https://github.com/d-zero-dev/BurgerEditor/commit/d28f2aa2465c4ed640d3de9f425834ebf4723edb))
+* **blocks:** add list indent buttons to the details toolbar ([2d82631](https://github.com/d-zero-dev/BurgerEditor/commit/2d82631d07e28a6b250e50c2a45ec75d3b1f8c46))
+* **blocks:** keep the image width and load results with their own image ([2412dc6](https://github.com/d-zero-dev/BurgerEditor/commit/2412dc658855c7f67a4a6c53e5a80c06606affcd))
+* **blocks:** keep the img width/height aspect ratio when no ratio is chosen ([a5dc27f](https://github.com/d-zero-dev/BurgerEditor/commit/a5dc27fa584992155ffb33494f6b59e6e6073140))
+* **blocks:** read the grid wrap width from the style option ([e7925e6](https://github.com/d-zero-dev/BurgerEditor/commit/e7925e68b445149a36be94d6f681f6870bc17c6a))
+
+### Features
+
+* **blocks:** name the image tabs and let their panel take focus ([b35a2fe](https://github.com/d-zero-dev/BurgerEditor/commit/b35a2fe7be8bb7f2fb2162d52624fb8c006a4526))
+* **blocks:** resolve the carousel pattern list ([a2d2c36](https://github.com/d-zero-dev/BurgerEditor/commit/a2d2c3666ff6d059de728318e6f1415d4caaa1cb))
+* **blocks:** save the carousel settings as the CarouselProps of its pattern ([232ce77](https://github.com/d-zero-dev/BurgerEditor/commit/232ce77be92da4c3a647e1d279c9f9c8b063fb23))
+
+
 # [4.0.0-alpha.81](https://github.com/d-zero-dev/BurgerEditor/compare/v4.0.0-alpha.80...v4.0.0-alpha.81) (2026-12-08)
 
 **Note:** Version bump only for package @burger-editor/blocks

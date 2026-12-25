@@ -3,6 +3,26 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [4.0.0-alpha.82](https://github.com/d-zero-dev/BurgerEditor/compare/v4.0.0-alpha.81...v4.0.0-alpha.82) (2026-12-25)
+
+### Bug Fixes
+
+* **custom-element:** keep Tab and Shift+Tab from rewriting lists in the WYSIWYG ([b2d9d42](https://github.com/d-zero-dev/BurgerEditor/commit/b2d9d42271698c62d0b1b9e4b9a72626ee403b06))
+* **deps:** update dependency @tabler/icons to ^3.55.0 ([289a7ad](https://github.com/d-zero-dev/BurgerEditor/commit/289a7ad2ce5c4e0cd13715d53c0c9385d34866b6))
+* **deps:** update dependency @tabler/icons to ^3.56.0 ([395267d](https://github.com/d-zero-dev/BurgerEditor/commit/395267ddb9e7c0447f773c5f9c6d85e1bf291369))
+* **deps:** update dependency @tabler/icons to ^3.57.0 ([61cfb53](https://github.com/d-zero-dev/BurgerEditor/commit/61cfb53c9c825cecd31afee7cfb8b7bcd971bbb0))
+* **deps:** update dependency @tabler/icons to ^3.58.0 ([743cfb2](https://github.com/d-zero-dev/BurgerEditor/commit/743cfb23559dfe41ce728b6134cd1906d1a0e9d2))
+* **deps:** update dependency @tabler/icons to ^3.59.0 ([648a7af](https://github.com/d-zero-dev/BurgerEditor/commit/648a7afdb9dc90fcd4951b7cb96324a50a43ab4b))
+* **deps:** update dependency @tabler/icons to ^3.60.0 ([309060a](https://github.com/d-zero-dev/BurgerEditor/commit/309060a75b48905fbb946ca1984e4bb3d95e8049))
+* **deps:** update dependency @tabler/icons to ^3.61.0 ([e26f35f](https://github.com/d-zero-dev/BurgerEditor/commit/e26f35ff04737f1a029dd9386c540f7ba5df51e9))
+* **deps:** update tiptap monorepo to ^3.35.2 ([b05adb4](https://github.com/d-zero-dev/BurgerEditor/commit/b05adb46c417a0cb29521dbac6aca812ff97e361))
+* **deps:** update tiptap monorepo to ^3.35.3 ([41ae845](https://github.com/d-zero-dev/BurgerEditor/commit/41ae845b227fe914a28ec44b4782f392afca906f))
+
+### Features
+
+* **custom-element:** make the WYSIWYG toolbar a single tab stop ([9d52110](https://github.com/d-zero-dev/BurgerEditor/commit/9d52110f00a97648020c91212a408f50e7e83300))
+
+
 # [4.0.0-alpha.81](https://github.com/d-zero-dev/BurgerEditor/compare/v4.0.0-alpha.80...v4.0.0-alpha.81) (2026-12-08)
 
 ### Bug Fixes
