@@ -16330,12 +16330,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"prosemirror-model@npm:1.25.13":
-  version: 1.25.13
-  resolution: "prosemirror-model@npm:1.25.13"
+"prosemirror-model@npm:1.26.0":
+  version: 1.26.0
+  resolution: "prosemirror-model@npm:1.26.0"
   dependencies:
     orderedmap: "npm:^2.0.0"
-  checksum: 10c0/139f68e846ac31f6ce29721d17fb4d493ccfdb52c0459c876a926421c72a1c27f041c78ba1a5bf55850b351b066235b177d03492904254a3c8a9e9c0a4c08dc9
+  checksum: 10c0/ee0e47820b577dd1ac5ba296cfda65f50edfc3a766409310e3bb2dd3296b9df773dfa74ff3b3cdec362cc3e51e28357c5c6b4f4147d6e2a7af9ea1016e9a6bae
   languageName: node
   linkType: hard
 
