@@ -1,6 +1,10 @@
 import { test, expect } from 'vitest';
 
-import { parseStyleOptionName } from './parse-style-option-name.js';
+import {
+	containerTypeOfCategory,
+	parseStyleOptionName,
+	parseVarReference,
+} from './parse-style-option-name.js';
 
 test.each([
 	['--bge-options-gap', { category: 'gap', key: null }],
@@ -21,4 +25,25 @@ test.each([
 	['--bge-options-gap--x--y', '-- が 2 つ以上ある'],
 ])('%s は分解しない（%s）', (property) => {
 	expect(parseStyleOptionName(property)).toBeNull();
+});
+
+test.each([
+	['var(--a)', '--a'],
+	['  var(\n\t--a\n)  ', '--a'],
+	['var(--a, 1px)', null],
+	['var(--a) var(--b)', null],
+	['calc(var(--a))', null],
+	['--a', null],
+])('%j が参照する変数名は %j', (value, expected) => {
+	expect(parseVarReference(value)).toBe(expected);
+});
+
+test.each([
+	['_grid_cols', 'grid'],
+	['_inline_gap', 'inline'],
+	['_float_width', 'float'],
+	['_other_width', null],
+	['margin', null],
+])('%s が限るコンテナタイプは %j', (category, expected) => {
+	expect(containerTypeOfCategory(category)).toBe(expected);
 });

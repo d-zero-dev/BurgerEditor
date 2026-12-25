@@ -98,8 +98,9 @@ export function EditableAreaView({
 
 		// ポータルで差し込むブロックメニュー層と、agentによるブロック操作前の
 		// 注視演出（BurgerBlock.highlight()、実体は highlightElement() が
-		// トグルする [data-bge-highlight]）。client 本体の CSS は iframe 文書に
-		// 読み込まれないため、ここで直接注入する。
+		// トグルする [data-bge-highlight]）と、挿入マーカーの展開に要る補間の
+		// 許可。client 本体の CSS は iframe 文書に読み込まれないため、ここで
+		// 直接注入する。
 		// BlockMenuView は CSS アンカーでブロック要素を参照する。包む要素が
 		// position: absolute などの包含ブロックを作るとアンカーが解決できないため
 		// static にし、重なり順は z-index のみ指定する。
@@ -130,6 +131,15 @@ export function EditableAreaView({
 				outline: 3px solid transparent;
 				outline-offset: 2px;
 				animation: bge-highlight-blink 0.5s ease-in-out 2;
+			}
+
+			/* animateInsertion() が高さを 0 から auto へ補間するために要る。
+			   継承するプロパティなので、文書のルートには付けない。付けると、
+			   サイトの CSS にある auto への transition が編集画面でだけ動き、
+			   公開ページと食い違う。挿入している間だけは、マーカーが包む
+			   ブロックの中にも継承される */
+			[data-bge-component='insert-point'] {
+				interpolate-size: allow-keywords;
 			}
 		}
 

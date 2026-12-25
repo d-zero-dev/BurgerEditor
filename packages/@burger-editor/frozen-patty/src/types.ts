@@ -26,9 +26,23 @@ export interface FrozenPattyFlattenData {
 	[field: string]: PrimitiveData;
 }
 
+/**
+ * One field of a `data-field` query (`name:attr` and its forms).
+ * @example
+ * ```ts
+ * // data-field="label:aria-label:string"
+ * const field: FieldDefinition = { fieldName: 'label', propName: 'aria-label', type: 'string' };
+ * ```
+ */
 export interface FieldDefinition {
 	fieldName: string;
 	propName?: string;
+	/**
+	 * `'string'` reads the value as it is written, even with the `typeConvert`
+	 * option: free text such as a name keeps `"1.50"`, `"null"` or a URL as written
+	 * instead of becoming `1.5`, `null` or a path
+	 */
+	type?: 'string';
 }
 
 export type PrimitiveDatum = string | number | boolean | null | undefined;

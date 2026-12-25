@@ -82,9 +82,6 @@ export async function createEditor() {
 	const frontMatterInput = document.getElementById(
 		'front-matter',
 	) as HTMLInputElement | null;
-	const hasFrontMatterInput = document.getElementById(
-		'has-front-matter',
-	) as HTMLInputElement | null;
 
 	let frontMatterEditor: FrontMatterEditorHandle | null = null;
 	let agentLink: AgentLink | null = null;
@@ -131,14 +128,9 @@ export async function createEditor() {
 	 * Save content to server
 	 * @param content
 	 * @param frontMatterData
-	 * @param originalFrontMatter
 	 */
-	async function saveContent(
-		content: string,
-		frontMatterData?: Record<string, unknown>,
-		originalFrontMatter?: string,
-	) {
-		await pageSaver.save(content, frontMatterData, originalFrontMatter);
+	async function saveContent(content: string, frontMatterData?: Record<string, unknown>) {
+		await pageSaver.save(content, frontMatterData);
 	}
 
 	/**
@@ -150,8 +142,7 @@ export async function createEditor() {
 		}
 		const content = mainInput.value;
 		const frontMatterData = frontMatterEditor.getData();
-		const originalFrontMatter = frontMatterEditor.getOriginalFrontMatter();
-		void saveContent(content, frontMatterData, originalFrontMatter);
+		void saveContent(content, frontMatterData);
 	}, FRONT_MATTER_SAVE_DEBOUNCE_DELAY);
 
 	if (frontMatterContainer && frontMatterInput) {
@@ -159,12 +150,9 @@ export async function createEditor() {
 			string,
 			unknown
 		>;
-		const hasFrontMatter = hasFrontMatterInput?.value === 'true';
-
 		frontMatterEditor = createFrontMatterEditor({
 			container: frontMatterContainer,
 			initialData,
-			hasFrontMatter,
 			onUpdated: debouncedSaveFrontMatter,
 		});
 
@@ -172,7 +160,6 @@ export async function createEditor() {
 			// eslint-disable-next-line no-console
 			console.log('Front Matter editor initialized:', {
 				initialData,
-				hasFrontMatter,
 			});
 		}
 	}
@@ -252,9 +239,8 @@ export async function createEditor() {
 
 			// Prepare Front Matter data if editor exists
 			const frontMatterData = frontMatterEditor?.getData();
-			const originalFrontMatter = frontMatterEditor?.getOriginalFrontMatter();
 
-			await saveContent(content, frontMatterData, originalFrontMatter);
+			await saveContent(content, frontMatterData);
 		},
 		fileIO: {
 			async getFileList(fileType, options) {

@@ -1,5 +1,9 @@
 import type { CarouselData } from './definition.js';
-import type { BurgerEditorEngine, FileListResult } from '@burger-editor/core';
+import type {
+	BurgerEditorEngine,
+	CarouselPatternConfig,
+	FileListResult,
+} from '@burger-editor/core';
 
 import { createMockEngine as createBaseMockEngine } from '@burger-editor/client/testing';
 import { EngineProvider } from '@burger-editor/client/ui';
@@ -32,12 +36,19 @@ const testConfig = {
 function createInitialState(): CarouselData {
 	const base = carouselItemSeed.toEditorState!(
 		{
+			// Behavior change: 全体設定は CarouselProps と同じ項目になる
+			pattern: 'native',
 			autoplay: false,
-			loop: false,
-			perView: 1,
-			arrows: true,
-			dots: true,
-			effect: 'slide',
+			loop: 'none',
+			slidesPerView: 1,
+			slidesPerMove: 1,
+			accessibleName: '',
+			// autoplay: false, // previous
+			// loop: false, // previous
+			// perView: 1, // previous
+			// arrows: true, // previous
+			// dots: true, // previous
+			// effect: 'slide', // previous
 			path: [['']],
 			alt: [['']],
 			width: [[400]],
@@ -677,12 +688,140 @@ describe('CarouselEditor', () => {
 	});
 
 	test('全体の設定を編集できる', () => {
-		fireEvent.click(screen.getByLabelText('自動再生'));
+		// Behavior change: 組み込みの native が編集させるのは表示枚数だけ（自動再生は出さず、切り替え効果は無い）
+		// fireEvent.click(screen.getByLabelText('自動再生')); // previous
 		fireEvent.change(screen.getByLabelText('表示枚数'), { target: { value: '3' } });
-		fireEvent.click(screen.getByLabelText('フェード'));
+		// fireEvent.click(screen.getByLabelText('フェード')); // previous
 
+		// Behavior change: 自動再生は native の useProps に無いので出さず、編集もされない
+		expect(screen.queryByLabelText('自動再生')).toBeNull();
+		// expect(latest.autoplay).toBe(true); // previous
+		// Behavior change: 表示枚数は CarouselProps と同じ slidesPerView になる
+		expect(latest.slidesPerView).toBe(3);
+		// expect(latest.perView).toBe(3); // previous
+		// Behavior change: 切り替え効果は無い（パターンが決める）
+		expect(latest).not.toHaveProperty('effect');
+		// expect(latest.effect).toBe('fade'); // previous
+	});
+});
+
+describe('CarouselEditor のパターン', () => {
+	let latest: CarouselData;
+
+	const PATTERNS = [
+		{ name: 'cards', label: 'カード', useProps: ['autoplay', 'loop'] as const },
+		'native' as const,
+	];
+
+	/**
+	 * パターンを設定したエンジンで、パターン名だけを変えた初期状態のエディタを描画する
+	 * @param pattern - 保存 HTML のパターン名
+	 * @param patterns - `itemOptions.carousel.patterns`
+	 */
+	function mount(pattern: string, patterns: readonly CarouselPatternConfig[] = PATTERNS) {
+		document.body.innerHTML = '';
+		vi.stubGlobal('Image', SilentImage);
+		const engine = createBaseMockEngine({
+			serverAPI: { getFileList: () => resolvedFileList() },
+			config: { ...testConfig, itemOptions: { carousel: { patterns } } },
+		});
+		document.body.append(engine.el);
+		render(
+			<Harness
+				engine={engine}
+				initial={{ ...createInitialState(), pattern }}
+				onState={(state) => {
+					latest = state;
+				}}
+			/>,
+		);
+	}
+
+	afterEach(() => {
+		vi.unstubAllGlobals();
+	});
+
+	test('設定のパターンを順に選択肢にし、選んだパターンの useProps の項目だけを出す', () => {
+		mount('cards');
+
+		const select = screen.getByLabelText<HTMLSelectElement>('パターン');
+		expect([...select.options].map((option) => option.textContent)).toStrictEqual([
+			'カード',
+			'ブラウザ標準',
+		]);
+		expect(screen.getByLabelText('自動再生')).toBeDefined();
+		expect(screen.getByRole('radiogroup', { name: 'ループ' })).toBeDefined();
+		expect(screen.queryByLabelText('表示枚数')).toBeNull();
+	});
+
+	test('パターンを切り替えて戻すと、隠れていた項目の入力値が残っている', () => {
+		mount('cards');
+		fireEvent.click(screen.getByLabelText('自動再生'));
+
+		fireEvent.change(screen.getByLabelText('パターン'), { target: { value: 'native' } });
+		expect(screen.queryByLabelText('自動再生')).toBeNull();
+		expect(screen.getByLabelText('表示枚数')).toBeDefined();
+		fireEvent.change(screen.getByLabelText('パターン'), { target: { value: 'cards' } });
+
+		expect(screen.getByLabelText<HTMLInputElement>('自動再生').checked).toBe(true);
 		expect(latest.autoplay).toBe(true);
-		expect(latest.perView).toBe(3);
-		expect(latest.effect).toBe('fade');
+	});
+
+	test('未登録のパターンは一時的な選択肢として選ばれ、警告が出て、項目は出さない', () => {
+		mount('gone');
+
+		const select = screen.getByLabelText<HTMLSelectElement>('パターン');
+		expect(select.value).toBe('gone');
+		expect(select.options[0]?.textContent).toBe('gone（未登録）');
+		expect(screen.getByRole('alert').textContent).toBe(
+			'パターン「gone」は登録されていません。別のパターンを選ぶと、この選択肢は消えます。',
+		);
+		expect(screen.queryByLabelText('自動再生')).toBeNull();
+		expect(screen.queryByLabelText('表示枚数')).toBeNull();
+	});
+
+	test('登録済みのパターンを選ぶと、未登録の選択肢と警告が消え、選び直せない', () => {
+		mount('gone');
+
+		fireEvent.change(screen.getByLabelText('パターン'), { target: { value: 'native' } });
+
+		const select = screen.getByLabelText<HTMLSelectElement>('パターン');
+		expect([...select.options].map((option) => option.value)).toStrictEqual([
+			'cards',
+			'native',
+		]);
+		expect(screen.queryByRole('alert')).toBeNull();
+		expect(latest.pattern).toBe('native');
+	});
+	test('移動枚数・名前・ループの操作が、編集状態に入る', () => {
+		mount('more', [
+			{
+				name: 'more',
+				label: 'その他',
+				useProps: ['slidesPerMove', 'accessibleName', 'loop'],
+			},
+		]);
+
+		fireEvent.change(screen.getByLabelText('1 回に移動する枚数'), {
+			target: { value: '2' },
+		});
+		fireEvent.change(screen.getByLabelText('カルーセルの名前（読み上げ用）'), {
+			target: { value: '季節' },
+		});
+		fireEvent.click(screen.getByLabelText('末尾から先頭に戻る'));
+
+		expect(latest).toMatchObject({
+			slidesPerMove: 2,
+			accessibleName: '季節',
+			loop: 'rewind',
+		});
+	});
+
+	test('設定が使えないときも、throw せず組み込みのパターンで描画する', () => {
+		mount('native', []);
+
+		const select = screen.getByLabelText<HTMLSelectElement>('パターン');
+		expect([...select.options].map((option) => option.value)).toStrictEqual(['native']);
+		expect(screen.getByLabelText('表示枚数')).toBeDefined();
 	});
 });

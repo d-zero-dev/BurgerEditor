@@ -1,8 +1,8 @@
-import type { ContainerFrameSemantics, CreateItemElement } from './types.js';
 import type { BurgerEditorEngine } from '../engine/engine.js';
 import type { Item } from '../item/item.js';
 import type { ItemData } from '../item/types.js';
 import type { BlockData } from '../types.js';
+import type { ContainerFrameSemantics, CreateItemElement } from './types.js';
 
 import { changeFrameSemantics } from './change-frame-semantics.js';
 import { createPlainStructuredBlockElement } from './create-plain-structured-block-element.js';

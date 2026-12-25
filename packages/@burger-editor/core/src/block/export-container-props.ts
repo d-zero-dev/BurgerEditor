@@ -56,6 +56,5 @@ export function exportContainerProps(containerPropsQuery?: string): ContainerPro
 		float: type === 'float' ? findValueFromArray(options, ['start', 'end']) : null,
 		frameSemantics: findValueFromArray(options, ['div', 'ul', 'ol']) ?? 'div',
 		linkarea: false,
-		repeatMinInlineSize: findValuePatternFromArray(options, /^--(.+)$/)?.slice(2) ?? null,
 	};
 }

@@ -90,13 +90,10 @@ describe('catalog / item / style tool wrappers', () => {
 	test('container_options_list returns the grid/inline/float vocabulary', async () => {
 		const result = (await containerOptionsListTool.run(fixture.ctx, {})) as {
 			types: string[];
-			gridOptions: { repeatMinInlineSizeVariants: string[] };
+			gridOptions: Record<string, unknown>;
 		};
 		expect(result.types).toEqual(['grid', 'inline', 'float']);
-		expect(result.gridOptions.repeatMinInlineSizeVariants).toEqual([
-			'small',
-			'medium',
-			'large',
-		]);
+		// 折り返し基準幅のプリセットは style_options_list の軸で返す
+		expect(Object.keys(result.gridOptions)).toEqual(['columns', 'autoRepeat']);
 	});
 });

@@ -1,3 +1,4 @@
+import { getCustomProperties } from '@burger-editor/core';
 import { afterEach, describe, expect, test } from 'vitest';
 
 import generalCSS from './general.css';
@@ -182,5 +183,152 @@ describe('general.css（横並びの縦向配置）', () => {
 		const frame = mount('inline');
 
 		expect(getComputedStyle(frame).alignItems).toBe('stretch');
+	});
+});
+
+/**
+ * general.css を（プロジェクトの CSS を続けて）読み込み、グリッドブロックを置く
+ * @param container - `data-bge-container` の値
+ * @param options - 追加する指定
+ * @param options.style - コンテナの `style` 属性の値
+ * @param options.projectCss - general.css の後に読み込む CSS
+ * @returns 列の最小幅として使われる値（`[data-bge-container-frame]` の計算値）
+ */
+function mountWrapWidth(
+	container: string,
+	{ style, projectCss = '' }: { style?: string; projectCss?: string } = {},
+) {
+	const styleElement = document.createElement('style');
+	styleElement.id = 'general-style';
+	// エディタの読み込み順（組み込み → プロジェクト）をレイヤーで再現する
+	styleElement.textContent = `@layer base, project; @layer base {${generalCSS}} @layer project {${projectCss}}`;
+	document.head.append(styleElement);
+
+	const block = document.createElement('div');
+	block.dataset.bgeContainer = container;
+	if (style) {
+		block.setAttribute('style', style);
+	}
+	block.innerHTML =
+		'<div data-bge-container-frame><div data-bge-group><div data-bge-item><p>A</p></div></div></div>';
+	document.body.append(block);
+
+	const frame = block.querySelector<HTMLElement>('[data-bge-container-frame]')!;
+	return getComputedStyle(frame).getPropertyValue('--_repeat-min-inline-size').trim();
+}
+
+/**
+ * 折り返し基準幅の選択を書いた `style` 属性値
+ * @param preset - プリセット名
+ */
+function selected(preset: string) {
+	return `--bge-options-_grid_repeat-min-inline-size: var(--bge-options-_grid_repeat-min-inline-size--${preset})`;
+}
+
+describe('general.css（グリッドの折り返し基準幅）', () => {
+	test.each([
+		['grid:auto-fit', '300px'],
+		['grid:auto-fit:--small', '150px'],
+		['grid:auto-fit:--medium', '300px'],
+		['grid:auto-fill:--large', '500px'],
+		['grid:auto-fit:--large:ul', '500px'],
+	])('style の指定が無い %s は %s', (container, width) => {
+		expect(mountWrapWidth(container)).toBe(width);
+	});
+
+	test('style で選んだプリセットが効く', () => {
+		expect(mountWrapWidth('grid:auto-fit', { style: selected('large') })).toBe('500px');
+	});
+
+	test('プロジェクトは変数を宣言するだけでプリセットを足せる', () => {
+		const width = mountWrapWidth('grid:auto-fit', {
+			style: selected('x-large'),
+			projectCss:
+				'[data-bge-container] { --bge-options-_grid_repeat-min-inline-size--x-large: 800px; }',
+		});
+
+		expect(width).toBe('800px');
+	});
+
+	test('プロジェクトは既定のプリセットを変えられる', () => {
+		const width = mountWrapWidth('grid:auto-fit', {
+			projectCss:
+				'[data-bge-container] { --bge-options-_grid_repeat-min-inline-size: var(--bge-options-_grid_repeat-min-inline-size--small); }',
+		});
+
+		expect(width).toBe('150px');
+	});
+
+	test('宣言されていないプリセットを参照するブロックは medium の幅にする', () => {
+		expect(mountWrapWidth('grid:auto-fit', { style: selected('retired') })).toBe('300px');
+	});
+
+	test('data-bge-container の語に対応するプロジェクトのセレクタの対は効く', () => {
+		const width = mountWrapWidth('grid:auto-fit:--x-large', {
+			projectCss: `
+				[data-bge-container] { --bge-repeat-min-inline-size--x-large: 800px; }
+				:where([data-bge-container='grid'], [data-bge-container^='grid:']) {
+					&:where([data-bge-container$=':--x-large'], [data-bge-container*=':--x-large:'])
+						:where([data-bge-container-frame]) {
+						--bge-repeat-min-inline-size: var(--bge-repeat-min-inline-size--x-large);
+					}
+				}
+			`,
+		});
+
+		expect(width).toBe('800px');
+	});
+
+	test('data-bge-container の語は、style の選択より優先する', () => {
+		expect(mountWrapWidth('grid:auto-fit:--small', { style: selected('large') })).toBe(
+			'150px',
+		);
+	});
+
+	test.each([
+		['選んでいないブロックに効く', undefined, '200px'],
+		['ダイアログで選んだブロックには効かない', selected('large'), '500px'],
+	])('コンテナに直接指定した --bge-repeat-min-inline-size は、%s', (_, style, width) => {
+		const projectCss = '[data-bge-container] { --bge-repeat-min-inline-size: 200px; }';
+
+		expect(mountWrapWidth('grid:auto-fit', { style, projectCss })).toBe(width);
+	});
+
+	test.each(['grid:auto-fit', 'grid:auto-fill'])(
+		'%s で宣言の無い変数を指定した --bge-repeat-min-inline-size は medium の幅にする',
+		(container) => {
+			const projectCss =
+				'[data-bge-container] { --bge-repeat-min-inline-size: var(--undeclared); }';
+
+			expect(mountWrapWidth(container, { projectCss })).toBe('300px');
+		},
+	);
+
+	test('組み込みの既定のプリセットは medium', () => {
+		mountWrapWidth('grid:auto-fit');
+
+		const presets = getCustomProperties(document, 'grid').get(
+			'_grid_repeat-min-inline-size',
+		)!.properties;
+
+		expect([...presets].filter(([, p]) => p.isDefault).map(([key]) => key)).toEqual([
+			'medium',
+		]);
+	});
+
+	test.each([
+		['最小幅が収まる列を作る', '', 3],
+		[
+			'選んでいるプリセットを空値で隠すと 1 列になる',
+			'--bge-options-_grid_repeat-min-inline-size--medium: ;',
+			1,
+		],
+	])('列の自動調整は、%s', (_, declarations, columns) => {
+		mountWrapWidth('grid:auto-fill', {
+			projectCss: `[data-bge-container] { inline-size: 1000px; --bge-options-max-width: 1000px; --bge-options-gap: 0px; ${declarations} }`,
+		});
+
+		const frame = document.querySelector<HTMLElement>('[data-bge-container-frame]')!;
+		expect(getComputedStyle(frame).gridTemplateColumns.split(' ')).toHaveLength(columns);
 	});
 });

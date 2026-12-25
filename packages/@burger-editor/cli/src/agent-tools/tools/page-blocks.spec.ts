@@ -6,8 +6,13 @@ import path from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 
-import { type AgentToolFixture, makeFixture } from '../__tests__/fixture.js';
+import {
+	type AgentToolFixture,
+	externalSaveAfter,
+	makeFixture,
+} from '../__tests__/fixture.js';
 import { AgentError, toAgentError } from '../errors.js';
+import { verifyReadToken } from '../read-token.js';
 
 import { pageBlocksTool } from './page-blocks.js';
 
@@ -151,5 +156,41 @@ describe('page_blocks — second call (with readToken)', () => {
 			.catch((error_: unknown) => error_);
 		expect(error).toBeInstanceOf(AgentError);
 		expect((error as AgentError).code).toBe('stale');
+	});
+});
+
+describe('page_blocks — a save made while it reads the page', () => {
+	/**
+	 * Whether the page no longer is what `token` was issued for.
+	 * @param token
+	 */
+	async function isStale(token: string) {
+		const filePath = path.join(fixture.docRoot, 'about.html');
+		const result = await verifyReadToken(token, 'about.html', filePath);
+		return !result.ok && result.reason === 'stale';
+	}
+
+	test('leaves the token of the first call stale', async () => {
+		using _ = externalSaveAfter('readFile', path.join(fixture.docRoot, 'about.html'));
+
+		const result = (await pageBlocksTool.run(fixture.ctx, { path: 'about.html' })) as {
+			readToken: string;
+		};
+
+		await expect(isStale(result.readToken)).resolves.toBe(true);
+	});
+
+	test('leaves the token of the second call stale', async () => {
+		const first = (await pageBlocksTool.run(fixture.ctx, { path: 'about.html' })) as {
+			readToken: string;
+		};
+		using _ = externalSaveAfter('readFile', path.join(fixture.docRoot, 'about.html'));
+
+		const result = (await pageBlocksTool.run(fixture.ctx, {
+			path: 'about.html',
+			readToken: first.readToken,
+		})) as { readToken: string };
+
+		await expect(isStale(result.readToken)).resolves.toBe(true);
 	});
 });

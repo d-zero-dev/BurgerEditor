@@ -7,7 +7,7 @@ import type { FieldDefinition } from './types.js';
  */
 export function stringifyFields(fields: readonly FieldDefinition[]): string {
 	return fields
-		.map((field) => stringifyField(field.fieldName, field.propName))
+		.map((field) => stringifyField(field.fieldName, field.propName, field.type))
 		.join(', ');
 }
 
@@ -15,17 +15,24 @@ export function stringifyFields(fields: readonly FieldDefinition[]): string {
  * Generates a field definition string from field name and attribute name
  * @param fieldName Field name
  * @param propName Attribute name (optional)
+ * @param type `'string'` to read the attribute as written (optional)
  * @returns Field definition string
  */
-export function stringifyField(fieldName: string, propName?: string): string {
+export function stringifyField(
+	fieldName: string,
+	propName?: string,
+	type?: 'string',
+): string {
 	if (!propName) {
 		return fieldName;
 	}
 
+	const suffix = type ? `:${type}` : '';
+
 	// Use shorthand notation when fieldName and propName are the same
 	if (fieldName === propName) {
-		return `:${propName}`;
+		return `:${propName}${suffix}`;
 	}
 
-	return `${fieldName}:${propName}`;
+	return `${fieldName}:${propName}${suffix}`;
 }

@@ -1,0 +1,14 @@
+{
+	"extends": "../../../tsconfig.json",
+	"compilerOptions": {
+		"composite": true,
+		"types": ["node", "jsdom"]
+	},
+	// 依存のうち blocks は noEmit のため参照できない（TS6310）。runtime は指定子の文字列として扱うだけで、型を import しない
+	"references": [
+		{
+			"path": "../file-io"
+		}
+	],
+	"exclude": ["dist"]
+}

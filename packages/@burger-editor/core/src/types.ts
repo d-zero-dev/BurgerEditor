@@ -154,6 +154,29 @@ export interface Config {
 	 */
 	readonly mediaQueries?: readonly string[];
 	/**
+	 * Options for the standard items, grouped by item name
+	 * (`itemOptions.<itemName>`). Unlike {@link Config.experimental}, the shape
+	 * here is settled. Only `carousel` is defined; the options of `button` and
+	 * `wysiwyg` are still under `experimental.itemOptions`.
+	 *
+	 * A pattern's `module` is the server's: the local server leaves it out of the
+	 * config it sends to the browser, so a `Config` the editor receives has
+	 * patterns of `name`, `label` and `useProps` only.
+	 * @example
+	 * ```ts
+	 * const config: Partial<Config> = {
+	 * 	itemOptions: {
+	 * 		carousel: {
+	 * 			patterns: ['native', { name: 'cards', label: 'Cards', module: './cards.js' }],
+	 * 		},
+	 * 	},
+	 * };
+	 * ```
+	 */
+	readonly itemOptions?: {
+		readonly carousel?: CarouselItemOptions;
+	};
+	/**
 	 * Opt-in features whose API is not settled yet. Every option here is off
 	 * when omitted, and leaving it off must keep the editor's behavior
 	 * exactly as if the option did not exist. Shapes may change or be removed
@@ -186,6 +209,106 @@ export interface Config {
 			};
 		};
 	};
+}
+
+/**
+ * The settings of a carousel an editor changes per carousel. This is the
+ * largest set of them across the built-in and custom patterns; a pattern
+ * lists the ones it uses in `useProps`. Implementation parameters are not
+ * included.
+ * @example
+ * ```ts
+ * const props: CarouselProps = {
+ * 	pattern: 'native',
+ * 	autoplay: false,
+ * 	loop: 'none',
+ * 	slidesPerView: 2.3,
+ * 	slidesPerMove: 1,
+ * 	accessibleName: 'Latest news',
+ * };
+ * ```
+ */
+export interface CarouselProps {
+	/** The name of the pattern applied to the carousel */
+	pattern: string;
+	autoplay: boolean;
+	/**
+	 * `none` stops at both ends, `infinite` joins the end and the start
+	 * visually, `rewind` goes back from the end to the start without visual
+	 * continuity. A pattern decides what it does with a value it does not
+	 * support.
+	 */
+	loop: 'none' | 'infinite' | 'rewind';
+	/** Slides shown at once. A fraction such as `2.3` is allowed */
+	slidesPerView: number;
+	/** Slides one previous / next operation moves */
+	slidesPerMove: number;
+	/** The accessible name of the whole carousel */
+	accessibleName: string;
+}
+
+/**
+ * The function that initializes one carousel element and returns its cleanup.
+ * It is synchronous and never returns a `Promise`. `@burger-editor/runtime`
+ * depends on no other package, so it declares a function of the same shape
+ * instead of importing this type; the editor never imports an implementation.
+ * @example
+ * ```ts
+ * const setup: CarouselPatternSetup = ({ element, props }) => {
+ * 	element.dataset.example = props.pattern;
+ * 	return () => delete element.dataset.example;
+ * };
+ * ```
+ */
+export type CarouselPatternSetup = (context: {
+	readonly element: HTMLElement;
+	readonly props: Readonly<CarouselProps>;
+}) => () => void;
+
+/**
+ * One entry of `itemOptions.carousel.patterns`. A string is the name of a
+ * built-in pattern. `module` is a module specifier (the module default-exports
+ * a {@link CarouselPatternSetup}) or the function itself. `useProps` lists the
+ * properties the editor shows for the pattern and every save keeps; the others
+ * are saved as the template defaults (a carousel saved with a pattern name the
+ * config does not list keeps them all). Omitted, it is `[]` even for a
+ * built-in name. `override` permits a `module` to take over a built-in name.
+ * A specifier that starts with `./` or `../` is relative to the config file. A
+ * function cannot be imported by a build that generates the page's imports
+ * from the config, so it suits only code that passes the patterns to the
+ * runtime itself.
+ * @example
+ * ```ts
+ * const patterns: CarouselPatternConfig[] = [
+ * 	'native',
+ * 	{ name: 'cards', label: 'Cards', module: './cards.js', useProps: ['slidesPerView'] },
+ * ];
+ * ```
+ */
+export type CarouselPatternConfig =
+	| string
+	| {
+			readonly name: string;
+			readonly label: string;
+			readonly module?: string | CarouselPatternSetup;
+			readonly useProps?: readonly (keyof CarouselProps)[];
+			readonly override?: boolean;
+	  };
+
+/**
+ * `itemOptions.carousel`
+ * @example
+ * ```ts
+ * const options: CarouselItemOptions = { patterns: ['native'] };
+ * ```
+ */
+export interface CarouselItemOptions {
+	/**
+	 * The patterns the editor offers, in order. The first one is the default.
+	 * Omitted, the built-in patterns that have an implementation are offered;
+	 * given, it replaces them (it is not merged) and must have one entry or more.
+	 */
+	readonly patterns?: readonly CarouselPatternConfig[];
 }
 
 export interface FileAPI {

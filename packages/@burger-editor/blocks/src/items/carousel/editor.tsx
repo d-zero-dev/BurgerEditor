@@ -1,6 +1,6 @@
+import type { ImageData } from '../image/definition.js';
 import type { CarouselData } from './definition.js';
 import type { Slide } from './slides.js';
-import type { ImageData } from '../image/definition.js';
 import type { ItemEditorProps } from '@burger-editor/core';
 import type { RefObject } from 'react';
 
@@ -10,6 +10,8 @@ import {
 	Fieldset,
 	NumberField,
 	RadioGroup,
+	SelectField,
+	TextField,
 	ThumbnailButton,
 	useCommand,
 	useEngine,
@@ -19,6 +21,7 @@ import { createPortal } from 'react-dom';
 
 import { ImageEditor } from '../image/editor.js';
 
+import { carouselPatternsOf } from './patterns.js';
 import {
 	appendSlide,
 	defaultSlide,
@@ -52,7 +55,19 @@ type SubmitRef = RefObject<(() => Promise<void>) | null>;
 export function CarouselEditor({ state, setState }: ItemEditorProps<CarouselData>) {
 	const engine = useEngine();
 	const rootId = useId();
+	const warningId = useId();
 	const slides = getSlides(state);
+	const { patterns } = carouselPatternsOf(engine.config);
+	// 保存 HTML のパターンが登録されていなければ、その名前を一時的な選択肢として出す。
+	// 別のパターンを選んだら消し、同じ編集の中では選び直させない
+	const [unregistered, setUnregistered] = useState<string | null>(() =>
+		patterns.some((pattern) => pattern.name === state.pattern) ? null : state.pattern,
+	);
+	// 現在のパターンの `useProps` にある項目だけを出す。未登録のパターンは `useProps` が
+	// 分からないので、項目を出さない（値は保存済みのまま残る）
+	const shown = new Set<string>(
+		patterns.find((pattern) => pattern.name === state.pattern)?.useProps,
+	);
 	// 編集中のスライドの index。`slides.length` は「これから追加するスライド」で、
 	// 新規スライドは確定するまで state に入れない（確定せずに閉じても、
 	// 取り消しの後始末が要らない）
@@ -161,50 +176,82 @@ export function CarouselEditor({ state, setState }: ItemEditorProps<CarouselData
 	return (
 		<div ref={rootRef} id={rootId}>
 			<Fieldset legend="カルーセルの設定">
-				<Checkbox
-					name="bge-carousel-autoplay"
-					label={<span>自動再生</span>}
-					checked={state.autoplay ?? false}
-					onChange={(autoplay) => setState((prev) => ({ ...prev, autoplay }))}
-				/>
-				<Checkbox
-					name="bge-carousel-loop"
-					label={<span>ループ</span>}
-					checked={state.loop ?? false}
-					onChange={(loop) => setState((prev) => ({ ...prev, loop }))}
-				/>
-				<NumberField
-					label="表示枚数"
-					name="bge-carousel-per-view"
-					value={state.perView ?? 1}
-					min={1}
-					step={1}
-					onChange={(perView) => setState((prev) => ({ ...prev, perView }))}
-				/>
-				<Checkbox
-					name="bge-carousel-arrows"
-					label={<span>矢印を表示</span>}
-					checked={state.arrows ?? true}
-					onChange={(arrows) => setState((prev) => ({ ...prev, arrows }))}
-				/>
-				<Checkbox
-					name="bge-carousel-dots"
-					label={<span>ドットを表示</span>}
-					checked={state.dots ?? true}
-					onChange={(dots) => setState((prev) => ({ ...prev, dots }))}
-				/>
-				<RadioGroup
-					label="切り替え効果"
-					name="bge-carousel-effect"
-					value={state.effect ?? 'slide'}
-					onChange={(effect) =>
-						setState((prev) => ({ ...prev, effect: effect as CarouselData['effect'] }))
-					}
+				<SelectField
+					label="パターン"
+					name="bge-carousel-pattern"
+					value={state.pattern}
 					options={[
-						{ value: 'slide', label: 'スライド' },
-						{ value: 'fade', label: 'フェード' },
+						...(unregistered === null
+							? []
+							: [{ value: unregistered, label: `${unregistered}（未登録）` }]),
+						...patterns.map((pattern) => ({ value: pattern.name, label: pattern.label })),
 					]}
+					describedBy={unregistered === null ? undefined : warningId}
+					onChange={(pattern) => {
+						setState((prev) => ({ ...prev, pattern }));
+						if (pattern !== unregistered) {
+							setUnregistered(null);
+						}
+					}}
 				/>
+				{unregistered === null ? null : (
+					<p id={warningId} role="alert">
+						{`パターン「${unregistered}」は登録されていません。別のパターンを選ぶと、この選択肢は消えます。`}
+					</p>
+				)}
+				{shown.has('autoplay') ? (
+					<Checkbox
+						name="bge-carousel-autoplay"
+						label={<span>自動再生</span>}
+						checked={state.autoplay}
+						onChange={(autoplay) => setState((prev) => ({ ...prev, autoplay }))}
+					/>
+				) : null}
+				{shown.has('loop') ? (
+					<RadioGroup
+						label="ループ"
+						name="bge-carousel-loop"
+						value={state.loop}
+						onChange={(loop) =>
+							setState((prev) => ({ ...prev, loop: loop as CarouselData['loop'] }))
+						}
+						options={[
+							{ value: 'none', label: 'しない' },
+							{ value: 'infinite', label: '末尾と先頭をつなげる' },
+							{ value: 'rewind', label: '末尾から先頭に戻る' },
+						]}
+					/>
+				) : null}
+				{shown.has('slidesPerView') ? (
+					<NumberField
+						label="表示枚数"
+						name="bge-carousel-slides-per-view"
+						value={state.slidesPerView}
+						min={1}
+						step={0.1}
+						onChange={(slidesPerView) => setState((prev) => ({ ...prev, slidesPerView }))}
+					/>
+				) : null}
+				{shown.has('slidesPerMove') ? (
+					<NumberField
+						label="1 回に移動する枚数"
+						name="bge-carousel-slides-per-move"
+						value={state.slidesPerMove}
+						min={1}
+						step={1}
+						onChange={(slidesPerMove) => setState((prev) => ({ ...prev, slidesPerMove }))}
+					/>
+				) : null}
+				{shown.has('accessibleName') ? (
+					<TextField
+						label="カルーセルの名前（読み上げ用）"
+						name="bge-carousel-accessible-name"
+						value={state.accessibleName}
+						onChange={(accessibleName) =>
+							setState((prev) => ({ ...prev, accessibleName }))
+						}
+					/>
+				) : null}
 			</Fieldset>
 
 			<Fieldset legend="スライド">

@@ -9,7 +9,8 @@ import {
  * human-readable error to stderr and exit the process with status 1.
  *
  * **Strict mode is intentional here**: the local server's boot is the right
- * time to refuse a documentRoot with malformed Front Matter — an operator
+ * time to refuse a documentRoot with malformed Front Matter (including
+ * JavaScript Front Matter, `---js`, which is never executed) — an operator
  * starting `bge dev` against a project with broken pages should see the
  * problem immediately, not have the UI silently omit those pages from the
  * tree. The lenient default in `loadResolverState` is for CLI / MCP agent

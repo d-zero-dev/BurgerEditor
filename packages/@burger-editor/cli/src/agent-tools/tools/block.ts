@@ -3,10 +3,11 @@ import { loadContent, resolvePathInput, saveContent } from '@burger-editor/file-
 import { z } from 'zod';
 
 import * as h from '../../handlers.js';
+import { writtenContentOf } from '../../written-content.js';
 import { applyBlockOps } from '../apply-block-op.js';
 import { blockOpSchema } from '../block-op.js';
 import { buildBlockDiff, finalizeMutation } from '../mutation-result.js';
-import { issueReadToken, requireReadToken } from '../read-token.js';
+import { readTokenOfContent, requireReadToken } from '../read-token.js';
 import {
 	blockSpecSchema,
 	blockTargetSchema,
@@ -227,8 +228,7 @@ export const blockEnsureIdTool = defineAgentTool({
 	async run(ctx, args) {
 		await requireReadToken(ctx, args.path, args.readToken);
 		const result = await h.blockEnsureId(ctx, args.path, args.target);
-		const filePath = resolvePathInput(args.path, ctx.config, ctx.resolverState);
-		const readToken = await issueReadToken(args.path, filePath);
+		const readToken = readTokenOfContent(args.path, writtenContentOf(result));
 		return { ...result, readToken, appliedTo: 'disk' as const };
 	},
 });
@@ -312,14 +312,13 @@ export const pageUpdateTool = defineAgentTool({
 		if (args.dryRun) {
 			return { path: args.path, dryRun: true, diff: { before, after: html } };
 		}
-		await saveContent(
+		const written = await saveContent(
 			filePath,
 			html,
 			ctx.config.editableArea,
 			result.frontMatter,
-			result.originalFrontMatter,
 		);
-		const readToken = await issueReadToken(args.path, filePath);
+		const readToken = readTokenOfContent(args.path, written);
 		return {
 			path: args.path,
 			applied: args.ops.length,

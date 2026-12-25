@@ -8,7 +8,6 @@ type Props = {
 	virtualTreeEnabled: boolean;
 	// Front Matter support (optional)
 	frontMatter?: Record<string, unknown>;
-	hasFrontMatter?: boolean;
 	/** This server process's Agent Hub session token, or `null` when `agent.enabled` is `false`. Read by `client/create-editor.ts` for the WS `hello` message — see `agent/tab-hub.ts`'s `hello`. */
 	serverSession?: string | null;
 	/** The hash of the file content the page was served from. Read by `client/create-editor.ts` for its saves' `baseHash` and the WS `hello` message — see `routes/content-api.ts` and `agent/tab-hub.ts`'s `TabSessionSnapshot.syncedHash`. */
@@ -25,7 +24,6 @@ type Props = {
  * @param props.lang - Language code
  * @param props.virtualTreeEnabled - Whether the server is running in virtualTree mode
  * @param props.frontMatter - Front Matter data
- * @param props.hasFrontMatter - Whether Front Matter exists
  * @param props.serverSession - This server process's Agent Hub session token
  * @param props.contentHash - The hash of the file content the page was served from
  * @param props.isNewFile - Whether the page's file didn't exist when it was opened
@@ -36,7 +34,6 @@ export function App({
 	lang,
 	virtualTreeEnabled,
 	frontMatter,
-	hasFrontMatter,
 	serverSession,
 	contentHash,
 	isNewFile,
@@ -75,11 +72,6 @@ export function App({
 								type="hidden"
 								id="front-matter"
 								value={JSON.stringify(frontMatter ?? {})}
-							/>
-							<input
-								type="hidden"
-								id="has-front-matter"
-								value={String(hasFrontMatter ?? false)}
 							/>
 							<input type="hidden" id="is-new-file" value={String(isNewFile ?? false)} />
 						</>

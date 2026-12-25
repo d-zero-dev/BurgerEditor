@@ -3,7 +3,8 @@ import type { ResolverState } from '../model/virtual-path-resolver.js';
 
 import path from 'node:path';
 
-import { computeContentHash } from '@burger-editor/cli';
+import { hashContent } from '@burger-editor/cli';
+import { JavaScriptFrontMatterError } from '@burger-editor/core';
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
 import { z } from 'zod';
@@ -53,7 +54,6 @@ const apiSchema = z.object({
 	path: z.string().refine(isSafeLogicalPath, { message: LOGICAL_PATH_INVALID_MESSAGE }),
 	content: z.string(),
 	frontMatter: z.record(z.string(), z.unknown()).optional(),
-	originalFrontMatter: z.string().optional(),
 	createIfMissing: z.boolean().optional(),
 	/** The saving tab's Agent Hub session (its `welcome` `sessionId`), when it has one. */
 	sessionId: z.string().optional(),
@@ -214,18 +214,18 @@ export function createContentApi(ctx: AppContext) {
 					);
 				}
 
+				let written: string;
 				try {
 					// Opening a page doesn't create it (`routes/pages.tsx`), so the
 					// first save of a page that didn't exist when it was opened
 					// builds it from `newFileContent`. Any other missing file was
 					// deleted or moved after it was opened — report it instead of
 					// bringing it back.
-					await saveContent(
+					written = await saveContent(
 						targetFilePath,
 						data.content,
 						config.editableArea,
 						data.frontMatter,
-						data.originalFrontMatter,
 						data.createIfMissing ? { newFileContent: config.newFileContent } : {},
 					);
 				} catch (error) {
@@ -235,13 +235,18 @@ export function createContentApi(ctx: AppContext) {
 					if (error instanceof FileNotFoundError) {
 						return c.json({ error: error.message }, 404);
 					}
+					if (error instanceof JavaScriptFrontMatterError) {
+						return c.json({ error: error.message }, 422);
+					}
 					throw error;
 				}
 
 				// 2-phase commit: only advance resolverState after the file write succeeds.
 				store.setResolverState(nextResolverState);
 
-				const contentHash = await computeContentHash(targetFilePath);
+				// Of what was written, not of the file now: an external editor may have
+				// saved since, and recording its content as ours would hide the change
+				const contentHash = hashContent(written);
 				if (ctx.agent) {
 					// A human's browser save also moves disk state — keep the agent
 					// hub's view of it current. Only the tab that saved (named by
@@ -253,6 +258,11 @@ export function createContentApi(ctx: AppContext) {
 					// is among them, reloads content it has just saved).
 					const { revisions, tabHub } = ctx.agent.hub;
 					const bumped = revisions.bump(normalizedPath, contentHash);
+					// Under its new path too, or a record left there by an earlier stay
+					// would make this save look like somebody else's
+					if (logicalPath !== normalizedPath) {
+						revisions.bump(logicalPath, contentHash);
+					}
 					const saver =
 						data.sessionId === undefined ? undefined : tabHub.get(data.sessionId);
 					const saverId = saver?.page === normalizedPath ? saver.id : null;
@@ -356,10 +366,23 @@ export function createContentApi(ctx: AppContext) {
 					const initialContent = data.content ?? config.newFileContent;
 					// New files bypass editableArea: saveContent's editableArea path reads the
 					// existing file first, which would ENOENT for a fresh create.
-					await saveContent(targetFilePath, initialContent, null, frontMatter);
+					const written = await saveContent(
+						targetFilePath,
+						initialContent,
+						null,
+						frontMatter,
+					);
 
 					// 2-phase commit: only advance resolverState after the file write succeeds.
 					store.setResolverState(nextResolverState);
+					// A page deleted from this path may have left a record behind
+					ctx.agent?.hub.revisions.bump(
+						normalizeLogicalPath(
+							'/' + data.path.replace(/^\/+/, ''),
+							config.indexFileName,
+						),
+						hashContent(written),
+					);
 
 					log('Created: %s -> %s', diskFile, data.path);
 					return c.json({

@@ -164,7 +164,7 @@ describe('saveContentRequest', () => {
 		expect(log.info).not.toHaveBeenCalled();
 	});
 
-	test('forwards path / content / frontMatter / originalFrontMatter / createIfMissing unchanged to the post body', async () => {
+	test('forwards path / content / frontMatter / createIfMissing unchanged to the post body', async () => {
 		const post = vi.fn<FakePost>().mockResolvedValue(
 			jsonResponse({
 				saved: true,
@@ -180,7 +180,6 @@ describe('saveContentRequest', () => {
 				path: '/x.html',
 				content: '<h1>X</h1>',
 				frontMatter: { title: 'X' },
-				originalFrontMatter: 'title: old',
 				createIfMissing: true,
 			},
 			log,
@@ -192,7 +191,6 @@ describe('saveContentRequest', () => {
 				path: '/x.html',
 				content: '<h1>X</h1>',
 				frontMatter: { title: 'X' },
-				originalFrontMatter: 'title: old',
 				createIfMissing: true,
 			},
 		});
@@ -218,7 +216,6 @@ describe('saveContentRequest — the saving tab', () => {
 				path: '/x.html',
 				content: '<p>x</p>',
 				frontMatter: undefined,
-				originalFrontMatter: undefined,
 				createIfMissing: undefined,
 				sessionId: 'tab-1',
 			},

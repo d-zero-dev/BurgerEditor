@@ -86,7 +86,6 @@ export const Inline: Story = {
 					float: null,
 					linkarea: false,
 					immutable: false,
-					repeatMinInlineSize: null,
 				},
 				classList: [],
 				id: null,
@@ -112,7 +111,6 @@ export const Float: Story = {
 					float: 'start',
 					linkarea: false,
 					immutable: true,
-					repeatMinInlineSize: null,
 				},
 				classList: [],
 				id: null,
@@ -123,37 +121,85 @@ export const Float: Story = {
 	},
 };
 
+/**
+ * `_grid_repeat-min-inline-size`（折り返し基準幅）を検出した engine
+ */
+function createWrapWidthEngine() {
+	return createMockEngine({
+		getCustomProperties: () =>
+			new Map([
+				[
+					'_grid_repeat-min-inline-size',
+					{
+						id: '_grid_repeat-min-inline-size',
+						name: 'repeat-min-inline-size',
+						properties: new Map([
+							['medium', { value: '300px', priority: [1], isDefault: true }],
+							['large', { value: '500px', priority: [1], isDefault: false }],
+						]),
+					},
+				],
+			]),
+	});
+}
+
+/**
+ * auto-fill のグリッドブロック
+ * @param style - 保存されているスタイルオプション
+ */
+function createAutoFillBlock(style: Record<string, string>) {
+	return createMockBlock({
+		exportOptions: () => ({
+			containerProps: {
+				type: 'grid',
+				columns: null,
+				frameSemantics: 'div',
+				autoRepeat: 'auto-fill',
+				justify: null,
+				align: null,
+				float: null,
+				linkarea: false,
+				immutable: false,
+			},
+			classList: [],
+			id: null,
+			style,
+		}),
+		items: [{}, {}, {}, {}],
+	});
+}
+
 export const WithRepeatMinInlineSizeVariants: Story = {
 	args: {
+		engine: createWrapWidthEngine(),
+		block: createAutoFillBlock({}),
+	},
+};
+
+export const WithUndefinedRepeatMinInlineSize: Story = {
+	args: {
+		engine: createWrapWidthEngine(),
+		block: createAutoFillBlock({ '_grid_repeat-min-inline-size': 'x-large' }),
+	},
+};
+
+export const StyleWithoutDefault: Story = {
+	args: {
 		engine: createMockEngine({
-			getRepeatMinInlineSizeVariants: () => ({
-				id: 'repeat-min-inline-size',
-				name: '折り返し基準幅',
-				properties: new Map([
-					['--min-16em', { value: '16em', priority: [1], isDefault: true }],
-					['--min-20em', { value: '20em', priority: [2], isDefault: false }],
+			getCustomProperties: () =>
+				new Map([
+					[
+						'shadow',
+						{
+							id: 'shadow',
+							name: 'shadow',
+							properties: new Map([
+								['subtle', { value: '0 1px 3px', priority: [1], isDefault: false }],
+							]),
+						},
+					],
 				]),
-			}),
 		}),
-		block: createMockBlock({
-			exportOptions: () => ({
-				containerProps: {
-					type: 'grid',
-					columns: null,
-					frameSemantics: 'div',
-					autoRepeat: 'auto-fill',
-					justify: null,
-					align: null,
-					float: null,
-					linkarea: false,
-					immutable: false,
-					repeatMinInlineSize: null,
-				},
-				classList: [],
-				id: null,
-				style: {},
-			}),
-			items: [{}, {}, {}, {}],
-		}),
+		block: createMockBlock({ items: [{}] }),
 	},
 };

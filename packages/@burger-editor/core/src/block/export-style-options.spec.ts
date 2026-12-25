@@ -125,3 +125,71 @@ test('importStyleOptions で書き込んだ値をそのまま読み戻す', () =
 
 	expect(exportStyleOptions(el)).toEqual(style);
 });
+
+/**
+ * `data-bge-container` を持つブロックのコンテナ要素を組み立てる
+ * @param container - `data-bge-container` の値
+ * @param style - `style` 属性の値
+ */
+function createContainer(container: string, style?: string) {
+	const el = document.createElement('div');
+	el.dataset.bgeContainer = container;
+	if (style) {
+		el.setAttribute('style', style);
+	}
+	return el;
+}
+
+test.each(['small', 'medium', 'large', 'x-large'])(
+	'data-bge-container の :--%s は折り返し基準幅として読み戻す',
+	(preset) => {
+		const el = createContainer(`grid:auto-fit:--${preset}`);
+
+		expect(exportStyleOptions(el)).toEqual({
+			'_grid_repeat-min-inline-size': preset,
+		});
+	},
+);
+
+test('data-bge-container の語のプリセット名は大文字を保って読み戻す', () => {
+	const el = createContainer('grid:auto-fit:--xLarge');
+
+	expect(exportStyleOptions(el)).toEqual({
+		'_grid_repeat-min-inline-size': 'xLarge',
+	});
+});
+
+test('data-bge-container の語のプリセット名は、日本語もそのまま読み戻す', () => {
+	const el = createContainer('grid:auto-fit:--特大');
+
+	expect(exportStyleOptions(el)).toEqual({
+		'_grid_repeat-min-inline-size': '特大',
+	});
+});
+
+test('data-bge-container の語と style の両方があれば、表示と同じく語を優先する', () => {
+	const el = createContainer(
+		'grid:auto-fit:--large',
+		'--bge-options-_grid_repeat-min-inline-size: var(--bge-options-_grid_repeat-min-inline-size--small); --bge-options-gap: var(--bge-options-gap--2x)',
+	);
+
+	expect(exportStyleOptions(el)).toEqual({
+		'_grid_repeat-min-inline-size': 'large',
+		gap: '2x',
+	});
+});
+
+test.each([
+	'inline:--large',
+	'float:start:--large',
+	'grid:auto-fit',
+	'grid:--',
+	// var() の参照に書けない名前
+	'grid:auto-fit:--a b',
+	'grid:auto-fit:--a,b',
+	'grid:auto-fit:--a)',
+	// 書き戻すと読めなくなる名前
+	'grid:auto-fit:--a--b',
+])('%s は折り返し基準幅を読み戻さない', (container) => {
+	expect(exportStyleOptions(createContainer(container))).toEqual({});
+});

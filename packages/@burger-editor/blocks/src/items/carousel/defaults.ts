@@ -29,7 +29,7 @@ let cache: CarouselData | undefined;
  * @returns テンプレートから読んだ値。呼び出し側で書き換えない
  * @example
  * ```ts
- * const { perView } = templateDefaults(); // 1
+ * const { slidesPerView } = templateDefaults(); // 1
  * ```
  */
 export function templateDefaults(): Readonly<CarouselData> {

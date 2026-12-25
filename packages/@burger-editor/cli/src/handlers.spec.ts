@@ -299,38 +299,11 @@ describe('config handler', () => {
 });
 
 describe('container options handler', () => {
-	test('containerOptionsList enumerates the container layout vocabulary', async () => {
-		const result = await containerOptionsList(ctx);
+	test('containerOptionsList enumerates the container layout vocabulary', () => {
+		const result = containerOptionsList();
 		expect(result.types).toEqual(['grid', 'inline', 'float']);
 		expect(result.gridOptions.columns).toEqual([1, 2, 3, 4, 5]);
 		expect(result.inlineOptions.justify).toContain('center');
-	});
-
-	test('containerOptionsList lists the wrap-width presets as containerProps.repeatMinInlineSize values', async () => {
-		const result = await containerOptionsList(ctx);
-		expect(result.gridOptions.repeatMinInlineSizeVariants).toEqual([
-			'small',
-			'medium',
-			'large',
-		]);
-	});
-
-	test('containerOptionsList includes wrap-width presets added by a project stylesheet', async () => {
-		await fs.writeFile(
-			path.join(assetsRoot, 'presets.css'),
-			'[data-bge-container] { --bge-repeat-min-inline-size--xlarge: 800px; }',
-			'utf8',
-		);
-		const result = await containerOptionsList({
-			...ctx,
-			config: makeConfig(docRoot, assetsRoot, { stylesheets: ['/presets.css'] }),
-		});
-		expect(result.gridOptions.repeatMinInlineSizeVariants).toEqual([
-			'small',
-			'medium',
-			'large',
-			'xlarge',
-		]);
 	});
 });
 
@@ -574,6 +547,21 @@ describe('front matter handlers', () => {
 		expect(got.frontMatter).toEqual({ title: 'Test Page', description: 'desc' });
 	});
 
+	test('frontMatterSet keeps the quotes and dates written in the file', async () => {
+		const file = path.join(docRoot, 'about.html');
+		const original = await fs.readFile(file, 'utf8');
+		await fs.writeFile(
+			file,
+			original.replace("title: 'Test Page'\n", "title: 'Test Page'\ndate: 2026-01-15\n"),
+		);
+
+		await frontMatterSet(ctx, 'about.html', { description: '2026-02-01' }, true);
+
+		expect(await fs.readFile(file, 'utf8')).toMatch(
+			/^---\ntitle: 'Test Page'\ndate: 2026-01-15\ndescription: 2026-02-01\n---\n/,
+		);
+	});
+
 	test('frontMatterSet replaces entirely when merge=false', async () => {
 		await frontMatterSet(ctx, 'about.html', { description: 'desc' }, false);
 		const got = await frontMatterGet(ctx, 'about.html');
@@ -595,6 +583,39 @@ describe('front matter handlers', () => {
 		// File must be untouched on rejection.
 		const got = await frontMatterGet(ctx, 'about.html');
 		expect(got.frontMatter).toEqual({ title: 'Test Page' });
+	});
+
+	describe('JavaScript Front Matter (---js) is never executed', () => {
+		const probe = globalThis as { bgeCliProbe?: boolean };
+
+		afterEach(() => {
+			delete probe.bgeCliProbe;
+		});
+
+		test('pageGet rejects a page whose Front Matter is JavaScript', async () => {
+			await fs.writeFile(
+				path.join(docRoot, 'js.html'),
+				'---js\n{ title: (globalThis.bgeCliProbe = true, "A") }\n---\n<p>body</p>\n',
+				'utf8',
+			);
+
+			await expect(pageGet(ctx, 'js.html')).rejects.toThrow(
+				expect.objectContaining({ name: 'JavaScriptFrontMatterError' }),
+			);
+			expect(probe.bgeCliProbe).toBeUndefined();
+		});
+
+		test('frontMatterSet rejects JavaScript Front Matter following a YAML one, and leaves the file as is', async () => {
+			const source =
+				'---\ntitle: A\n---\n---js\n{ title: (globalThis.bgeCliProbe = true, "B") }\n---\n<p>body</p>\n';
+			await fs.writeFile(path.join(docRoot, 'js.html'), source, 'utf8');
+
+			await expect(
+				frontMatterSet(ctx, 'js.html', { description: 'desc' }, true),
+			).rejects.toThrow(expect.objectContaining({ name: 'JavaScriptFrontMatterError' }));
+			expect(probe.bgeCliProbe).toBeUndefined();
+			expect(await fs.readFile(path.join(docRoot, 'js.html'), 'utf8')).toBe(source);
+		});
 	});
 });
 
@@ -1076,6 +1097,24 @@ describe('a write that leaves a link or a slide without a name is refused', () =
 		expect(await readBlocks(ctx, 'about.html')).toHaveLength(3);
 	});
 
+	test('blockInsert records the first carousel pattern of the project config', async () => {
+		ctx = {
+			...ctx,
+			config: makeConfig(docRoot, assetsRoot, {
+				itemOptions: {
+					carousel: {
+						patterns: [{ name: 'cards', label: 'Cards', module: () => () => {} }],
+					},
+				},
+			}),
+		};
+
+		await blockInsert(ctx, 'about.html', 0, { catalog: 'carousel' });
+
+		const saved = await fs.readFile(path.join(docRoot, 'about.html'), 'utf8');
+		expect(saved).toContain('data-bge-pattern="cards"');
+	});
+
 	test('pageCreate refuses a block that has an unnamed link, and does not create the page', async () => {
 		await expect(
 			pageCreate(ctx, 'created.html', {
@@ -1213,7 +1252,25 @@ describe('style options handler', () => {
 			'column-gap': ['large', 'none', 'normal', 'small'],
 			'row-gap': ['large', 'none', 'normal', 'small'],
 			'_grid_subgrid-gap': ['large', 'none', 'normal', 'small'],
+			'_grid_repeat-min-inline-size': ['large', 'medium', 'small'],
 		});
+	});
+
+	test('styleOptionsList lists a wrap-width preset a project stylesheet declares', async () => {
+		const result = await styleOptionsList(
+			await ctxWithProjectCss(`
+				[data-bge-container] {
+					--bge-options-_grid_repeat-min-inline-size--x-large: 800px;
+				}
+			`),
+			'grid',
+		);
+		expect(result.axes['_grid_repeat-min-inline-size']).toEqual([
+			'large',
+			'medium',
+			'small',
+			'x-large',
+		]);
 	});
 
 	test('styleOptionsList adds the variants a project stylesheet declares on [data-bge-container]', async () => {

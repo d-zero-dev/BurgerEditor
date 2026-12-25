@@ -14,7 +14,7 @@ jobs:
   test:
     runs-on: ubuntu-latest
     container:
-      image: mcr.microsoft.com/playwright:v1.65.2-noble
+      image: mcr.microsoft.com/playwright:v1.66.1-noble
 
     steps:
       - name: Checkout code
@@ -68,6 +68,31 @@ jobs:
       - name: Lint
         run: yarn lint
 
+      - name: Verify lint left the working tree unchanged
+        # `yarn lint` は eslint / stylelint / prettier / textlint を --fix /
+        # --write で実行するので、直せる違反があってもコマンドは成功する。
+        # 作業ツリーに差分があれば、コミットされた状態が lint の出力と食い違って
+        # いるので落とす。未追跡ファイルは git diff に出ないので、判定は
+        # git status --porcelain で行う。Build や packed install も同じ作業
+        # ツリーに書くが、今は追跡対象のファイルを変えず、未追跡のファイルも
+        # 作らない（成果物は .gitignore の対象）。将来どちらかが変わると、この
+        # ステップが原因の候補として status と diff を表示して落ちるので、
+        # そのときは .gitignore か、書き込み先を直す。lint を実行するのはこの
+        # ジョブだけ（test-no-compiler は build と test のみ）なので、ここだけに
+        # 置く。Test の後に書かれるファイルは検査しない（Test は追跡対象の
+        # ファイルを書かない）。safe.directory はコンテナ内で root が実行する
+        # ための指定（checkout が書く設定は一時的なため）。diff は全文だと
+        # ログが埋まるので、統計と先頭 200 行に絞る
+        run: |
+          changes=$(git -c safe.directory="$GITHUB_WORKSPACE" status --porcelain)
+          if [ -n "$changes" ]; then
+            echo "$changes"
+            git -c safe.directory="$GITHUB_WORKSPACE" diff --stat
+            git -c safe.directory="$GITHUB_WORKSPACE" diff | head -n 200
+            echo "::error::Lint までの間に作業ツリーが変わりました。上の status と diff を見てください。多くは yarn lint の修正なので、yarn build の後に yarn lint を実行し、書き換わったファイルを、この PR のブランチにコミットします。Build や verify が追跡ファイルを書き換えた、または未追跡ファイルを作った場合は、その書き込みを直します"
+            exit 1
+          fi
+
       - name: Test
         run: yarn test
 
@@ -85,7 +110,7 @@ jobs:
     name: Test (BGE_NO_COMPILER=1)
     runs-on: ubuntu-latest
     container:
-      image: mcr.microsoft.com/playwright:v1.65.2-noble
+      image: mcr.microsoft.com/playwright:v1.66.1-noble
     env:
       BGE_NO_COMPILER: '1'
 

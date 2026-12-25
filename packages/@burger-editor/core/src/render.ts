@@ -3,8 +3,8 @@ import type { BlockData, Config } from './types.js';
 
 import { BurgerBlock } from './block/block.js';
 import { withConfigDefaults } from './config-defaults.js';
+import { importItemHtml } from './item/import-item-html.js';
 import { Item } from './item/item.js';
-import { normalizeItemData } from './item/normalize-item-data.js';
 
 interface Options {
 	readonly items: Record<string, ItemSeed>;
@@ -17,8 +17,9 @@ interface Options {
  * The agent tools (`block_insert` / `block_replace` / `page_create`) build
  * their HTML with it.
  *
- * Each item's data goes through its seed's `normalizeItemData` with `options.config`
- * before it becomes HTML, so what is rendered here matches what the editor
+ * Each item's data is merged onto the values of its template and goes through
+ * its seed's `normalizeItemData` with `options.config` before it becomes HTML,
+ * the same way `Item.import` writes into a new item, so what is rendered here matches what the editor
  * saves for the same data (for example, an image's second `<source>` never keeps
  * an empty `media`).
  * @param data - The block to render, with the data of each item
@@ -54,10 +55,10 @@ export async function render(data: BlockData, options: Options) {
 		const template = seed?.template ?? '';
 		const data = typeof itemData === 'string' ? {} : (itemData.data ?? {});
 		// render() は toItemData を通らない（通すには、アイテムごとのエディタ状態が
-		// 要る）。画面の保存と同じ補正を、データを HTML にする直前に、
-		// normalizeItemData でかける。かけないと、エージェントが書いたデータだけ
-		// 空の media などが残る
-		const html = Item.createElement(template, normalizeItemData(seed, data, config));
+		// 要る）。画面の挿入と同じく、テンプレートの値と合わせてから normalizeItemData
+		// をかける（`Item.import` と同じ）。合わせずに部分データのまま渡すと、
+		// テンプレートの値から決まる補正（カルーセルのパターン名など）がかからない
+		const html = importItemHtml(template, data, seed, config);
 		const wrapper = Item.createWrapper(name, seed, config);
 		wrapper.innerHTML = html;
 		return wrapper;

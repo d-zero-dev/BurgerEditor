@@ -4,6 +4,7 @@ import type { Context } from 'hono';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
+import { JavaScriptFrontMatterError } from '@burger-editor/core';
 import { Hono } from 'hono';
 
 import { contentHashOrMissing } from '../helpers/content-hash-or-missing.js';
@@ -58,12 +59,21 @@ async function renderPage(
 	// in between, the served content is newer than the hash, which only costs
 	// a needless reload, never marks a tab showing older content as in step
 	const contentHash = await contentHashOrMissing(targetFilePath);
-	const loadResult = await loadContent(
-		targetFilePath,
-		config.editableArea,
-		config.newFileContent,
-		{ createMissingFile: false },
-	);
+	let loadResult: Awaited<ReturnType<typeof loadContent>>;
+	try {
+		loadResult = await loadContent(
+			targetFilePath,
+			config.editableArea,
+			config.newFileContent,
+			{ createMissingFile: false },
+		);
+	} catch (error) {
+		// JavaScript の Front Matter は実行しないので、ページを開けない。理由を伝える
+		if (error instanceof JavaScriptFrontMatterError) {
+			return c.text(`${page}: ${error.message}`, 422);
+		}
+		throw error;
+	}
 
 	if (loadResult instanceof NoEditableAreaError) {
 		return c.html(
@@ -90,7 +100,6 @@ async function renderPage(
 			lang={config.lang}
 			virtualTreeEnabled={config.virtualTree.enabled}
 			frontMatter={loadResult.frontMatter}
-			hasFrontMatter={loadResult.hasFrontMatter}
 			serverSession={ctx.agent?.hub.serverSession}
 			contentHash={contentHash}
 			isNewFile={isNewFile}

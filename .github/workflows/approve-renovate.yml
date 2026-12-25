@@ -1,0 +1,32 @@
+name: Approve Renovate
+
+# Rule 15: the Approve App approves the Renovate pull requests that are set to automerge.
+# pull_request_target runs the code of the base branch, never the code of the pull request.
+# GitHub counts a review as a required approval only when the reviewer can write to the repository,
+# so the App holds Contents: write. The token this workflow mints is narrowed to pull requests, so it cannot push.
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, labeled, unlabeled, edited]
+
+permissions:
+  contents: read
+
+jobs:
+  approve:
+    if: github.event.pull_request.user.login == 'renovate[bot]'
+    runs-on: ubuntu-latest
+    environment: renovate-approve
+    steps:
+      - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        id: app
+        with:
+          client-id: ${{ vars.APPROVE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.APPROVE_APP_PRIVATE_KEY }}
+          permission-pull-requests: write
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/setup-yarn
+      - run: yarn release-automation approve-renovate --pr ${{ github.event.pull_request.number }}
+        env:
+          APPROVE_APP_TOKEN: ${{ steps.app.outputs.token }}

@@ -413,7 +413,7 @@ async function main() {
 			return await h.styleOptionsList(ctx, toContainerType(flags.containerType));
 		}
 		case 'container-options-list': {
-			return await h.containerOptionsList(ctx);
+			return h.containerOptionsList();
 		}
 		case 'config-resolve': {
 			return h.configResolve(ctx);

@@ -1,20 +1,17 @@
 /*
- * 基本は Baseline の CSS（scroll snap）だけで横スクロールと 1 枚ずつのスナップを作る。
- * 矢印とドットは、対応ブラウザでは `::scroll-button()` / `::scroll-marker` で出し、
- * それ以外のブラウザ・ループ・自動再生・フェードは @burger-editor/runtime が
- * 要素を生成して補う（生成したときはラッパーに `data-bge-carousel-controls` が付く）。
+ * Baseline の CSS（scroll snap）だけで横スクロールと 1 枚ずつのスナップを作る。
+ * 操作部品はカルーセルのパターン（@burger-editor/runtime が初期化する）が決める。組み込みの
+ * `native` は DOM を変えないので、パターンが `native` のカルーセル（`data-bge-pattern`）にだけ、
+ * 対応ブラウザで `::scroll-button()` / `::scroll-marker` の矢印とドットを出す。未対応のブラウザと、
+ * ほかのパターンでは出さず、スクロールバーを残す（操作部品を作るパターンに重ねないため。
+ * `native` を差し替えるパターンでも属性は `native` のまま）。
  * 表示枚数は、保存時にラッパーの `style` に書かれる `--per-view`（作者の値）と、サイトの CSS が
  * 画面幅ごとに与える上限 `--bge-carousel-max-per-view` から、`--bge-carousel-per-view` に計算する。
  * サイトの CSS が `--per-view` 自体を上書きするには `!important` が要る（インラインスタイルなので）
- * ため、別の変数で受け取る。runtime も計算結果を読む。
+ * ため、別の変数で受け取る。表示枚数が要るパターンも計算結果を読む。
  *
- * `data-bge-carousel-*` 属性は runtime が実行時に付けるもので、保存 HTML には無い。
- * 属性の取り決めはこのアイテム（blocks の carousel）が持ち、runtime はそれに従う。
- *
- * 矢印とドットの見た目は、CSS だけの疑似要素と runtime が生成する `<button>` の両方が
- * 同じ `--bge-carousel-*` 変数を参照する。両者を 1 つのセレクタで指すことはできない
- * （未対応の疑似要素を含むセレクタリストはルールごと無効になり、`:is()` も疑似要素を
- * 受け付けない）ので、プロジェクトは変数を 1 か所に書いて両方を同じ見た目にする。
+ * 矢印とドットの見た目は `--bge-carousel-*` 変数で決める。プロジェクトは疑似要素を
+ * 直接書かずに、変数を `[data-bgi='carousel']` に書いて見た目を変える。
  *
  * 参照: CSS Scroll Snap（https://www.w3.org/TR/css-scroll-snap-1/）、
  * CSS Overflow 5 の ::scroll-button() / ::scroll-marker
@@ -59,8 +56,18 @@
 }
 
 /*
+ * ドットの角丸。押せる範囲の角丸の `calc()` で長さを足すので、大きさの変数と同じ理由で登録する。
+ * 既定値の `50%` を受け取れるよう、長さに加えてパーセンテージも許す
+ */
+@property --bge-carousel-marker-radius {
+	syntax: '<length-percentage>';
+	inherits: true;
+	initial-value: 50%;
+}
+
+/*
  * 実際の表示枚数（作者の値と、サイトの CSS の上限の小さい方。1 未満にはしない）。数値として
- * 登録するのは、runtime が計算後の数値を読むため（登録しないと `min(...)` の式のまま返る）。
+ * 登録するのは、パターンが計算後の数値を読めるようにするため（登録しないと `min(...)` の式のまま返る）。
  * ラッパーで計算し、子のスライドのリストが列幅の計算に使うので継承させる
  */
 @property --bge-carousel-per-view {
@@ -91,7 +98,7 @@
 	/*
 	 * 矢印・ドットの見た目の既定値。`--bge-options-*` と同じく、アイテムの要素で宣言する。
 	 * プロジェクトは同じ `[data-bgi='carousel']` で上書きする（`:root` に書くとここに負ける）。
-	 * `currentcolor` は参照先の要素（疑似要素や生成したボタン）で解決される
+	 * `currentcolor` は参照先の疑似要素で解決される
 	 */
 	--bge-carousel-button-size: 2.5rem;
 	--bge-carousel-button-font-size: 1.5rem;
@@ -111,10 +118,11 @@
 	--bge-carousel-marker-current-background: currentcolor;
 	--bge-carousel-marker-gap: 0.5rem;
 
-	/* 標準の矢印とドット（runtime が操作部品を生成していないときだけ） */
+	/* 標準の矢印とドット */
 	@supports selector(::scroll-marker) {
-		[data-bge-arrows='true']:not([data-bge-carousel-controls]) > [data-bge-list] {
+		[data-bge-pattern='native'] > [data-bge-list] {
 			scrollbar-width: none;
+			scroll-marker-group: after;
 
 			&::scroll-button(*) {
 				display: inline-grid;
@@ -138,23 +146,14 @@
 			/* stylelint-disable-next-line selector-type-no-unknown -- `::scroll-button()` の引数（方向）を型セレクタと誤認する */
 			&::scroll-button(inline-start) {
 				grid-area: previous;
-
-				/* 代替テキストは runtime の既定の文言（`DEFAULT_OPTIONS.previousLabel`）と揃える */
 				content: var(--bge-carousel-previous-icon) / '前のスライド';
 			}
 
 			/* stylelint-disable-next-line selector-type-no-unknown -- `::scroll-button()` の引数（方向）を型セレクタと誤認する */
 			&::scroll-button(inline-end) {
 				grid-area: next;
-
-				/* 代替テキストは runtime の既定の文言（`DEFAULT_OPTIONS.nextLabel`）と揃える */
 				content: var(--bge-carousel-next-icon) / '次のスライド';
 			}
-		}
-
-		[data-bge-dots='true']:not([data-bge-carousel-controls]) > [data-bge-list] {
-			scrollbar-width: none;
-			scroll-marker-group: after;
 
 			&::scroll-marker-group {
 				display: flex;
@@ -165,7 +164,6 @@
 			}
 
 			/*
-			 * ドットの描き方は runtime が生成するドット（`[data-bge-carousel-markers]`）と同じ。
 			 * 押せる範囲（`--bge-carousel-marker-target-size`）は透明な枠線で広げ、円の枠線は
 			 * 内側の影で描く（枠線は押せる範囲に使っていて、疑似要素は子要素を持てないため）。
 			 * 塗りは padding-box に限り、透明な枠線に及ばないようにする。外側の角丸は、円の
@@ -179,7 +177,7 @@
 
 				/*
 				 * 名前は保存時にキャプション（空なら alt）から導いた属性から付ける。
-				 * runtime が無いとスライドに名前が無く、ドットが名前なしになるため
+				 * Chromium は figcaption から figure の名前を計算せず、ドットが名前なしになるため
 				 */
 				content: '' / attr(data-bge-slide-label);
 				background-clip: padding-box;
@@ -220,7 +218,7 @@
 			min(var(--per-view, 1), var(--bge-carousel-max-per-view, infinity))
 		);
 
-		/* ドットの押せる範囲と円の差（片側）。標準のドットと生成したドットの両方が使う */
+		/* ドットの押せる範囲と円の差（片側） */
 		--_marker-pad: max(
 			0px,
 			calc((var(--bge-carousel-marker-target-size) - var(--bge-carousel-marker-size)) / 2)
@@ -228,9 +226,9 @@
 
 		display: grid;
 		grid-template-areas:
-			'list list list list'
-			'play previous markers next';
-		grid-template-columns: auto auto 1fr auto;
+			'list list list'
+			'previous markers next';
+		grid-template-columns: auto 1fr auto;
 		row-gap: 0.5rem;
 		align-items: center;
 	}
@@ -289,7 +287,12 @@
 		inline-size: var(--css-width, auto);
 		max-inline-size: 100%;
 		block-size: auto;
-		aspect-ratio: var(--aspect-ratio, revert);
+
+		/*
+		 * 比が無いときは width / height 属性からの縦横比に戻す。revert ではなく
+		 * revert-layer にする理由は image の style.css と同じ
+		 */
+		aspect-ratio: var(--aspect-ratio, revert-layer);
 		object-fit: var(--object-fit, unset);
 	}
 
@@ -301,151 +304,5 @@
 		&:empty {
 			display: none;
 		}
-	}
-
-	/* 操作部品があるときだけスクロールバーを隠す（無いときに隠すとマウスで送れない） */
-	[data-bge-carousel-controls] > [data-bge-list] {
-		scrollbar-width: none;
-	}
-
-	/* フェード（runtime が付ける）: スライドを重ね、表示中のものだけを見せる */
-	[data-bge-carousel-fade] > [data-bge-list] {
-		grid-template-areas: 'slide';
-		grid-auto-columns: 100%;
-		overflow: hidden;
-
-		> figure {
-			visibility: hidden;
-			grid-area: slide;
-			opacity: 0;
-
-			@media (prefers-reduced-motion: no-preference) {
-				transition:
-					opacity 0.5s,
-					visibility 0.5s;
-			}
-		}
-
-		> [data-bge-carousel-current] {
-			visibility: visible;
-			opacity: 1;
-		}
-	}
-
-	/* runtime が生成する操作部品 */
-	[data-bge-carousel-button] {
-		position: relative;
-		display: inline-grid;
-		place-items: center;
-		min-inline-size: var(--bge-carousel-button-size);
-		min-block-size: var(--bge-carousel-button-size);
-		padding: 0;
-		font: inherit;
-		font-size: var(--bge-carousel-button-font-size);
-		line-height: 1;
-		color: var(--bge-carousel-button-color);
-		cursor: pointer;
-		background: var(--bge-carousel-button-background);
-		border: var(--bge-carousel-button-border);
-		border-radius: var(--bge-carousel-button-radius);
-
-		&[aria-disabled='true'] {
-			cursor: default;
-			opacity: var(--bge-carousel-button-disabled-opacity);
-		}
-	}
-
-	/*
-	 * 矢印の記号は、標準の `::scroll-button()` と同じ変数から描画する。描画先は runtime が
-	 * 入れる空の `<span aria-hidden>` の `::before`。ボタン自身の `::before` にしないのは、
-	 * 名前の計算が疑似要素の文字を拾い、記号がボタンの名前（`data-bge-carousel-text` の文字）に
-	 * 混ざるため。`content` の代替テキスト（`/ ''`）を解釈しない名前計算の実装もあるが、
-	 * aria-hidden の中なら実装によらず無視される
-	 */
-	[data-bge-carousel-button='previous'] {
-		grid-area: previous;
-
-		> [aria-hidden='true']::before {
-			content: var(--bge-carousel-previous-icon);
-		}
-	}
-
-	[data-bge-carousel-button='next'] {
-		grid-area: next;
-
-		> [aria-hidden='true']::before {
-			content: var(--bge-carousel-next-icon);
-		}
-	}
-
-	/* 記号（❚❚ / ▶）は矢印の半分の大きさ。矢印の記号の変数に追従する */
-	[data-bge-carousel-button='play'] {
-		grid-area: play;
-		margin-inline-end: 0.5rem;
-		font-size: calc(var(--bge-carousel-button-font-size) * 0.5);
-	}
-
-	[data-bge-carousel-markers] {
-		display: flex;
-		flex-wrap: wrap;
-		grid-area: markers;
-		gap: var(--bge-carousel-marker-gap);
-		justify-content: center;
-
-		/*
-		 * ドットのボタンは押せる範囲だけで、見た目は `::before` が持つ。`::before` の描き方は
-		 * 標準の `::scroll-marker` と同じ（透明な枠線で押せる範囲を広げ、円の枠線は内側の影、
-		 * 塗りは padding-box）。矢印の変数（背景・枠線）がドットに及ばないよう、ここで打ち消す
-		 */
-		> [data-bge-carousel-button] {
-			min-inline-size: var(--bge-carousel-marker-target-size);
-			min-block-size: var(--bge-carousel-marker-target-size);
-			color: var(--bge-carousel-marker-color);
-			background: transparent;
-			border: none;
-			border-radius: calc(var(--bge-carousel-marker-radius) + var(--_marker-pad));
-
-			&::before {
-				box-sizing: content-box;
-				inline-size: var(--bge-carousel-marker-size);
-				block-size: var(--bge-carousel-marker-size);
-				content: '';
-				background-clip: padding-box;
-				border: var(--_marker-pad) solid transparent;
-				border-radius: calc(var(--bge-carousel-marker-radius) + var(--_marker-pad));
-				box-shadow: inset 0 0 0 var(--bge-carousel-marker-border-width)
-					var(--bge-carousel-marker-border-color);
-
-				/*
-				 * 強制カラーモードでは影が消え、円の枠線が見えなくなる。枠線の太さを 0 にした
-				 * プロジェクトでも、現在以外のドットが見えるよう最低 1px にする
-				 */
-				@media (forced-colors: active) {
-					forced-color-adjust: none;
-					box-shadow: inset 0 0 0 max(1px, var(--bge-carousel-marker-border-width))
-						CanvasText;
-				}
-			}
-
-			&[aria-current='true']::before {
-				background-color: var(--bge-carousel-marker-current-background);
-
-				/* 強制カラーモードでは背景色が打ち消され、現在のドットが区別できなくなる */
-				@media (forced-colors: active) {
-					background-color: CanvasText;
-				}
-			}
-		}
-	}
-
-	/* 生成したボタンの名前になる文字。見た目は記号で示し、文字は視覚的に隠す */
-	[data-bge-carousel-text] {
-		position: absolute;
-		inset: 0;
-		inline-size: 1px;
-		block-size: 1px;
-		overflow: hidden;
-		white-space: nowrap;
-		clip-path: inset(50%);
 	}
 }

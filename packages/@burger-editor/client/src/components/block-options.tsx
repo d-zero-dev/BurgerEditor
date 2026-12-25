@@ -1,5 +1,6 @@
 import type { BurgerBlock } from '@burger-editor/core';
 
+import { GRID_REPEAT_MIN_INLINE_SIZE_CATEGORY } from '@burger-editor/core';
 import { useId, useMemo, useState } from 'react';
 
 import { useEngine } from '../engine-context.js';
@@ -36,15 +37,14 @@ export function BlockOptions({ block }: { readonly block: BurgerBlock }) {
 	const uid = useId();
 
 	const [options] = useState(() => currentBlock.exportOptions());
-	// CSSOM全走査は高コストなのでダイアログを開いたときの1回に留める
-	const cssProps = useMemo(
-		() => engine.getCustomProperties(options.containerProps.type),
-		[engine, options],
-	);
-	const repeatMinInlineSizeVariants = useMemo(
-		() => engine.getRepeatMinInlineSizeVariants(),
-		[engine],
-	);
+	// コンテナタイプや列の自動調整を切り替えると、配置のラジオとスタイルの select は
+	// 作り直されるので、選んだ値は state で持つ。非制御だと、切り替えて戻すと保存値に戻る
+	const [currentJustify, setCurrentJustify] = useState(options.containerProps.justify);
+	const [currentAlign, setCurrentAlign] = useState(options.containerProps.align);
+	const [chosenStyles, setChosenStyles] = useState<Record<string, string>>({});
+	const chooseStyle = (category: string, value: string) => {
+		setChosenStyles((styles) => ({ ...styles, [category]: value }));
+	};
 
 	const [currentColumns, setCurrentColumns] = useState(
 		options.containerProps.columns ?? 1,
@@ -66,6 +66,18 @@ export function BlockOptions({ block }: { readonly block: BurgerBlock }) {
 		options.containerProps.type === 'float'
 			? options.containerProps.type
 			: currentContainerType;
+
+	// CSSOM全走査は高コストなので、コンテナタイプが変わったときだけ読み直す
+	const cssProps = useMemo(
+		() => engine.getCustomProperties(effectiveContainerType),
+		[engine, effectiveContainerType],
+	);
+	// 折り返し基準幅もスタイルオプションの 1 つだが、列の自動調整をする grid で
+	// しか効かないので、その欄に出す
+	const wrapWidth = cssProps.get(GRID_REPEAT_MIN_INLINE_SIZE_CATEGORY);
+	const styleCategories = [...cssProps.values()].filter(
+		(category) => category.id !== GRID_REPEAT_MIN_INLINE_SIZE_CATEGORY,
+	);
 
 	return (
 		<>
@@ -128,7 +140,10 @@ export function BlockOptions({ block }: { readonly block: BurgerBlock }) {
 										type="radio"
 										name="bge-options-justify"
 										value={value}
-										defaultChecked={options.containerProps.justify === value}
+										checked={currentJustify === value}
+										onChange={() => {
+											setCurrentJustify(value);
+										}}
 									/>
 									<span>{label}</span>
 								</label>
@@ -150,7 +165,10 @@ export function BlockOptions({ block }: { readonly block: BurgerBlock }) {
 										type="radio"
 										name="bge-options-align"
 										value={value}
-										defaultChecked={options.containerProps.align === value}
+										checked={currentAlign === value}
+										onChange={() => {
+											setCurrentAlign(value);
+										}}
 									/>
 									<span>{label}</span>
 								</label>
@@ -198,28 +216,14 @@ export function BlockOptions({ block }: { readonly block: BurgerBlock }) {
 									<output htmlFor={`${uid}-columns`}>{currentColumns}</output>
 								</span>
 							) : null}
-							{currentAutoRepeat !== 'fixed' && repeatMinInlineSizeVariants ? (
-								<label>
-									<span>折り返し基準幅</span>
-									<select
-										name="bge-options-repeat-min-inline-size"
-										defaultValue={
-											[...repeatMinInlineSizeVariants.properties].find(
-												([variantName, data]) =>
-													options.containerProps.repeatMinInlineSize == null
-														? data.isDefault
-														: options.containerProps.repeatMinInlineSize === variantName,
-											)?.[0]
-										}>
-										{[...repeatMinInlineSizeVariants.properties].map(
-											([variantName, data]) => (
-												<option
-													key={variantName}
-													value={variantName}>{`${variantName} (${data.value})`}</option>
-											),
-										)}
-									</select>
-								</label>
+							{currentAutoRepeat !== 'fixed' && wrapWidth ? (
+								<StyleOptionSelect
+									label="折り返し基準幅"
+									category={wrapWidth}
+									current={options.style?.[wrapWidth.id]}
+									chosen={chosenStyles[wrapWidth.id]}
+									onChoose={chooseStyle}
+								/>
 							) : null}
 						</>
 					)
@@ -256,39 +260,20 @@ export function BlockOptions({ block }: { readonly block: BurgerBlock }) {
 				</label>
 			</fieldset>
 
-			{cssProps.size > 0 ? (
+			{styleCategories.length > 0 ? (
 				<fieldset>
 					<legend>ブロックのスタイル拡張</legend>
 
-					{[...cssProps].map(([, category]) => {
-						const selected = [...category.properties].find(([propName, data]) =>
-							options.style?.[category.id] == null
-								? data.isDefault
-								: options.style[category.id] === propName,
-						);
-						return (
-							<label key={`bge-options-style-${category.id}`}>
-								<span>{category.name}</span>
-								<select
-									name={`bge-options-style-${category.id}`}
-									defaultValue={
-										selected
-											? selected[1].isDefault
-												? '@@default'
-												: selected[0]
-											: undefined
-									}>
-									{[...category.properties].map(([propName, data]) => (
-										<option
-											key={propName}
-											value={
-												data.isDefault ? '@@default' : propName
-											}>{`${propName} (${data.value})`}</option>
-									))}
-								</select>
-							</label>
-						);
-					})}
+					{styleCategories.map((category) => (
+						<StyleOptionSelect
+							key={category.id}
+							label={category.name}
+							category={category}
+							current={options.style?.[category.id]}
+							chosen={chosenStyles[category.id]}
+							onChoose={chooseStyle}
+						/>
+					))}
 				</fieldset>
 			) : null}
 
@@ -321,5 +306,67 @@ export function BlockOptions({ block }: { readonly block: BurgerBlock }) {
 				が自動的に先頭に付加されます。
 			</small>
 		</>
+	);
+}
+
+/**
+ * Select of one style option category. Submitting it untouched keeps what the
+ * block has: a saved value is sent as its own name even when it is the
+ * default, a saved value the stylesheets no longer offer stays selected as an
+ * extra choice, and a category without a CSS default has a "no value" choice.
+ * `@@default`, which `importOptions` writes nothing for, is sent for a block
+ * without a value and when the author switches to the default.
+ * @param root0
+ * @param root0.label
+ * @param root0.category
+ * @param root0.category.id
+ * @param root0.category.properties
+ * @param root0.current - The value saved on the block
+ * @param root0.chosen - The value chosen while the dialog is open
+ * @param root0.onChoose - Called with the category and the newly chosen value
+ */
+function StyleOptionSelect({
+	label,
+	category,
+	current,
+	chosen,
+	onChoose,
+}: {
+	readonly label: string;
+	readonly category: {
+		readonly id: string;
+		readonly properties: ReadonlyMap<
+			string,
+			{ readonly value: string; readonly isDefault: boolean }
+		>;
+	};
+	readonly current: string | undefined;
+	readonly chosen: string | undefined;
+	readonly onChoose: (category: string, value: string) => void;
+}) {
+	const properties = [...category.properties];
+	const isUnknown = current !== undefined && !category.properties.has(current);
+	const hasDefault = properties.some(([, data]) => data.isDefault);
+
+	return (
+		<label>
+			<span>{label}</span>
+			<select
+				name={`bge-options-style-${category.id}`}
+				value={chosen ?? current ?? '@@default'}
+				onChange={(e) => {
+					onChoose(category.id, e.currentTarget.value);
+				}}>
+				{isUnknown ? <option value={current}>{`${current}（未定義）`}</option> : null}
+				{hasDefault ? null : <option value="@@default">指定なし</option>}
+				{properties.map(([key, data]) => (
+					<option
+						key={key}
+						value={
+							data.isDefault && key !== current ? '@@default' : key
+						}>{`${key} (${data.value})`}</option>
+				))}
+			</select>
+		</label>
 	);
 }

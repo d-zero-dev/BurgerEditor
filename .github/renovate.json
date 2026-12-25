@@ -19,7 +19,7 @@
 	"osvVulnerabilityAlerts": true,
 	"vulnerabilityAlerts": {
 		"enabled": true,
-		"minimumReleaseAge": null,
+		"minimumReleaseAge": "3 days",
 		"labels": ["security"]
 	},
 	"labels": ["Dependencies", "Renovate"],
@@ -44,7 +44,7 @@
 			"versioningTemplate": "npm"
 		},
 		{
-			"description": "Node 25 and later do not ship Corepack, so the setup-yarn action and Dockerfile.vr install it from npm at a pinned version. Reading that version as an update of the npm package lets Renovate raise the pin like any other dependency",
+			"description": "Node 25 and later do not ship Corepack, so the setup-yarn action, the workflows that set up Node themselves (publish.yml, release-pr.yml, verify-release-pr.yml) and Dockerfile.vr install it from npm at a pinned version. Reading that version as an update of the npm package lets Renovate raise the pin like any other dependency",
 			"customType": "regex",
 			"managerFilePatterns": [
 				"/^\\.github/actions/setup-yarn/action\\.yml$/",
@@ -67,9 +67,14 @@
 		{ "matchDepTypes": ["devDependencies"], "addLabels": ["Dependencies: Development"] },
 		{ "matchDepTypes": ["dependencies"], "addLabels": ["Dependencies: Production"] },
 		{
-			"description": "Rule 1: every update automerges once the required CI passes, 0.x and majors included",
-			"matchUpdateTypes": ["major", "minor", "patch", "pin", "digest"],
+			"description": "Rule 1: every update automerges once it is approved and the required CI passes, 0.x, majors and replacements included. The Approve App approves an update without the manual-review label",
+			"matchUpdateTypes": ["major", "minor", "patch", "pin", "digest", "replacement"],
 			"automerge": true
+		},
+		{
+			"description": "Rule 1: a person approves a major update and a replacement",
+			"matchUpdateTypes": ["major", "replacement"],
+			"addLabels": ["manual-review"]
 		},
 		{
 			"description": "Rule 11: pinGitHubActionDigestsToSemver raises each release as a version update; the digest update of the same commit carries no release date and never passes minimumReleaseAge",
@@ -201,45 +206,36 @@
 			"enabled": false
 		},
 		{
-			"description": "Rule 57: the release automation changes how this repository publishes; a person reviews every update",
-			"matchPackageNames": ["@d-zero/release-automation"],
-			"automerge": false,
-			"addLabels": ["manual-review"]
-		},
-		{
-			"description": "Rule 57: no test runs the `open` call that opens the browser (local/src/commands/server.ts); a person reviews a major update until a test does (#1233)",
-			"matchPackageNames": ["open"],
-			"matchUpdateTypes": ["major"],
-			"automerge": false,
-			"addLabels": ["manual-review"]
-		},
-		{
-			"description": "Rule 57: no test runs the zValidator of the file API (json and form, local/src/routes/file-api.ts); a person reviews a major update until a test does (#1234)",
+			"description": "Rule 57: no test runs the zValidator of the file API (json and form, local/src/routes/file-api.ts) (#1234); the pull request of a major update says so",
 			"matchPackageNames": ["@hono/zod-validator"],
 			"matchUpdateTypes": ["major"],
-			"automerge": false,
-			"addLabels": ["manual-review"]
+			"prBodyNotes": [
+				"**CI が確かめていない更新です。** ファイル API の `zValidator`（json・form。`local/src/routes/file-api.ts`）を通るテストがありません（#1234）。承認する前に、手元で動かして確かめてください。"
+			]
 		},
 		{
-			"description": "Rule 57: no test sends MCP requests over StdioServerTransport (mcp-server/src/index.ts); a person reviews a major update until a test does (#1235)",
+			"description": "Rule 57: no test sends MCP requests over StdioServerTransport (mcp-server/src/index.ts) (#1235); the pull request of a major update says so",
 			"matchPackageNames": ["@modelcontextprotocol/sdk"],
 			"matchUpdateTypes": ["major"],
-			"automerge": false,
-			"addLabels": ["manual-review"]
+			"prBodyNotes": [
+				"**CI が確かめていない更新です。** `StdioServerTransport`（`mcp-server/src/index.ts`）で MCP のリクエストを送るテストがありません（#1235）。承認する前に、手元で動かして確かめてください。"
+			]
 		},
 		{
-			"description": "Rule 57: no test renders the video, audio, document and PDF icons of Thumbnail (client/src/components/thumbnail.tsx); a person reviews a major update until a test does (#1237)",
+			"description": "Rule 57: no test renders the video, audio, document and PDF icons of Thumbnail (client/src/components/thumbnail.tsx) (#1237); the pull request of a major update says so",
 			"matchPackageNames": ["@tabler/icons-react"],
 			"matchUpdateTypes": ["major"],
-			"automerge": false,
-			"addLabels": ["manual-review"]
+			"prBodyNotes": [
+				"**CI が確かめていない更新です。** `Thumbnail` の動画・音声・文書・PDF のアイコン（`client/src/components/thumbnail.tsx`）を描画するテストがありません（#1237）。承認する前に、手元で動かして確かめてください。"
+			]
 		},
 		{
-			"description": "Rule 57: no test parses or renders an <img> with the Image extension (custom-element/src/tiptap-extentions/image.ts); a person reviews a major update until a test does (#1238)",
+			"description": "Rule 57: no test parses or renders an <img> with the Image extension (custom-element/src/tiptap-extentions/image.ts) (#1238); the pull request of a major update says so",
 			"matchPackageNames": ["@tiptap/extension-image"],
 			"matchUpdateTypes": ["major"],
-			"automerge": false,
-			"addLabels": ["manual-review"]
+			"prBodyNotes": [
+				"**CI が確かめていない更新です。** `<img>` を Image 拡張（`custom-element/src/tiptap-extentions/image.ts`）でパース・描画するテストがありません（#1238）。承認する前に、手元で動かして確かめてください。"
+			]
 		},
 		{
 			"description": "release-automation: previous lines take vulnerability fixes and lock file maintenance only",

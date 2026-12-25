@@ -4,10 +4,10 @@ paths:
   - 'packages/@burger-editor/local/src/protocol/**'
 ---
 
-# local のブラウザ側（vite でバンドルされる）
+# localのブラウザ側（Viteでバンドルする）
 
-- `@burger-editor/cli` は `@burger-editor/cli/block-op` からしか import しない。メインエントリは `node:fs` / `node:crypto` を引き込み、ブラウザ向けのビルドを壊す
-- `protocol/` はサーバーとブラウザで共有するので、Node の組み込みモジュールに依存させない
-- バンドルには `core` が 2 つ入る。稼働中のブロックはエンジンのメソッド（`getLiveBlocks()` / `applyLiveBlockOp()` / `getLiveBlockIndex()`）で扱い、エンジンまわりの `core` は `import type` にする。`core` の関数を直接使うのは HTML 文字列の解析だけにする
-- アイテムは `@burger-editor/blocks/editor` から取る（ブラウザ専用）
-- テストは `*.browser.spec.ts` → `local/client-browser`（Chromium と実エンジン）、それ以外 → `local/client`（jsdom）
+- `@burger-editor/cli`は、`@burger-editor/cli/block-op`からのみインポートする。メインのエントリーポイントは`node:fs`や`node:crypto`を読み込むので、ブラウザ向けにビルドできなくなる
+- `protocol/`はサーバーとブラウザで共有するので、Nodeの組み込みモジュールに依存させない
+- バンドルには`core`が2つ含まれる。編集画面上のブロックはエンジンのメソッド（`getLiveBlocks()`、`applyLiveBlockOp()`、`getLiveBlockIndex()`）で操作し、エンジンを扱うモジュールでは、`core`から型だけを`import type`でインポートする。`core`の関数を直接使うのは、HTML文字列を解析するときだけにする
+- アイテムは`@burger-editor/blocks/editor`（ブラウザ専用）からインポートする
+- テストの`*.browser.spec.ts`はプロジェクト`local/client-browser`（Chromiumと実際のエンジン）に、それ以外は`local/client`（jsdom）に含まれる

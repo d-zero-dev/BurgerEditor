@@ -122,3 +122,35 @@ describe('getValues', () => {
 		});
 	});
 });
+
+describe('getValues with the string type', () => {
+	test.each(['1.50', 'null', '[1]', 'true', `${location.origin}/a`])(
+		'reads %s as it is written, even with typeConvert',
+		(written) => {
+			const el = document.createElement('div');
+			el.dataset.field = ':label:string';
+			el.dataset.fieldLabel = written;
+
+			expect(getValues(el, true)).toStrictEqual([['label', written, false]]);
+		},
+	);
+
+	test('converts the fields without the type as before', () => {
+		const el = document.createElement('div');
+		el.dataset.field = ':label:string, :count';
+		el.dataset.fieldLabel = '2';
+		el.dataset.fieldCount = '2';
+
+		expect(getValues(el, true)).toStrictEqual([
+			['label', '2', false],
+			['count', 2, false],
+		]);
+	});
+
+	test.each([':label:number', 'label::string'])('rejects the field %s', (query) => {
+		const el = document.createElement('div');
+		el.dataset.field = query;
+
+		expect(() => getValues(el, true)).toThrow('Invalid field type');
+	});
+});

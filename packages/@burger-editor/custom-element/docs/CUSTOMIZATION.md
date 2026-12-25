@@ -1,19 +1,19 @@
-# UI Customization Guide
+# UIのカスタマイズ
 
-`<bge-wysiwyg-editor>`のUIを拡張・カスタマイズする際のガイドです。
+`<bge-wysiwyg-editor>`のUIを拡張・カスタマイズするときのガイドです。
 
-## 前提: 状態は子要素`<bge-wysiwyg>`が持つ
+## 前提：状態は子要素の`<bge-wysiwyg>`が保持する
 
-`<bge-wysiwyg-editor>`はツールバーとモード切り替えUIを持つ親要素で、編集本体は内部の子要素`<bge-wysiwyg>`です。
+`<bge-wysiwyg-editor>`は、ツールバーとモード切り替えUIを含む親要素です。内容の編集は、内部の子要素`<bge-wysiwyg>`が処理します。
 
 ```
 <bge-wysiwyg-editor>
-  ├─ マークアップボタン（太字、斜体など）
-  ├─ モード切り替えUI（HTMLモードボタン、または experimental.textOnlyMode 時のセレクトボックス）
-  └─ <bge-wysiwyg>（編集本体）
+  ├─ 書式ボタン（太字、斜体など）
+  ├─ モード切り替えUI（HTMLモードボタン。experimental.textOnlyModeが有効なときはセレクトボックス）
+  └─ <bge-wysiwyg>（内容の編集）
 ```
 
-`mode`・`hasStructureChange`・エディタの状態はすべて`<bge-wysiwyg>`が持ちます。UIを追加するときは状態を自前で持たず、子要素から読み取り、子要素が発火するイベント（[Events](./EVENTS.md)）で更新します。
+`mode`、`hasStructureChange`、エディタの状態は、すべて`<bge-wysiwyg>`が保持します。追加するUIでは、これらの状態を別に保持しないでください。状態は子要素から読み取り、子要素が発火するイベント（[カスタムイベント](./EVENTS.md)を参照）に合わせてUIを更新します。
 
 ```typescript
 const wysiwygElement = editorElement.querySelector('bge-wysiwyg');
@@ -24,40 +24,38 @@ wysiwygElement.isActive('bold'); // boolean
 
 ## UI要素とイベントのマッピング
 
-組み込みUIの各要素が、どのタイミングで状態を同期しているかを示します。同種のUIを追加するときは同じタイミングで更新します。
+組み込みのUI要素が、どのタイミングで状態を更新するかを示します。同じ種類のUIを追加するときは、同じタイミングで更新してください。
 
-| UI要素                                            | 更新のきっかけ                         | 理由                                                                                                         |
-| ------------------------------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| マークアップボタン（`aria-pressed`/`disabled`）   | `transaction` + `bge:structure-change` | 選択範囲・書式の変化と、HTMLモード中の構造変更状態の変化の両方に反応する必要がある                           |
-| マークアップボタン（`disabled`）                  | モード切り替えUIの操作直後             | `bge:structure-change`はモード切り替えのたびには発火しないため、切り替え成功時に直接更新                     |
-| セレクトボックス（値）                            | `bge:structure-change` + `change`      | モード切り替えが拒否されたときに表示値を実際の`mode`へ戻す                                                   |
-| セレクトボックス（wysiwygオプションの`disabled`） | `bge:structure-change`                 | 構造変更があるときデザインモード（`'wysiwyg'`）を選べなくする                                                |
-| HTMLモードボタン（`aria-pressed`）                | `bge:structure-change` + `command`     | ボタン操作に加え、子が自分でHTMLモードへ切り替えたとき（空の状態に表示できない構造を代入）にも押下状態を同期 |
-| HTMLモードボタン（`disabled`）                    | `bge:structure-change` + `command`     | HTMLモード（`'html'`）で構造変更があるとデザインモードに戻れないため無効化                                   |
+| UI要素                                            | 更新のタイミング                      | 理由                                                                                                                                                                   |
+| ------------------------------------------------- | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 書式ボタン（`aria-pressed`と`disabled`）          | `transaction`と`bge:structure-change` | 選択範囲や書式の変化と、HTMLモードでの`hasStructureChange`の変化の、両方を反映するため                                                                                 |
+| 書式ボタン（`disabled`）                          | モード切り替えUIを操作した直後        | `bge:structure-change`は、モードを切り替えるたびに発火するわけではないので、切り替えに成功した時点で直接更新する                                                       |
+| セレクトボックス（値）                            | `bge:structure-change`と`change`      | モードの切り替えが拒否されたときに、表示する値を実際の`mode`に戻すため                                                                                                 |
+| セレクトボックス（`wysiwyg`の選択肢の`disabled`） | `bge:structure-change`                | デザインモードで表示できない構造があるときに、デザインモード（`'wysiwyg'`）を選択できないようにするため                                                                |
+| HTMLモードボタン（`aria-pressed`）                | `bge:structure-change`と`command`     | ボタンを操作したときのほかに、子要素が自動でHTMLモードに切り替えたとき（内容が空の状態で、デザインモードで表示できない構造が代入されたとき）も、押下状態を更新するため |
+| HTMLモードボタン（`disabled`）                    | `bge:structure-change`と`command`     | HTMLモード（`'html'`）の内容に、デザインモードで表示できない構造があると、デザインモードに戻れないため                                                                 |
 
-### なぜマークアップボタンは複数のきっかけで更新するのか？
+### 書式ボタンを複数のタイミングで更新する理由
 
-マークアップボタンの状態は次の2つで変わります。
+書式ボタンの状態は、次の2つの場合に変わります。
 
-1. **エディタ状態の変更**（`transaction`イベント）
-   - テキスト入力、書式の変更、カーソル移動
-   - → ボタンのアクティブ状態（`aria-pressed`）が変わる
-2. **モードの変更**
-   - HTMLモード（`'html'`）・テキスト編集モード（`'text-only'`）ではボタンを無効化し、デザインモード（`'wysiwyg'`）で有効に戻す
-   - → ボタンの有効/無効（`disabled`）が変わる
+1. エディタの状態が変わったとき（`transaction`イベント）。テキストの入力、書式の変更、カーソルの移動によって、ボタンの押下状態（`aria-pressed`）と、使えるかどうか（`disabled`）が変わります
+2. モードが変わったとき。HTMLモード（`'html'`）とテキスト編集モード（`'text-only'`）では、すべての書式ボタンを無効（`disabled`）にします。デザインモード（`'wysiwyg'`）に戻ると、エディタの状態に応じて有効か無効にします
 
-`bge:structure-change`は`hasStructureChange`の値が変わったときだけ発火し、モード切り替えそのものでは発火しません。そのため、モードの変化はモード切り替えUIのイベント（HTMLモードボタンの`command`、セレクトボックスの`change`）の後に`wysiwygElement.mode`を読み直して反映します。サブクラスで`super.connectedCallback()`の後に登録したリスナーは組み込みのハンドラーより後に実行されるため、その時点の`mode`は切り替え後の値です。
+`bge:structure-change`は、`hasStructureChange`の値が変わったときだけ発火し、モードを切り替えただけでは発火しません。そのため、モードの変化は、モード切り替えUIのイベント（HTMLモードボタンの`command`、セレクトボックスの`change`）の後に、`wysiwygElement.mode`を読み取って反映します。
+
+サブクラスで`super.connectedCallback()`の後に登録したリスナーは、組み込みのハンドラより後に実行されます。その時点の`mode`は、切り替え後の値です。
 
 ## 初期化パターン
 
 サブクラスでUIを追加するときは、次の順序で初期化します。
 
-1. 子要素`<bge-wysiwyg>`の参照を取得する
-2. イベントリスナーを`AbortController`の`signal`付きで登録する
-3. 子要素の現在の状態を読み取ってUIを初期化する（リスナー登録後）
-4. 要素がDOMから外れたら`abort()`でリスナーをまとめて解除する
+1. 子要素`<bge-wysiwyg>`への参照を取得する
+2. `AbortController`の`signal`を渡して、イベントリスナーを登録する
+3. リスナーを登録した後に、子要素の現在の状態を読み取ってUIを初期化する
+4. 要素がDOMから外れたら、`abort()`でリスナーをまとめて解除する
 
-組み込みの`<bge-wysiwyg-editor>`も同じ方法でリスナーを管理しています。切断の判定は`queueMicrotask`で1タスク遅らせ、同一タスク内の再接続（DOM移動）では解除・再登録しません。
+組み込みの`<bge-wysiwyg-editor>`も、同じ方法でリスナーを管理しています。切断されたかどうかは、`queueMicrotask`で遅らせて判定します。切断した直後に同じ処理の中で再接続した場合（DOM内の移動）は、リスナーの解除も再登録も行いません。
 
 ```typescript
 class CustomWysiwygEditor extends BgeWysiwygEditorElement {
@@ -66,7 +64,7 @@ class CustomWysiwygEditor extends BgeWysiwygEditorElement {
 	connectedCallback() {
 		super.connectedCallback();
 
-		// DOM移動による再接続では組み込み側も再初期化しないので、こちらも何もしない
+		// DOM内の移動による再接続では、組み込みのUIも再初期化されないので、何もしない
 		if (this.#abortController && !this.#abortController.signal.aborted) {
 			return;
 		}
@@ -74,33 +72,33 @@ class CustomWysiwygEditor extends BgeWysiwygEditorElement {
 		this.#abortController = abortController;
 		const { signal } = abortController;
 
-		// 1. 子要素の参照を取得
+		// 1. 子要素への参照を取得する
 		const wysiwygElement = this.querySelector('bge-wysiwyg');
 
-		// 2. イベントリスナーを登録
+		// 2. イベントリスナーを登録する
 		wysiwygElement.addEventListener(
 			'transaction',
 			(event) => {
-				// event.detail.state でボタン状態を更新
+				// event.detail.stateでボタンの状態を更新する
 			},
 			{ signal },
 		);
 		wysiwygElement.addEventListener(
 			'bge:structure-change',
 			(event) => {
-				// wysiwygElement.mode / event.detail.hasStructureChange でUIを更新
+				// wysiwygElement.modeとevent.detail.hasStructureChangeでUIを更新する
 			},
 			{ signal },
 		);
 
-		// 3. 子要素の現在の状態を読み取ってUIを初期化（イベントリスナー登録後）
+		// 3. リスナーを登録した後に、子要素の現在の状態を読み取ってUIを初期化する
 		syncUI(wysiwygElement);
 	}
 
 	disconnectedCallback() {
 		super.disconnectedCallback();
 
-		// 4. 本当に切断されたときだけリスナーを解除
+		// 4. 実際に切断されたときだけ、リスナーを解除する
 		const abortController = this.#abortController;
 		queueMicrotask(() => {
 			if (!this.isConnected) {
@@ -111,82 +109,60 @@ class CustomWysiwygEditor extends BgeWysiwygEditorElement {
 }
 ```
 
-### なぜイベントリスナー登録後に初期化するのか？
+### イベントリスナーを登録した後に初期化する理由
 
-`<bge-wysiwyg>`は初期化の過程で自分の状態を変えることがあります（初期値にデザインモードで表示できない構造があるとHTMLモードで開き、`bge:structure-change`を発火する等）。リスナー登録**前**に状態を読み取ると、読み取りから登録までの間に起きた変化を取りこぼし、UIが古い状態のまま残ります。リスナーを**先に**登録してから現在値を読めば、どちらの順で状態が変わっても最終的に一致します。
+`<bge-wysiwyg>`は、初期化の途中で状態を変更することがあります。たとえば、デザインモードで表示できない構造が初期値に含まれていると、HTMLモードで開き、`bge:structure-change`を発火します。
+
+リスナーを登録する前に状態を読み取ると、読み取ってから登録するまでの間に起きた変化を検出できず、UIが古い状態のまま残ります。先にリスナーを登録してから現在の状態を読み取れば、状態がいつ変わっても、UIは最終的に子要素の状態と一致します。
 
 ## よくある間違いと解決策
 
-UI拡張時によく発生する問題とその解決策を説明します。
+### 一部のイベントしか監視していない
 
-### ❌ 間違い1: イベントの監視不足
-
-#### 症状
-
-ダイアログ表示時やモード切り替え時にUIが正しく更新されない
-
-#### 原因
-
-UI要素が必要なイベントを監視していない
-
-#### 例
-
-マークアップボタンが`transaction`イベントのみを監視し、HTMLモードで無効化されない
+UI要素に必要なイベントの一部しか監視していないと、ダイアログを表示したときやモードを切り替えたときに、UIが正しく更新されません。たとえば、書式ボタンで`transaction`イベントだけを監視すると、HTMLモードに切り替えても無効になりません。
 
 ```typescript
-// ❌ 間違い：transactionイベントしか監視していない
+// 誤り：transactionイベントしか監視していない
 wysiwygElement.addEventListener('transaction', (event) => {
 	button.ariaPressed = String(event.detail.state.bold.active);
 });
-// → HTMLモードに切り替わってもボタンが有効のまま
+// 結果：HTMLモードに切り替えても、ボタンは有効のまま
 ```
 
-#### 解決策
-
-[UI要素とイベントのマッピング](#ui要素とイベントのマッピング)を参照し、必要なきっかけを全て監視する
+[UI要素とイベントのマッピング](#ui要素とイベントのマッピング)を参照し、必要なイベントをすべて監視してください。
 
 ```typescript
-// ✅ 正解：エディタ状態とモードの両方の変化で更新
+// 正しい例：エディタの状態とモードの、どちらが変わっても更新する
 const sync = () => {
 	button.ariaPressed = String(wysiwygElement.isActive('bold'));
 	button.disabled = wysiwygElement.mode !== 'wysiwyg';
 };
 wysiwygElement.addEventListener('transaction', sync, { signal });
 wysiwygElement.addEventListener('bge:structure-change', sync, { signal });
-// モード切り替えUIの操作後（組み込みハンドラーの後に実行される）。
-// HTMLモードボタンは command、textOnlyMode のセレクトボックスは change
+// モード切り替えUIの操作後に更新する（組み込みのハンドラの後に実行される）。
+// HTMLモードボタンはcommand、textOnlyModeのセレクトボックスはchange
 this.addEventListener('command', sync, { signal });
 this.addEventListener('change', sync, { signal });
 ```
 
-### ❌ 間違い2: 初期化のタイミングミス
+### イベントリスナーを登録する前に初期化している
 
-#### 症状
-
-ダイアログ表示直後だけUIの初期状態が間違っている（その後のイベントでは正しく更新される）
-
-#### 原因
-
-イベントリスナー登録**前**に子要素の状態を読み取っている
-
-#### 例
+イベントリスナーを登録する前に子要素の状態を読み取ると、ダイアログを表示した直後だけ、UIの状態が誤っていることがあります。その後のイベントでは、正しく更新されます。
 
 ```typescript
-// ❌ 間違い：イベントリスナー登録前に初期化
+// 誤り：イベントリスナーを登録する前に初期化している
 modeIndicator.textContent = wysiwygElement.mode;
 
 wysiwygElement.addEventListener('bge:structure-change', () => {
 	modeIndicator.textContent = wysiwygElement.mode;
 });
-// → 読み取りから登録までの間の変化を取りこぼす可能性
+// 結果：読み取ってから登録するまでの間に起きた変化が、反映されないことがある
 ```
 
-#### 解決策
-
-イベントリスナー登録**後**に初期化する。詳細は[初期化パターン](#初期化パターン)を参照してください。
+イベントリスナーを登録した後に初期化してください。詳細は、[初期化パターン](#初期化パターン)を参照してください。
 
 ```typescript
-// ✅ 正解：イベントリスナー登録後に初期化
+// 正しい例：イベントリスナーを登録した後に初期化する
 wysiwygElement.addEventListener(
 	'bge:structure-change',
 	() => {
@@ -198,46 +174,34 @@ wysiwygElement.addEventListener(
 modeIndicator.textContent = wysiwygElement.mode;
 ```
 
-### ❌ 間違い3: イベントで一部のプロパティしか更新しない
+### イベントで一部のプロパティしか更新していない
 
-#### 症状
-
-モード切り替え時に、一部のUIだけが更新されない
-
-#### 原因
-
-イベントハンドラーで関連する全てのプロパティを更新していない
-
-#### 例
-
-セレクトボックスのオプションの`disabled`だけ更新し、セレクトボックスの`value`を更新していない
+イベントハンドラで関連するプロパティをすべて更新しないと、モードを切り替えたときに、UIの一部だけが古い状態のまま残ります。たとえば、セレクトボックスの選択肢の`disabled`だけを更新し、セレクトボックスの`value`を更新していない場合です。
 
 ```typescript
-// ❌ 間違い：wysiwygOptionのdisabledしか更新していない
+// 誤り：wysiwygOptionのdisabledしか更新していない
 wysiwygElement.addEventListener('bge:structure-change', (event) => {
 	wysiwygOption.disabled = event.detail.hasStructureChange;
-	// modeSelector.valueを更新していない！
+	// modeSelector.valueを更新していない
 });
-// → デザインモードへの切り替えが拒否されても、セレクトボックスの表示が「デザインモード」のまま
+// 結果：デザインモードへの切り替えが拒否されても、セレクトボックスの表示は「デザインモード」のまま
 ```
 
-#### 解決策
-
-関連する全てのプロパティを更新する
+関連するプロパティを、すべて更新してください。
 
 ```typescript
-// ✅ 正解：関連する全てのプロパティを更新
+// 正しい例：関連するプロパティをすべて更新する
 wysiwygElement.addEventListener('bge:structure-change', (event) => {
 	wysiwygOption.disabled = event.detail.hasStructureChange;
-	modeSelector.value = wysiwygElement.mode; // 表示値も同期
+	modeSelector.value = wysiwygElement.mode; // 表示する値も更新する
 });
 ```
 
 ## デバッグのヒント
 
-問題が発生した場合は、以下を確認してください：
+UIが正しく更新されないときは、次の点を確認してください。
 
-### 1. イベントは発火しているか？
+### イベントが発火しているか
 
 ```typescript
 wysiwygElement.addEventListener('transaction', (e) =>
@@ -248,36 +212,36 @@ wysiwygElement.addEventListener('bge:structure-change', (e) =>
 );
 ```
 
-`bge:structure-change`は`hasStructureChange`の値が変わったときだけ発火します。モードを切り替えても発火しないのは正常です。
+`bge:structure-change`は、`hasStructureChange`の値が変わったときだけ発火します。モードを切り替えても発火しないのは、正常な動作です。
 
-### 2. 子要素の状態は正しいか？
+### 子要素の状態が正しいか
 
 ```typescript
 console.log('mode:', wysiwygElement.mode);
 console.log('hasStructureChange:', wysiwygElement.hasStructureChange);
 ```
 
-### 3. イベントリスナーは登録されているか？初期化の順序は正しいか？
+### イベントリスナーの登録と初期化の順序が正しいか
 
-- イベントリスナー登録前に初期化していないか確認
-- `connectedCallback()`の処理順序を確認
-- `signal`が既に`abort()`された`AbortController`のものになっていないか確認
+- イベントリスナーを登録する前に、UIを初期化していないか
+- `connectedCallback()`の中の処理の順序が正しいか
+- `abort()`を呼び出した後の`AbortController`の`signal`を渡していないか
 
 ## カスタムUIの追加例
 
-以下の例は[初期化パターン](#初期化パターン)の`connectedCallback()`内（`signal`取得後）に書く想定です。
+次の例は、[初期化パターン](#初期化パターン)の`connectedCallback()`の中の、`signal`を取得した後に書きます。
 
-### 例1: カスタムツールバーボタンの追加
+### 例1：ツールバーボタンの追加
 
-サブクラスで独自ボタンを足す利用者向けの例。本パッケージに組み込みの TipTap 拡張・ツールバーボタンを追加するコントリビュータは[`.claude/skills/tiptap-extension/SKILL.md`](../../../../.claude/skills/tiptap-extension/SKILL.md)を参照する。
+サブクラスで独自のボタンを追加する、利用者向けの例です。組み込みのTipTap拡張とツールバーボタンをこのパッケージに追加する手順（コントリビューター向け）は、[`.claude/skills/tiptap-extension/SKILL.md`](../../../../.claude/skills/tiptap-extension/SKILL.md)を参照してください。
 
 ```typescript
-// 子要素の参照を取得
+// 子要素への参照を取得する
 const wysiwygElement = this.querySelector('bge-wysiwyg');
 
-// カスタムボタンを作成。起動はInvoker Commands（command/commandfor）で
-// 宣言する — clickハンドラは規約で禁止されており、command属性が
-// 無いとボタンは何も実行しない
+// カスタムボタンを作成する。組み込みのボタンと同じように、
+// 押したときの処理は、Invoker Commands API（commandとcommandfor）で指定する。
+// command属性がないと、ボタンを押しても何も実行されない
 const customButton = document.createElement('button');
 customButton.type = 'button';
 customButton.textContent = 'Custom';
@@ -289,36 +253,40 @@ const syncCustomButton = () => {
 	customButton.disabled = wysiwygElement.mode !== 'wysiwyg';
 };
 
-// イベントリスナーを登録（初期化前）
+// イベントリスナーを登録する（初期化の前）
 this.addEventListener(
 	'command',
 	(event) => {
 		if (event.command === '--custom-action') {
-			// カスタムアクションを実行
+			// カスタムアクションを実行する
 		}
-		// 組み込みのモード切り替え（--wysiwyg-html-mode）の後にも状態を同期
+		// 組み込みのモード切り替え（--wysiwyg-html-mode）の後にも、状態を更新する
 		syncCustomButton();
 	},
 	{ signal },
 );
 wysiwygElement.addEventListener('transaction', syncCustomButton, { signal });
 wysiwygElement.addEventListener('bge:structure-change', syncCustomButton, { signal });
-// textOnlyMode のセレクトボックスによるモード切り替えの後にも同期
+// textOnlyModeのセレクトボックスでモードを切り替えた後にも、状態を更新する
 this.addEventListener('change', syncCustomButton, { signal });
 
-// 初期状態を設定（イベントリスナー登録後）
+// 初期状態を設定する（イベントリスナーを登録した後）
 syncCustomButton();
 
-// ツールバーに追加
+// ツールバーに追加する
 this.querySelector('[data-bge-toolbar-group]').append(customButton);
 ```
 
-### 例2: カスタムモードインジケーターの追加
+この例のように、ツールバーの1つ目の`[data-bge-toolbar-group]`に追加したボタンには、矢印キーで移動できます。追加の設定は必要ありません。`focusgroup`に対応したブラウザでは、このボタンは独立したタブストップになりません。
+
+`<select>`や入力欄のように、矢印キーを操作に使う要素を追加するときは、`focusgroup="none"`を付けた要素で囲んでください。囲まれた`<select>`や入力欄は、独立したタブストップになります。その後ろにあるボタン（HTML Modeなど）も、別のタブストップになります。
+
+### 例2：現在のモードを示す要素の追加
 
 ```typescript
 const wysiwygElement = this.querySelector('bge-wysiwyg');
 
-// インジケーターを作成
+// 現在のモードを示す要素を作成する
 const indicator = document.createElement('div');
 indicator.className = 'mode-indicator';
 
@@ -327,58 +295,58 @@ const syncIndicator = () => {
 	indicator.dataset.hasStructureChange = String(wysiwygElement.hasStructureChange);
 };
 
-// イベントリスナーを登録
+// イベントリスナーを登録する
 wysiwygElement.addEventListener('bge:structure-change', syncIndicator, { signal });
 this.addEventListener('command', syncIndicator, { signal });
 this.addEventListener('change', syncIndicator, { signal });
 
-// 初期状態を設定
+// 初期状態を設定する
 syncIndicator();
 
-// DOMに追加
+// DOMに追加する
 this.append(indicator);
 ```
 
 ## ベストプラクティス
 
-### 1. 状態は子要素から読み取る
+### 状態は子要素から読み取る
 
-親要素で状態を複製せず、常に子要素から読み取ります。
+親要素に状態を複製せず、常に子要素から読み取ります。
 
 ```typescript
-// ✅ 正しい
+// 正しい例
 const currentMode = wysiwygElement.mode;
 
-// ❌ 間違い
-this.currentMode = 'wysiwyg'; // 子要素との不整合が発生
+// 誤り
+this.currentMode = 'wysiwyg'; // 子要素の状態と一致しなくなる
 ```
 
-### 2. イベント駆動で実装する
+### イベントに合わせて更新する
 
-ポーリングやタイマーではなく、イベントベースで実装します。
+ポーリングやタイマーは使わず、イベントが発火したときに更新します。
 
 ```typescript
-// ✅ 正しい
+// 正しい例
 wysiwygElement.addEventListener('bge:structure-change', () => {
 	updateUI();
 });
 
-// ❌ 間違い
+// 誤り
 setInterval(() => {
 	const mode = wysiwygElement.mode;
 	updateUI();
 }, 100);
 ```
 
-### 3. 必要な全てのイベントを監視する
+### 必要なイベントをすべて監視する
 
-[UI要素とイベントのマッピング](#ui要素とイベントのマッピング)を参照して、必要なきっかけを漏らさず監視します。
+[UI要素とイベントのマッピング](#ui要素とイベントのマッピング)を参照し、必要なイベントをすべて監視します。
 
-### 4. イベントリスナー登録後に初期化し、切断時に解除する
+### イベントリスナーを登録した後に初期化し、切断時に解除する
 
-[初期化パターン](#初期化パターン)に従って、正しい順序で初期化し、`AbortController`でリスナーを解除します。
+[初期化パターン](#初期化パターン)に従って初期化し、`AbortController`でリスナーを解除します。
 
 ## 関連ドキュメント
 
-- [Events](./EVENTS.md) - カスタムイベント仕様
-- [API](./API.md) - API仕様
+- [カスタムイベント](./EVENTS.md)：イベントの仕様と、発火するタイミング
+- [APIリファレンス](./API.md)：プロパティ、メソッド、属性の仕様

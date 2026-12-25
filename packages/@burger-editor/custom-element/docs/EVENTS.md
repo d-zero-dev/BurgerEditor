@@ -1,27 +1,38 @@
-# Custom Events
+# カスタムイベント
 
-`<bge-wysiwyg-editor>`の内部にある`<bge-wysiwyg>`要素は、以下のカスタムイベントを発火します。どちらも`bubbles: true`/`composed: true`のため、`<bge-wysiwyg-editor>`やその祖先でも受け取れます。
+`<bge-wysiwyg-editor>`の内部にある`<bge-wysiwyg>`要素は、次のカスタムイベントを発火します。どちらも`bubbles: true`と`composed: true`を指定しているので、`<bge-wysiwyg-editor>`とその祖先の要素でも受け取れます。
 
 ## `transaction`イベント
 
 TipTapのトランザクションごとに発火します。
 
-### 発火タイミング
+### 発火するタイミング
 
-- テキスト入力時
-- フォーマット変更時（太字、斜体など）
-- カーソル位置・選択範囲の変更時
-- コンテンツの追加・削除・置き換え時（HTMLモードからデザインモードへ戻ったときの内容反映を含む）
+- テキストを入力したとき
+- 書式を変更したとき（太字、斜体など）
+- カーソルの位置か選択範囲を変更したとき
+- 内容を追加、削除、または置き換えたとき（HTMLモードからデザインモードに戻り、内容が反映されたときを含む）
 
 ### 用途
 
-- マークアップボタン（太字、斜体など）の押下状態・有効/無効を更新
+書式ボタン（太字、斜体など）の押下状態と、有効・無効を更新するために使います。
 
-### イベント詳細
+### イベントの詳細
 
-- `event.detail.state`: ツールバー向けの状態。ノード/マークごとの`{ active: boolean; disabled: boolean }`を持つオブジェクト（`Record<EditorNode, NodeState>`）です。TipTap/ProseMirrorの`EditorState`ではありません
+`event.detail.state`は、ツールバー向けの状態を表すオブジェクト（`Record<EditorNode, NodeState>`）です。ノードとマークごとに`{ active: boolean; disabled: boolean }`を含みます。TipTapとProseMirrorの`EditorState`とは異なります。
 
-キーは`bold`/`italic`/`underline`/`strike`/`subscript`/`superscript`/`code`/`link`/`buttonLikeLink`/`blockquote`/`bulletList`/`orderedList`/`note`/`h1`〜`h6`/`flexBox`/`image`/`alignStart`/`alignCenter`/`alignEnd`です。これ以外の拡張の状態は`wysiwygElement.isActive(name)`で取得します。
+キーは次のとおりです。
+
+- テキスト装飾：`bold`、`italic`、`underline`、`strike`、`subscript`、`superscript`、`code`
+- リンク：`link`、`buttonLikeLink`
+- ブロック要素：`blockquote`、`note`、`flexBox`、`image`
+- リスト：`bulletList`、`orderedList`、`listIndent`、`listOutdent`
+- 見出し：`h1`〜`h6`
+- 段落の配置：`alignStart`、`alignCenter`、`alignEnd`
+
+`listIndent`と`listOutdent`には押下状態がないので、`active`は常に`false`です。`disabled`だけを使います。
+
+ここにない拡張の状態は、`wysiwygElement.isActive(name)`で取得します。
 
 ### 使用例
 
@@ -36,29 +47,29 @@ wysiwygElement.addEventListener('transaction', (event) => {
 
 ## `bge:structure-change`イベント
 
-`hasStructureChange`（HTMLモードの内容にデザインモードで表示できない構造が含まれるか）の値が変化したときに発火します。値が変わらなければ、モードを切り替えても発火しません。
+`hasStructureChange`の値が変わったときに発火します。`hasStructureChange`は、デザインモードで表示できない構造が、HTMLモードの内容に含まれるかどうかを表します。値が変わらなければ、モードを切り替えても発火しません。
 
-### 発火タイミング
+### 発火するタイミング
 
-- 初期値にデザインモードで表示できない構造があり、HTMLモードで開いた時（`false` → `true`）
-- 内容が空のデザインモードのエディタに、デザインモードで表示できない構造を`value`（または親の`innerHTML`）で代入し、HTMLモードへ切り替わった時（`false` → `true`）。接続後でも起きる
-- HTMLモードで入力・フォーカスアウトした結果、構造変更の有無が変わった時
-- HTMLモードからデザインモード（`'wysiwyg'`）への切り替えが構造変更により拒否された時（それまで`false`だった場合）
-- HTMLモードへ切り替えた時点で構造変更の有無が変わった時
-- デザインモードへ戻り、構造変更状態が解除された時（`true` → `false`）
+- 初期値にデザインモードで表示できない構造が含まれていて、HTMLモードで開いたとき（`false` → `true`）
+- 内容が空のデザインモードのエディタで、`value`（または親の`innerHTML`）に、デザインモードで表示できない構造を代入し、HTMLモードに切り替わったとき（`false` → `true`）。文書に接続した後の代入でも発火します
+- HTMLモードで入力またはフォーカスアウトした結果、値が変わったとき
+- HTMLモードからデザインモード（`'wysiwyg'`）への切り替えが、表示できない構造のために拒否されたとき（それまでの値が`false`だった場合）
+- HTMLモードに切り替えた時点で、値が変わったとき
+- デザインモードに戻り、値が`false`になったとき（`true` → `false`）
 
-HTMLモード中に`value`へ代入しても構造変更の有無は再計算されず、発火しません（再計算は入力・フォーカスアウト・モード切り替えのとき）。
+HTMLモードで`value`に代入しても、`hasStructureChange`は再計算されないので、発火しません。再計算するのは、入力、フォーカスアウト、モードの切り替えのときです。
 
 ### 用途
 
-- デザインモード（`'wysiwyg'`）への切り替えUIの有効/無効化
-- HTMLモード中の構造変更状態の変化に合わせたマークアップボタン・モード切り替えUIの同期
+- デザインモード（`'wysiwyg'`）に切り替えるUIの有効化と無効化
+- HTMLモードで`hasStructureChange`の値が変わったときの、書式ボタンとモード切り替えUIの更新
 
-モードの変化そのものを検知する用途には使えません。組み込みUIは、モード切り替えUIの操作（HTMLモードボタンの`command`、セレクトボックスの`change`）の直後に`mode`を読み直して同期しています（[Customization](./CUSTOMIZATION.md#ui要素とイベントのマッピング)）。
+モードの変化を検知する用途には使えません。組み込みのUIは、モードを切り替える操作（HTMLモードボタンの`command`、セレクトボックスの`change`）の直後に`mode`を読み取り、表示を更新します（[UI要素とイベントのマッピング](./CUSTOMIZATION.md#ui要素とイベントのマッピング)を参照）。
 
-### イベント詳細
+### イベントの詳細
 
-- `event.detail.hasStructureChange`: 構造変更の有無（boolean）
+`event.detail.hasStructureChange`は、変わった後の`hasStructureChange`の値（`boolean`）です。
 
 ### 使用例
 
@@ -67,18 +78,18 @@ const wysiwygElement = editor.querySelector('bge-wysiwyg');
 wysiwygElement.addEventListener('bge:structure-change', (event) => {
 	console.log('Structure change:', event.detail.hasStructureChange);
 	console.log('Current mode:', wysiwygElement.mode);
-	// モード切り替えUIやボタン状態を更新する処理
+	// モード切り替えUIとボタンの状態を更新する
 });
 ```
 
 ## イベント監視のパターン
 
-どのUI要素がどのイベントを監視すべきか、リスナーの登録順序と解除方法は[Customization](./CUSTOMIZATION.md)を参照してください。
+UI要素ごとに監視するイベント、リスナーを登録する順序、解除する方法は、[UIのカスタマイズ](./CUSTOMIZATION.md)を参照してください。
 
 - [UI要素とイベントのマッピング](./CUSTOMIZATION.md#ui要素とイベントのマッピング)
 - [初期化パターン](./CUSTOMIZATION.md#初期化パターン)
 
 ## 関連ドキュメント
 
-- [Customization](./CUSTOMIZATION.md) - UI拡張時のイベント監視パターン
-- [API](./API.md) - API仕様
+- [UIのカスタマイズ](./CUSTOMIZATION.md)：UIを拡張するときのイベント監視のパターン
+- [APIリファレンス](./API.md)：プロパティ、メソッド、属性の仕様

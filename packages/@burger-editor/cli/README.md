@@ -1,10 +1,12 @@
 # `@burger-editor/cli`
 
-BurgerEditor v4 プロジェクトを AI エージェント（Claude Code 等）・スクリプト・CI から非対話で操作する CLI。**stdout には常に JSON のみ** を出力する。AI エージェント向けツール定義（`src/agent-tools/`）もこのパッケージが持ち、`@burger-editor/mcp-server`と`@burger-editor/local`の Agent Hub はそれを登録して公開する。
+BurgerEditor v4のプロジェクトを、AIエージェント（Claude Codeなど）、スクリプト、CIから操作する非対話型のCLI。標準出力には、常にJSONだけを出力する。
 
-## Quick Start
+AIエージェント向けツールも、このパッケージの`src/agent-tools/`で定義している。`@burger-editor/mcp-server`と、`@burger-editor/local`のAgent Hubは、この定義を登録して公開する。
 
-プロジェクトルートに最小の`burgereditor.config.js`を置く（[`@burger-editor/local`](../local/#quick-start)と同じ設定を共有）:
+## クイックスタート
+
+プロジェクトのルートに、最小の`burgereditor.config.js`を置く。設定ファイルは[`@burger-editor/local`](../local/#クイックスタート)と共通である。
 
 ```js
 /** @type {import('@burger-editor/local').LocalServerConfigUserSettings} */
@@ -14,214 +16,247 @@ export default {
 };
 ```
 
-最初に叩くコマンド:
+最初に、次のコマンドを実行する。
 
 ```sh
-# プロジェクトのページツリーを見る
+# プロジェクトのページのツリーを表示する
 npx @burger-editor/cli page-list
 
-# 単一ページの中身を見る
+# 1つのページの内容を表示する
 npx @burger-editor/cli page-get about.html
 
-# 解決済み config を確認
+# 解決済みの設定を確認する
 npx @burger-editor/cli config-resolve
 ```
 
-`page-list`が JSON を返せばインストール成功。
+`page-list`がJSONを返せば、インストールは成功している。
 
-## Related Packages
+## 関連パッケージ
 
-| パッケージ                                      | 役割                                              | CLI vs MCP の使い分け                                                     |
-| ----------------------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------- |
-| [`@burger-editor/cli`](./) **（本パッケージ）** | 非対話 CLI（JSON-only stdout）+ agent ツール定義  | パイプライン・スクリプト統合・人間が直接叩く・CI 組み込み                 |
-| [`@burger-editor/mcp-server`](../mcp-server/)   | MCP サーバー（AI クライアント向けインタフェース） | AI クライアントから自然言語で叩く・Claude Desktop / Code / Cursor / Cline |
-| [`@burger-editor/local`](../local/)             | ブラウザ UI + HTTP サーバー（Agent Hub 含む）     | 編集者が GUI で操作する。CLI / MCP と同じ`burgereditor.config.js`を共有   |
-| [`@burger-editor/core`](../core/)               | エディタエンジン本体・カスタムアイテム実装基盤    | 独自ブロック / アイテムを実装するとき                                     |
-| [`@burger-editor/file-io`](../file-io/)         | ファイル I/O・virtual-path-resolver の本体        | 本 CLI が内部利用。直接依存する必要はない                                 |
+| パッケージ                                    | 役割                                                           | 使う場面                                                                               |
+| --------------------------------------------- | -------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| [`@burger-editor/cli`](./)（このパッケージ）  | 非対話型のCLIと、エージェント向けツールの定義                  | スクリプト、パイプライン、CIに組み込む。人がコマンドを直接実行する                     |
+| [`@burger-editor/mcp-server`](../mcp-server/) | MCPサーバー（AIクライアント向けのインターフェース）            | Claude Desktop、Claude Code、Cursor、ClineなどのAIクライアントから、自然言語で操作する |
+| [`@burger-editor/local`](../local/)           | ブラウザの編集画面とHTTPサーバー（Agent Hubを含む）            | 編集者がGUIで操作する。CLIやMCPサーバーと同じ`burgereditor.config.js`を使う            |
+| [`@burger-editor/core`](../core/)             | エディタエンジンの本体と、カスタムアイテムを実装するための基盤 | 独自のブロックやアイテムを実装する                                                     |
+| [`@burger-editor/file-io`](../file-io/)       | ファイルの読み書きと、論理パスの解決                           | このCLIが内部で使う。直接依存する必要はない                                            |
 
-## Installation / Usage
+## インストールと使い方
 
-bin は名前を付けずに公開している（グローバルにインストールすると、スコープを外した`cli`という汎用的なコマンド名になる）。**npx 経由で呼び出す**:
+コマンドは`npx`で実行する。
 
 ```sh
 npx @burger-editor/cli <subcommand> [args] [flags]
 ```
 
-引数の細部は`npx @burger-editor/cli --help`を参照。
+`package.json`の`bin`では、コマンド名を指定していない。グローバルにインストールすると、スコープを除いた`cli`という汎用的なコマンド名になる。
+
+引数の詳細は`npx @burger-editor/cli --help`で確認できる。
 
 ### 設定ファイルを指定する
 
-既定ではカレントディレクトリから`burgereditor.config.*`を探索する。1 つのリポジトリで複数サイトの設定を使い分けるときは、全サブコマンド共通の`--config <path>`か環境変数`BGE_CONFIG`で読み込むファイルを指定する（`--config`が優先）。
+デフォルトでは、カレントディレクトリから`burgereditor.config.*`を探索する。1つのリポジトリで複数のサイトの設定を使い分けるときは、`--config <path>`か環境変数`BGE_CONFIG`で、読み込むファイルを指定する。`--config`は、すべてのサブコマンドで使える。両方を指定した場合は`--config`を優先する。
 
 ```sh
 npx @burger-editor/cli page-list --config ./burgereditor.child.config.js
 BGE_CONFIG=./burgereditor.child.config.js npx @burger-editor/cli page-list
 ```
 
-どのファイルが読まれたかは`config-resolve`の`configPath`で確認できる。指定したファイルが存在しない場合や、`--config`にパスが無い場合はエラーになる。`--config`はサブコマンドの後ろに書く（`npx @burger-editor/cli --config x page-list`の順は受け付けない）。2 回以上指定した場合は最後の値が使われる。解決規則は`@burger-editor/file-io`の`resolveConfig`の JSDoc を参照。
+どのファイルが読み込まれたかは、`config-resolve`の`configPath`で確認できる。
+
+- 指定したファイルが存在しない場合や、`--config`にパスがない場合はエラーになる
+- `--config`はサブコマンドの後に書く。`npx @burger-editor/cli --config x page-list`の順では受け付けない
+- `--config`を2回以上指定した場合は、最後の値を使う
+
+どの設定ファイルを読み込むかの規則は、`@burger-editor/file-io`の`resolveConfig`のJSDocを参照。
 
 ## 設計判断
 
-コマンド体系の詳細に入る前に、CLI が満たす契約を列挙する。
+- 成功したときは、標準出力に1行のJSONだけを出力する。設定ファイルの読み込み中に標準出力へ書き込まれた内容（`dotenv`のメッセージなど）は、標準エラー出力に出力する。JSONを最後まで書き込んでから、プロセスを終了する
+- 書き込む内容を表すJSON（spec）は、`--spec`、`--spec-file`、標準入力の順に優先して受け取る。ファイルか標準入力で渡せば、シェルの引用符をエスケープする必要がない
+- `page-create`は、既存のファイルを上書きしない（`fs.writeFile`を`flag: 'wx'`で実行する）。`page-rename`は、移動に失敗すると、移動のために作成したディレクトリを削除する
+- エージェント向けツールは、`src/agent-tools/tools/*.ts`で1つのツールにつき1回だけ定義し、`agentTools`配列としてエクスポートする。`mcp-server`（stdio）と`local`のAgent Hub（HTTP/WebSocket）は、同じ配列を登録する。このため、どちらから呼び出しても、入力と出力の仕様は同じである
+- `block-move`の`to`は、移動した後の並びでの位置を表す（「ブロック操作」を参照）
+- 先頭が`/`のパスは、`documentRoot`からのパスとして扱う（「パス指定」を参照）
 
-- **JSON-only stdout**: 成功時は単一 JSON 行のみ。ユーザー側の`dotenv`バナー等は stderr にリダイレクトされ、最終 JSON は drain callback で確実に flush される
-- **3-way spec input**: `--spec`/`--spec-file`/**stdin** の優先順で受け取る。シェルクォート地獄を回避するため
-- **atomic 操作**: `page-create`は`fs.writeFile(... flag: 'wx')`で原子的に reserve、`page-rename`は rename 失敗時に作成済みディレクトリを巻き戻す
-- **ツール定義の一本化**: AI エージェント向けツールは`src/agent-tools/tools/*.ts`に 1 ツール 1 定義で置かれ、`agentTools`配列として export される。`mcp-server`（stdio）と`local`の Agent Hub（HTTP/WebSocket）は同じ配列を登録するだけなので、どの経路から呼んでも入力・出力・エラーの契約が同一になる
-- **block-move の`to`**: `Array.prototype.splice`慣用で、**移動後の最終配列における index**
-- **パスは documentRoot 起点**: リーディング`/`は OS ルートではなく`documentRoot`直下として扱う（AI エージェントの直感に合わせるため）
+## 標準出力・標準エラー出力・終了コード
 
-## stdout / stderr / exit code 契約
+- 標準出力（stdout）：成功したときのJSONだけを出力する
+- 標準エラー出力（stderr）：エラーのJSON、警告、デバッグ情報を出力する
+- 終了コード：成功は0、失敗は1である
 
-- `stdout` … 成功時の JSON のみ
-- `stderr` … エラー JSON、警告、デバッグ情報
-- `exit code` … 成功 = 0、失敗 = 1
-
-エラーは stderr に、MCP ツールエラーおよび Agent Hub の`POST /api/agent/invoke`と共通の **フラットな** shape（`agentErrorSchema`、`src/agent-tools/errors.ts`）で 1 行返す:
+エラーは、標準エラー出力に1行のJSONで出力する。形式（`src/agent-tools/errors.ts`の`agentErrorSchema`）は、MCPツールのエラーや、Agent Hubの`POST /api/agent/invoke`のエラーと同じである。
 
 ```json
 { "error": "not-found", "message": "ENOENT: no such file or directory, open '...'" }
 ```
 
-| フィールド      | 型         | 説明                                                                                                                                                                                                                     |
-| --------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `error`         | `string`   | 機械可読な短いコード（`invalid` / `not-found` / `exists` / `range` / `no-such-area` / `stale` / `read-required` …）。`invalid`は、名前の無いリンク画像・カルーセルのスライドを書こうとしたときにも返る（何も書かれない） |
-| `message`       | `string`   | 何が起きたか + 次に何をすべきかを 1 文で                                                                                                                                                                                 |
-| `next`          | `string[]` | 任意。復旧のための次アクション                                                                                                                                                                                           |
-| `readToken`     | `string`   | 任意。`readToken`検証で失敗したとき同梱される新しいトークン                                                                                                                                                              |
-| `currentBlocks` | `object[]` | 任意。`{ index, id, text }`の先頭ブロック要約（再試行の手がかり）                                                                                                                                                        |
+| フィールド      | 型         | 説明                                                                                                                    |
+| --------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `error`         | `string`   | エラーの種類を表す短いコード（`invalid`・`not-found`・`exists`・`range`・`no-such-area`・`stale`・`read-required`など） |
+| `message`       | `string`   | 何が起きたかの説明。次にすべきことを含む場合もある                                                                      |
+| `next`          | `string[]` | 復旧のために、次に実行する操作                                                                                          |
+| `readToken`     | `string`   | `readToken`の検証に失敗したときに返す新しいトークン                                                                     |
+| `currentBlocks` | `object[]` | 先頭から最大20ブロックの要約（`{ index, id, text }`の配列）。再試行するブロックを特定するために使う                     |
 
-## 保存の補正
+`next`・`readToken`・`currentBlocks`は、返す情報がある場合だけ含まれる。
 
-アイテムのデータを書く`block-insert`/`block-replace`/`item-update`/`page-create`は、画面（エディタ）の保存と同じ補正をかけて保存する。補正に使うのは標準のアイテム（`@burger-editor/blocks`）の定義で、プロジェクト独自のアイテムの定義は読み込まない。画像の 2 枚目以降の空の`media`は、設定の`mediaQueries`の先頭（省略時は`(max-width: 767px)`）で埋まる。
+`invalid`は、代替テキストのないリンク画像・ポップアップ画像や、キャプションも代替テキストもないカルーセルのスライドを保存しようとしたときにも返る。この場合、ファイルには何も書き込まない。
 
-## spec の渡し方（3-way input）
+## 保存時の補正
 
-`block-insert`/`block-replace`/`item-update`/`front-matter-set`/`page-create`は JSON spec を以下の優先順で受け取る:
+アイテムのデータを書き込む`block-insert`・`block-replace`・`item-update`・`page-create`は、編集画面で保存するときと同じ補正をデータに適用する。補正には標準のアイテム（`@burger-editor/blocks`）の定義だけを使い、プロジェクト独自のアイテムの定義は読み込まない。
 
-1. `--spec '{"catalog":"h2",...}'` — インライン JSON 文字列
-2. `--spec-file ./block.json` — ファイルパス
-3. **stdin** — TTY ではないとき自動的に読まれる
+たとえば、画像の2枚目以降の`media`が空の場合は、設定ファイルの`mediaQueries`の先頭の値を使う（`mediaQueries`を省略した場合は`(max-width: 767px)`）。
+
+## specの渡し方
+
+`block-insert`・`block-replace`・`item-update`・`front-matter-set`・`page-create`は、書き込む内容を表すJSON（spec）を、次の優先順位で受け取る。
+
+1. `--spec '{"catalog":"h2",...}'`：JSON文字列を直接指定する
+2. `--spec-file ./block.json`：JSONファイルのパスを指定する
+3. 標準入力：`--spec`と`--spec-file`を指定せず、標準入力がTTYでない場合に読み込む
 
 ```sh
-# stdin
+# 標準入力で渡す
 echo '{"catalog":"h2","items":[[{"name":"title-h2","data":{"titleH2":"見出し"}}]]}' \
   | npx @burger-editor/cli block-insert about.html 0
 
-# --spec インライン
+# --specで直接渡す
 npx @burger-editor/cli block-replace about.html 3 \
   --spec '{"catalog":"wysiwyg","items":[[{"name":"wysiwyg","data":{"wysiwyg":"<p>本文</p>"}}]]}'
 
-# --spec-file
+# --spec-fileで渡す
 npx @burger-editor/cli block-insert about.html 0 --spec-file ./hero.json
 
-# front-matter 全置換
+# Front Matter全体を置き換える
 echo '{"title":"新タイトル"}' \
   | npx @burger-editor/cli front-matter-set about.html --replace
 ```
 
 ## パス指定
 
-実ファイルパス・論理パスの両方を受け付ける。
+ページのパスは、次のどちらでも指定できる。
 
-- 実ファイルパス（documentRoot 配下の絶対/相対）
-- 仮想/論理パス（`virtualTree.enabled: true`時の Front Matter `path`キー）
+- 実際のファイルのパス（`documentRoot`の中のファイルを指す絶対パスか相対パス）
+- 論理パス（`virtualTree.enabled: true`のときに、Front Matterの`path`キーに書いた値。キーは`virtualTree.pathKey`で変更できる）
 
-リーディング`/`は **OS ルートではなく documentRoot 直下**として扱う（AI エージェントの直感に合わせるため）。`documentRoot`の外を指すパス（`../`等）は`resolvePathInput`（`@burger-editor/file-io`）が`invalid`エラーで拒否する。
+先頭の`/`は、OSのルートではなく`documentRoot`を表す。AIエージェントが`/about.html`と書くときは、ほぼ確実に、プロジェクトの`about.html`を指すためである。`documentRoot`の外を指すパス（`../`など）は、`@burger-editor/file-io`の`resolvePathInput`が`invalid`エラーで拒否する。
 
 ```sh
 npx @burger-editor/cli page-get about.html
-npx @burger-editor/cli page-get /about.html        # 同じ（documentRoot 起点）
-npx @burger-editor/cli page-get foo/bar.html       # 仮想ツリー有効時は論理パスとして lookup
+npx @burger-editor/cli page-get /about.html        # 上と同じ（documentRootが起点）
+npx @burger-editor/cli page-get foo/bar.html       # 仮想ファイルツリーが有効なら、論理パスとして検索する
 npx @burger-editor/cli page-get /                  # → documentRoot/<indexFileName>
 ```
 
 ## コマンド一覧
 
-すべて成功時は stdout に JSON を 1 行返す。エラーは stderr に前述の`{"error":"...","message":"...", ...}`を返し exit code 1。サブコマンドの正は`src/bin.ts`の`commands`テーブル。
+どのコマンドも、成功すると標準出力に1行のJSONを出力する。失敗すると、前述のエラーのJSONを標準エラー出力に出力し、終了コード1で終了する。サブコマンドは`src/bin.ts`の`commands`で定義している。
 
 ### ページ操作
 
-| コマンド                           | 説明                                                                                             |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `page-list`                        | `documentRoot`配下のページツリーを返す（`invalidPages`付き、後述）                               |
-| `page-get <path>`                  | Front Matter と編集可能領域の内容を返す                                                          |
-| `page-create <path> [--spec ...]`  | 新規ページを`newFileContent`テンプレートから atomic に作成（同時実行で一方だけが成功）           |
-| `page-delete <path>`               | ファイル削除                                                                                     |
-| `page-rename <from> <to>`          | ファイル移動。失敗時に作成済みディレクトリを巻き戻す                                             |
-| `page-copy <from> <to>`            | ファイル複製                                                                                     |
-| `page-concat <target> <source...>` | source の編集可能領域を target に append。source は **1 つ以上必須**、存在しない source はエラー |
+| コマンド                           | 説明                                                                                                                                                      |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `page-list`                        | `documentRoot`の中のページをツリーで返す。`invalidPages`（後述）も含む                                                                                    |
+| `page-get <path>`                  | Front Matterと、それを除いたファイルの内容全体を返す                                                                                                      |
+| `page-create <path> [--spec ...]`  | `newFileContent`をテンプレートにして、新しいページを作成する。同じパスで同時に実行しても、成功するのは1つだけである                                       |
+| `page-delete <path>`               | ファイルを削除する                                                                                                                                        |
+| `page-rename <from> <to>`          | ファイルを移動する。失敗すると、移動のために作成したディレクトリを削除する                                                                                |
+| `page-copy <from> <to>`            | ファイルを複製する                                                                                                                                        |
+| `page-concat <target> <source...>` | `source`のページの編集可能領域の内容を、`target`のページの編集可能領域の末尾に追加する。`source`は1つ以上必要で、存在しないページを指定するとエラーになる |
 
 ### Front Matter
 
-| コマンド                                           | 説明                                                                           |
-| -------------------------------------------------- | ------------------------------------------------------------------------------ |
-| `front-matter-get <path>`                          | Front Matter を返す                                                            |
-| `front-matter-set <path> [--spec ...] [--replace]` | デフォルトは **merge**（既存キーを保持しつつ上書き）、`--replace`で **全置換** |
+| コマンド                                           | 説明                                                                                                              |
+| -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `front-matter-get <path>`                          | Front Matterを返す                                                                                                |
+| `front-matter-set <path> [--spec ...] [--replace]` | デフォルトではspecをマージする（指定したキーを上書きし、ほかのキーは残す）。`--replace`を付けると全体を置き換える |
 
 ### ブロック操作
 
-| コマンド                                                               | 説明                                                                                            |
-| ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `page-blocks <path>`                                                   | ページ内の全ブロック要約（`index` / `id` / `name` / `itemNames` / `text` / `headings`等）を返す |
-| `block-get <path> <index>`                                             | 単一ブロック（`data` / `html`）を返す                                                           |
-| `block-insert <path> <atIndex> [--spec ...] [--dry-run]`               | atIndex 位置に挿入（0 = 先頭、大きな値 = 末尾）                                                 |
-| `block-replace <path> <index> [--spec ...] [--dry-run]`                | 指定 index のブロックを置き換え                                                                 |
-| `block-delete <path> <index> [--dry-run]`                              | 削除                                                                                            |
-| `block-move <path> <from> <to> [--dry-run]`                            | 移動。`to`は **移動後の最終配列における index**（`Array.prototype.splice`慣用）                 |
-| `block-duplicate <path> <index> [--dry-run]`                           | 指定ブロックの複製を直後に挿入（複製側の id は付かない）                                        |
-| `block-ensure-id <path> <index>`                                       | id を持たないブロックに安定 id `bge-<n>`を付与（idempotent — 既に id があれば無変更）           |
-| `item-update <path> <blockIndex> <itemIndex> [--spec ...] [--dry-run]` | ブロック内の 1 アイテムのデータに spec を **マージ**（省略したフィールドは維持）                |
+| コマンド                                                               | 説明                                                                                                   |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `page-blocks <path>`                                                   | ページにあるすべてのブロックの要約（`index`・`id`・`name`・`itemNames`・`text`・`headings`など）を返す |
+| `block-get <path> <index>`                                             | 1つのブロックのデータ（`data`）とHTML（`html`）を返す                                                  |
+| `block-insert <path> <atIndex> [--spec ...] [--dry-run]`               | `atIndex`の位置にブロックを挿入する。`0`は先頭、ブロックの数以上の値は末尾になる                       |
+| `block-replace <path> <index> [--spec ...] [--dry-run]`                | 指定した`index`のブロックを置き換える                                                                  |
+| `block-delete <path> <index> [--dry-run]`                              | 指定した`index`のブロックを削除する                                                                    |
+| `block-move <path> <from> <to> [--dry-run]`                            | ブロックを移動する。`to`は、移動した後の並びでの位置である                                             |
+| `block-duplicate <path> <index> [--dry-run]`                           | ブロックを複製し、直後に挿入する。複製したブロックには`id`を付けない                                   |
+| `block-ensure-id <path> <index>`                                       | `id`がないブロックに、`bge-<n>`という`id`を付ける。すでに`id`がある場合は変更しない                    |
+| `item-update <path> <blockIndex> <itemIndex> [--spec ...] [--dry-run]` | ブロックの中の1つのアイテムのデータに、specをマージする。省略したフィールドは変更しない                |
+
+`block-move`の`to`は、`Array.prototype.splice`で要素を取り除いてから挿入するときの位置と同じである。たとえば、A・B・C・Dの順に並んだブロックで`block-move about.html 0 2`を実行すると、B・C・A・Dの順になる。
+
+`index`はブロックを追加・削除・移動するとずれるが、`id`は変わらない。
 
 #### `--dry-run`（プレビュー）
 
-書き込み系ブロックコマンドは`--dry-run`を受け付けます。ファイルを更新せず、書き込まれるはずの編集可能領域 HTML を`previewContent`に入れて返します。CI/レビュー差分プレビュー用途を想定。
+書き込みをするブロック操作のコマンドのうち、上の表に`[--dry-run]`と書いたものは、`--dry-run`を付けると、ファイルを更新せずに結果を確認できる。書き込まれるはずの編集可能領域のHTMLを、`previewContent`に入れて返す。CIやレビューで差分を確認するときに使う。
 
 ```bash
 npx @burger-editor/cli block-insert about.html 0 --dry-run --spec '{...}'
 # → { "path": "about.html", "atIndex": 0, "dryRun": true, "previewContent": "<...>" }
 ```
 
-**注意**: dryRun は副作用なし。対象ページが存在しないと「Cannot dry-run mutation on a non-existent page」エラーを返します（空ファイルを残さないため）。
+`--dry-run`には副作用がない。空のファイルを残さないように、対象のページが存在しない場合は「Cannot dry-run mutation on a non-existent page」というエラーを返す。
 
-### スキーマ・参照
+### スキーマと設定の参照
 
-| コマンド                 | 説明                                                                                                                                                                                                             |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `catalog-list`           | プロジェクト設定で使えるブロックカタログ一覧                                                                                                                                                                     |
-| `catalog-get <name>`     | 単一カタログ定義 + そのまま`block-insert --spec`に渡せる`template`雛形                                                                                                                                           |
-| `item-list`              | 標準アイテム名一覧                                                                                                                                                                                               |
-| `item-schema <name>`     | アイテムの template + データキー一覧（`fields` / テンプレート由来の`dataKeys`、後述）                                                                                                                            |
-| `style-options-list`     | ブロックオプションダイアログが出す`--bge-options-<軸>--<バリアント>`一覧（組み込みの`generalCSS`と`stylesheets`から、エディタと同じ規則で検出）。`--container-type grid`などで、そのコンテナ種別で使える軸に絞る |
-| `container-options-list` | コンテナレイアウト選択肢（grid/inline/float）。grid の折り返し幅プリセット（`repeatMinInlineSize`の値）は CSS から読む                                                                                           |
-| `config-resolve`         | 解決済み config の要約                                                                                                                                                                                           |
+| コマンド                 | 説明                                                                                                       |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| `catalog-list`           | カタログにあるブロックの一覧（カテゴリ・表示名・名前）を返す                                               |
+| `catalog-get <name>`     | カタログにある1つのブロックの定義と、`block-insert --spec`にそのまま渡せるテンプレート（`template`）を返す |
+| `item-list`              | 標準のアイテムの名前の一覧を返す                                                                           |
+| `item-schema <name>`     | アイテムのテンプレートと、データのキーの一覧（`fields`と`dataKeys`、後述）を返す                           |
+| `style-options-list`     | ブロックオプションダイアログで選べるスタイルオプション（`--bge-options-{カテゴリ}--{値名}`）の一覧を返す   |
+| `container-options-list` | コンテナ（`grid`・`inline`・`float`）のレイアウトの選択肢を返す                                            |
+| `config-resolve`         | 解決済みの設定の要約を返す                                                                                 |
 
-### CLI サブコマンドを持たないツール
+`style-options-list`は、組み込みの`generalCSS`と、設定の`stylesheets`から、エディタと同じ規則でスタイルオプションを検出する。戻り値の`axes`は、カテゴリごとに値を並べたオブジェクトである。`--container-type grid`などを付けると、その種類のコンテナで使えるカテゴリだけを返す。
 
-`page_update`（`BlockOp[]`の一括適用）、`editor_state_get`、`editor_wait_for_event`は agent ツール（`src/agent-tools/tools/`）としてのみ存在し、MCP/Agent Hub 経由で呼ぶ。CLI からはそれぞれ個別の`block-*`コマンドを順番に叩くことで代替できる。
+`container-options-list`には、グリッドの折り返し基準幅は含まれない。この幅は、`style-options-list`の`_grid_repeat-min-inline-size`というカテゴリで確認する。
 
-## `readToken` — 読んでから書く契約
+### CLIのサブコマンドがないツール
 
-agent ツール（MCP/Agent Hub 経由）では、既存ページへの変更系ツールは直前にそのページを読んだときの`readToken`（ファイル内容ハッシュに束縛したトークン）を要求し、欠落なら`read-required`、内容が変わっていれば`stale`で失敗する。どちらの応答にも新しい`readToken`と`currentBlocks`が同梱されるので、エージェントは再読込なしに再試行できる。**CLI サブコマンドはこのトークンを要求しない** — `src/handlers.ts`を直接呼び、`page-blocks`は 2 段プロトコルを内部で完結させて結果だけを返す。なぜトークンが署名されず「手順」としてのみ強制されるのかは`src/agent-tools/read-token.ts`のファイルレベル JSDoc を参照。
+次のツールは、エージェント向けツール（`src/agent-tools/tools/`）としてのみ提供し、MCPサーバーかAgent Hubから呼び出す。
 
-## block spec フィールド
+- `page_update`：複数の操作（`BlockOp[]`）を一括で適用する。CLIでは、`block-*`と`item-update`を順番に実行して代替する
+- `editor_state_get`：編集画面を開いているタブと、その状態を返す。CLIには、代わりになるコマンドがない
+- `editor_wait_for_event`：編集画面のイベントを待つ。CLIには、代わりになるコマンドがない
+
+## `readToken`（書き込む前にページを読み取る）
+
+エージェント向けツールで既存のページを変更するには、直前にそのページを読み取ったときの`readToken`が必要である。`readToken`は、ファイルの内容のハッシュを含むトークンである。
+
+- `readToken`を渡さないと、`read-required`で失敗する
+- 読み取った後にファイルの内容が変わっていると、`stale`で失敗する
+
+ディスクに直接適用する場合は、どちらのエラーにも、新しい`readToken`と`currentBlocks`が含まれる。このため、エージェントは、ページをもう一度読み取らなくても再試行できる。`local`に転送する場合は含まれないことがあるので、そのときはページを読み取り直す。
+
+CLIのサブコマンドには、`readToken`は必要ない。`src/handlers.ts`の関数を直接呼び出すためである。`page-blocks`は、エージェント向けの`page_blocks`を内部で2回呼び出し（1回目で`readToken`を受け取り、2回目でブロックの一覧を受け取る）、2回目の結果だけを返す。
+
+`readToken`には署名がない。「読み取ってから書き込む」という手順を守らせるためのもので、セキュリティ境界ではないためである（`src/agent-tools/read-token.ts`の`computeContentHash()`のJSDocを参照）。
+
+## ブロックのspecのフィールド
 
 ```ts
 interface BlockSpec {
-	catalog?: string; // config の catalog から名前で template を選ぶ
-	name?: string; // catalog を使わずに直接ブロック名指定
-	containerProps?: object; // 例: { type: 'grid', columns: 3 }
+	catalog?: string; // 設定のcatalogにあるブロック名。その定義をテンプレートとして使う
+	name?: string; // catalogを使わずに、ブロック名を直接指定する
+	containerProps?: object; // `{ type: 'grid', columns: 3 }`など
 	classList?: string[];
 	style?: Record<string, string>;
 	items?: BlockItemStructure; // [[{ name: 'title-h2', data: { titleH2: '...' } }]]
 }
 ```
 
-**アイテムデータキーは camelCase**。`data-bge="title-h2"` → `titleH2`。詳細はリポジトリルートからの相対パスで[`skills/burger-editor-v4/references/update-page.md`](../../../skills/burger-editor-v4/references/update-page.md)を参照。
+アイテムのデータのキーは、キャメルケースで書く。たとえば、`data-bge="title-h2"`のキーは`titleH2`である。詳細は[`skills/editing-burger-editor-pages/references/blocks-and-items.md`](../../../skills/editing-burger-editor-pages/references/blocks-and-items.md)を参照。
 
-## `invalidPages` — 壊れた / 移行待ちページの surface
+## `invalidPages`（スキップしたページの一覧）
 
-`virtualTree.enabled: true`のプロジェクトで`pathKey` Front Matter を持たないファイル（移行待ちの legacy stub 等）があっても、**CLI / MCP は停止せずスキップ** します。エージェントの視界から消えないよう、`page-list`の戻り値に`invalidPages`配列が含まれます。
+`virtualTree.enabled: true`のプロジェクトには、Front Matterに`pathKey`で指定したキーがないファイル（移行前のファイルや、リダイレクトのために残したファイルなど）が含まれることがある。CLIとMCPサーバーは、このようなファイルがあっても停止せず、スキップして処理を続行する。スキップしたファイルは、`page-list`の戻り値の`invalidPages`で確認できる。
 
 ```json
 {
@@ -231,13 +266,18 @@ interface BlockSpec {
 }
 ```
 
-`reason`は`'missing-key' | 'invalid-type' | 'empty-path'`のいずれか。**I/O エラー（EACCES, EBUSY, EIO 等）は常に伝搬** し、`invalidPages`には入りません（オペレーション上の障害は dirt ではないため silent mask しない）。
+`reason`は、`'missing-key'`・`'invalid-type'`・`'empty-path'`・`'javascript-front-matter'`のいずれかである。それぞれの意味は[`@burger-editor/file-io`のREADME](../file-io/README.md)を参照。
 
-ローカルサーバーのブート時のように「Front Matter が壊れていたら止めたい」場合は、内部で`loadResolverState(..., { strict: true })`を直接呼ぶことで strict 挙動に切り替えられます。
+ファイルの読み込みに失敗した場合（`EACCES`・`EBUSY`・`EIO`など）は、`invalidPages`に含めず、常にエラーにする。ファイルの内容の問題ではなく、実行環境の障害だからである。
 
-## `fields` / `dataKeys` — 確定 camelCase キーセット
+`@burger-editor/local`の起動時のように、Front Matterに問題があるファイルが見つかったら処理を停止したい場合は、`@burger-editor/file-io`の`loadResolverState(..., { strict: true })`を直接呼び出す。
 
-`item-schema <name>`の戻り値には、アイテムの **template HTML 内の`data-bge=*`属性** から導出された camelCase キー一覧が 2 系統含まれます。`fields`は各バインディングを個別にパースした集合、`dataKeys`は template 全体を frozen-patty（`itemExport`）に通して得たキー集合です。
+## `fields`と`dataKeys`（アイテムのデータのキー）
+
+`item-schema <name>`の戻り値には、アイテムのデータのキー（キャメルケース）の一覧が2つ含まれる。どちらも、テンプレートのHTMLにある`data-bge`属性から求める。
+
+- `fields`：`data-bge`属性を1つずつ解析して集めたキー
+- `dataKeys`：テンプレート全体を`@burger-editor/frozen-patty`で読み取って（`itemExport`）得たキー
 
 ```bash
 npx @burger-editor/cli item-schema image
@@ -247,13 +287,13 @@ npx @burger-editor/cli item-schema image
 #                 "style","target","width"] }
 ```
 
-**重要**: エディタ UI の入力名ではなく、template HTML 内の`data-bge=*`が真の contract です。`wysiwyg`（カスタム要素）や`image`（`bge-path[]`の配列名）のようなアイテムでも、template 由来のキー集合なら agent が確実にデータキーを得られます。
+データのキーは、編集画面の入力欄の名前ではなく、テンプレートの`data-bge`属性で決まる。`wysiwyg`のようにカスタム要素で編集するアイテムや、`image`のように入力欄の名前とキーが一致しないアイテム（`bge-lazy`と`loading`など）でも、`dataKeys`でキーを確認できる。
 
-`dataKeys`はキー名だけで、値の配列の深さは示しません。`data-bge-list`が入れ子になるアイテム（`carousel`のスライドの中の`<picture data-bge-list>`）では、内側のリストにあるキーの値は配列の配列になります。深さは戻り値の`template`の入れ子で判断します。
+`dataKeys`で分かるのはキーの名前だけで、値の配列の深さは分からない。`data-bge-list`が入れ子になっているアイテムでは、内側のリストにあるキーの値は配列の配列になる（`carousel`のスライドの中の`<picture data-bge-list>`など）。配列の深さは、戻り値の`template`の入れ子を見て判断する。
 
-## プログラマブル API
+## JavaScript API
 
-CLI ハンドラは JS/TS から直接呼べる。ブロックを指す`target`は`{ index }`（並び順）または`{ id }`（`blockEnsureId`で付与した安定 id）のどちらか:
+サブコマンドの処理は、JavaScriptやTypeScriptから関数として呼び出せる。ブロックを指定する`target`には、`{ index }`（並び順）か`{ id }`（`blockEnsureId`で付けた`id`）のどちらかを渡す。
 
 ```ts
 import { loadContext, readBlocks, blockEnsureId, blockReplace } from '@burger-editor/cli';
@@ -274,20 +314,15 @@ await blockReplace(
 );
 ```
 
-各関数のシグネチャと戻り値は`src/handlers.ts`の JSDoc を参照。
+各関数のシグネチャと戻り値は`src/handlers.ts`を参照。
 
 ### `exports`
 
-| サブパス                      | 内容                                                                                                                                                         |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `@burger-editor/cli`          | `loadContext` / ハンドラ群 / `agentTools`と agent ツール関連（`AgentError` / `agentErrorSchema` / `readToken`ユーティリティ等）                              |
-| `@burger-editor/cli/block-op` | `blockOpSchema`（zod）と`BlockOp`型のみ。Node 組み込みモジュールに依存しないため、ブラウザバンドル（`@burger-editor/local`のクライアント）から import できる |
+| サブパス                      | 内容                                                                                                                                                                     |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `@burger-editor/cli`          | `loadContext`、サブコマンドの処理をする関数、`agentTools`と、エージェント向けツールに関するAPI（`AgentError`・`agentErrorSchema`・`readToken`を扱う関数など）            |
+| `@burger-editor/cli/block-op` | `blockOpSchema`（zod）と`BlockOp`型だけ。Node.jsの組み込みモジュールに依存しないので、ブラウザ向けのバンドル（`@burger-editor/local`のクライアント）からインポートできる |
 
-## メンテナンス責任
-
-- 新コマンド追加 → `src/handlers.ts`にハンドラ、`src/bin.ts`の`commands`に登録、agent ツールとしても公開するなら`src/agent-tools/tools/*.ts`に定義を置いて`src/agent-tools/index.ts`の`agentTools`に追加する。`mcp-server`/`local`側の変更は不要（配列を登録しているだけ）
-- 出力 JSON shape の変更は **破壊的変更扱い**、CHANGELOG にマイグレーション例必須
-
-## License
+## ライセンス
 
 Dual Licensed under MIT OR Apache-2.0

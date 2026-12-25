@@ -4,10 +4,10 @@ paths:
   - 'packages/@burger-editor/blocks/src/items/*/editor.tsx'
 ---
 
-# 管理画面 UI（React）
+# 編集UI（React）
 
-- `engine` を props で渡さない。`useEngine()` で読む（`engine` を受け取るのは `EngineProvider` だけ）
-- ボタンの動作は `command` / `commandfor` で宣言する（click は ESLint で禁止）。エンジンを動かすものは `BGE_COMMAND` と `registerEngineCommands()`、表示だけを変えるものは `useCommand()`。`CommandEvent` はバブリングしないので、`useCommand()` の ref は `commandfor` が指す要素そのものに付ける
-- 1 つの document に複数のエンジンが共存する。固定の ID を使わず `useId()` / `engine.commandBus.receiverId` を使う
-- 見た目を変えたら `yarn test:vr:docker`。意図した変更なら `yarn test:vr:docker:update` でベースラインを更新する（VR は Docker でしか CI と一致しない）
-- テストプロジェクトは `client`（Chromium）。React Compiler なしの確認は `yarn test:no-compiler`
+- `engine`をpropsで渡さない。`useEngine()`で取得する（`engine`を受け取るのは`EngineProvider`だけ）
+- ボタンの動作は`command`と`commandfor`で宣言する（`click`はESLintで禁止している）。エンジンを操作するコマンドは`BGE_COMMAND`と`registerEngineCommands()`で定義し、表示だけを変更するコマンドは`useCommand()`で受け取る。`CommandEvent`はバブリングしないので、`useCommand()`のrefは、`commandfor`で指定した要素そのものに設定する
+- 1つのdocumentに複数のエンジンが存在することがある。固定のIDは使わず、`useId()`か`engine.commandBus.receiverId`を使う
+- 見た目を変更したら`yarn test:vr:docker`を実行する。意図した変更なら`yarn test:vr:docker:update`でベースラインを更新する（VRの結果がCIと一致するのは、Dockerで実行したときだけ）
+- テストのプロジェクトは`client`（Chromium）である。React Compilerなしの動作は`BGE_NO_COMPILER=1 yarn test:no-compiler`で確認する

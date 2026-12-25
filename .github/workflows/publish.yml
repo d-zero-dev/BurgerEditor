@@ -3,8 +3,8 @@ name: Publish
 # Rule 65: the merge of a Release PR into a publish branch publishes it. The
 # command checks the Release PR, tags the merge commit as the Publish App,
 # publishes with OIDC Trusted Publishing, verifies the registry, and for the
-# current line brings main back to dev. A push that is not the merge of a
-# Release PR publishes nothing. Tag pushes start nothing.
+# current line brings main back to dev. A push publishes nothing when the
+# latest Release PR is already published. Tag pushes start nothing.
 #
 # Nothing runs `npm dist-tag` after the publish, on purpose. The only tag a
 # version gets is the one `lerna publish --dist-tag` sets while publishing: the
@@ -37,7 +37,7 @@ jobs:
     runs-on: ubuntu-latest
     environment: release
     steps:
-      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+      - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         id: publish-app
         with:
           client-id: ${{ vars.PUBLISH_APP_CLIENT_ID }}
@@ -45,11 +45,22 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+      # The publish command publishes the checked out commit. v3 also takes ordinary merges,
+      # and a newer push cancels a run that waits for the concurrency group, so the merge of
+      # a Release PR can be left behind. Check out the latest one when it has no tag yet,
+      # which the command makes before it publishes. A run started again checks it out even
+      # with the tag, because the first attempt may have stopped after making it.
+      - run: |
+          release=$(git log -1 --first-parent --merges --format=%H --extended-regexp \
+            --grep="^Merge pull request #[0-9]+ from $GITHUB_REPOSITORY_OWNER/release/(dev|v[0-9]+)$")
+          if [ -n "$release" ] && { [ "$GITHUB_RUN_ATTEMPT" -gt 1 ] || [ -z "$(git tag --points-at "$release")" ]; }; then
+            git checkout --detach "$release"
+          fi
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: package.json
           registry-url: https://registry.npmjs.org
-      - run: npm install --global corepack@0.36.0
+      - run: npm install --global corepack@0.37.0
       - run: corepack enable
       - run: yarn install --immutable
       - run: yarn build

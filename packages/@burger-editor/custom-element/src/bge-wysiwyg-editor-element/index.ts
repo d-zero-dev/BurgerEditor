@@ -15,7 +15,7 @@
  * `toggle*()` 呼び出しに限り、結果は子の状態を読み直して確認する（代入が
  * 拒否されることがあるため）。
  *
- * マークアップボタンは両方のイベントを購読する。`transaction` だけでは
+ * 書式ボタンは両方のイベントを購読する。`transaction` だけでは
  * HTMLモード中に `hasStructureChange` が変わってもボタンが更新されないため。
  * ただし `bge:structure-change` はモード切り替えのたびには発火しないので、
  * モード切り替えUIのハンドラーでも切り替え成功直後にボタンを直接更新する。
@@ -42,6 +42,8 @@ import IconH3 from '@tabler/icons/outline/h-3.svg?raw';
 import IconH4 from '@tabler/icons/outline/h-4.svg?raw';
 import IconH5 from '@tabler/icons/outline/h-5.svg?raw';
 import IconH6 from '@tabler/icons/outline/h-6.svg?raw';
+import IconIndentDecrease from '@tabler/icons/outline/indent-decrease.svg?raw';
+import IconIndentIncrease from '@tabler/icons/outline/indent-increase.svg?raw';
 import IconItalic from '@tabler/icons/outline/italic.svg?raw';
 import IconLink from '@tabler/icons/outline/link.svg?raw';
 import IconOrderedList from '@tabler/icons/outline/list-numbers.svg?raw';
@@ -70,6 +72,8 @@ const BUTTON_TO_STATE_KEY_MAP: Record<string, keyof EditorState> = {
 	blockquote: 'blockquote',
 	'bullet-list': 'bulletList',
 	'ordered-list': 'orderedList',
+	'list-indent': 'listIndent',
+	'list-outdent': 'listOutdent',
 	note: 'note',
 	h1: 'h1',
 	h2: 'h2',
@@ -86,6 +90,9 @@ const BUTTON_TO_STATE_KEY_MAP: Record<string, keyof EditorState> = {
 	image: 'image',
 } as const;
 
+/** 状態（押下）を持たず、押すたびに 1 回だけ作用するボタン */
+const NON_TOGGLE_BUTTONS: ReadonlySet<string> = new Set(['list-indent', 'list-outdent']);
+
 /** `data-bge-toolbar-button` の値からスクリーンリーダー向けの操作名へ */
 const TOOLBAR_BUTTON_ACCESSIBLE_NAMES: Readonly<Record<string, string>> = {
 	bold: '太字',
@@ -100,6 +107,8 @@ const TOOLBAR_BUTTON_ACCESSIBLE_NAMES: Readonly<Record<string, string>> = {
 	blockquote: '引用',
 	'bullet-list': '箇条書き',
 	'ordered-list': '番号付きリスト',
+	'list-indent': 'リストの字下げ',
+	'list-outdent': 'リストの字上げ',
 	note: 'ノートブロック',
 	h1: '見出しレベル1',
 	h2: '見出しレベル2',
@@ -113,6 +122,7 @@ const TOOLBAR_BUTTON_ACCESSIBLE_NAMES: Readonly<Record<string, string>> = {
 	'align-end': '右寄せ',
 } as const;
 
+const TOOLBAR_ACCESSIBLE_NAME = '書式';
 const MODE_SELECTOR_ACCESSIBLE_NAME = '編集モード';
 
 /**
@@ -329,12 +339,15 @@ export class BgeWysiwygEditorElement extends HTMLElement {
 			// Default commands
 			BgeWysiwygEditorElement.defaultCommands;
 
+		// ツールバーの Tab 停止と矢印キー移動は focusgroup 属性に任せる。未対応の
+		// ブラウザでは、ボタンごとに Tab で止まるだけで操作はできるので、
+		// roving tabindex のスクリプトで補わない
 		setPlainInnerHTML.call(
 			this,
 			`
 			<fieldset>
 				<legend>${label}</legend>
-				<div data-bge-toolbar>
+				<div data-bge-toolbar role="toolbar" aria-label="${TOOLBAR_ACCESSIBLE_NAME}" focusgroup="toolbar">
 					<div data-bge-toolbar-group>
 						${commands.includes('bold') ? renderIconToolbarButton(this.id, toggleCommand, 'bold', IconBold) : ''}
 						${commands.includes('italic') ? renderIconToolbarButton(this.id, toggleCommand, 'italic', IconItalic) : ''}
@@ -348,6 +361,8 @@ export class BgeWysiwygEditorElement extends HTMLElement {
 						${commands.includes('blockquote') ? renderIconToolbarButton(this.id, toggleCommand, 'blockquote', IconBlockquote) : ''}
 						${commands.includes('bullet-list') ? renderIconToolbarButton(this.id, toggleCommand, 'bullet-list', IconBulletList) : ''}
 						${commands.includes('ordered-list') ? renderIconToolbarButton(this.id, toggleCommand, 'ordered-list', IconOrderedList) : ''}
+						${commands.includes('list-indent') ? renderIconToolbarButton(this.id, toggleCommand, 'list-indent', IconIndentIncrease) : ''}
+						${commands.includes('list-outdent') ? renderIconToolbarButton(this.id, toggleCommand, 'list-outdent', IconIndentDecrease) : ''}
 						${commands.includes('note') ? renderIconToolbarButton(this.id, toggleCommand, 'note', IconNotes) : ''}
 						${commands.includes('h1') ? renderIconToolbarButton(this.id, toggleCommand, 'h1', IconH1) : ''}
 						${commands.includes('h2') ? renderIconToolbarButton(this.id, toggleCommand, 'h2', IconH2) : ''}
@@ -360,7 +375,10 @@ export class BgeWysiwygEditorElement extends HTMLElement {
 						${commands.includes('align-center') ? renderIconToolbarButton(this.id, toggleCommand, 'align-center', IconAlignCenter) : ''}
 						${commands.includes('align-end') ? renderIconToolbarButton(this.id, toggleCommand, 'align-end', IconAlignRight) : ''}
 					</div>
-					<div data-bge-toolbar-group>
+					<div data-bge-toolbar-group ${
+						// select は矢印キーを自分で使うので、ツールバーの矢印キー移動から外して Tab で止める
+						BgeWysiwygEditorElement.experimentalTextOnlyMode ? 'focusgroup="none"' : ''
+					}>
 						${
 							BgeWysiwygEditorElement.experimentalTextOnlyMode
 								? `<select data-bge-mode-selector aria-label="${MODE_SELECTOR_ACCESSIBLE_NAME}">
@@ -472,7 +490,7 @@ export class BgeWysiwygEditorElement extends HTMLElement {
 			{ signal: abortController.signal },
 		);
 
-		// マークアップボタンの初期状態を設定
+		// 書式ボタンの初期状態を設定
 		const initialState = getCurrentEditorState(this.#wysiwygElement);
 		for (const button of buttons) {
 			updateButtonState(button, initialState, this);
@@ -632,6 +650,8 @@ export class BgeWysiwygEditorElement extends HTMLElement {
 		'blockquote',
 		'bullet-list',
 		'ordered-list',
+		'list-indent',
+		'list-outdent',
 		'note',
 		'h3',
 		'h4',
@@ -710,6 +730,14 @@ function bindToggle(button: HTMLButtonElement, wysiwygElement: BgeWysiwygElement
 		}
 		case 'ordered-list': {
 			wysiwygElement.toggleOrderedList();
+			break;
+		}
+		case 'list-indent': {
+			wysiwygElement.indentListItem();
+			break;
+		}
+		case 'list-outdent': {
+			wysiwygElement.outdentListItem();
 			break;
 		}
 		case 'note': {
@@ -808,5 +836,10 @@ function updateButtonState(
 	// エディタ状態からボタン状態を更新
 	const buttonState = state[stateKey];
 	button.disabled = isNonWysiwygMode || buttonState.disabled;
+	if (NON_TOGGLE_BUTTONS.has(buttonType)) {
+		// 押しっぱなしにならない操作は、トグルボタンとして読まれないよう aria-pressed を付けない
+		button.removeAttribute('aria-pressed');
+		return;
+	}
 	button.ariaPressed = buttonState.active ? 'true' : 'false';
 }

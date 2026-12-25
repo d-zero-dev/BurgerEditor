@@ -7,50 +7,68 @@ metadata:
   version: '1.0.0'
 ---
 
-# BurgerEditor v4 ページ編集
+# BurgerEditor v4ページ編集
 
-BurgerEditor v4 のページは Front Matter + 編集可能領域（`editableArea`）の組で、編集可能領域には`[data-bge-container]`ブロックが並ぶ。ブロックの中身は「アイテム」という最小単位（見出し・wysiwyg・画像など）でできている。**このスキルは MCP サーバー（`@burger-editor/mcp-server`）経由の操作を前提にする。** ツールの引数の型・スキーマはツール定義自体（`page_blocks` `block_insert`等）が持っているので、ここでは書かない。ここに書くのは「ツール定義を読むだけでは分からない、この実装固有の事実」だけ。
+BurgerEditor v4のページは、Front Matterと編集可能領域（`editableArea`）からなる。編集可能領域には、`[data-bge-container]`のブロックが並ぶ。ブロックは、「アイテム」という最小単位（見出し・wysiwyg・画像など）で構成される。
 
-## 中核ループ
+このスキルは、MCPサーバー（`@burger-editor/mcp-server`）を使って操作することを前提にしている。ツールの引数の型とスキーマは、`page_blocks`や`block_insert`などのツール定義に含まれるので、ここには書かない。ここでは、ツール定義を読んでも分からない、この実装に固有の事実だけを説明する。
 
-1. **読む** — 対象ページを`page_blocks`で読む（下記「ハマりどころ」の1番を参照）。ただし、そのページの`page_blocks`結果が直前の会話に既に出ているなら、読み直さず使い回してよい（書き込みに使う`readToken`だけは直前レスポンスのものを使う）
-2. **絞る** — ユーザーの指示と`text`/`headings`/`itemNames`を照合し、対象ブロックを 1 つに絞る。**絞れないときは推測せずユーザーに聞く**
-3. **書く** — `block_*`/`item_update`/`page_update`などで書き込む。**書く前の承認は不要。取り消しはユーザーの git 操作に任せる**（このプロジェクトの`documentRoot`は git 管理下にある前提。AI は`git checkout`等の破壊的操作を行わない）
-4. **確かめる** — 書いた後にもう一度`page_blocks`（または`page_get`）で読み戻し、意図通りかを見てからユーザーに結果を報告する
+## 基本の手順
 
-## ハマりどころ（推測すると必ず外す）
+1. 対象のページを`page_blocks`で読み取る（「間違えやすい仕様」の1を参照）。そのページの`page_blocks`の結果が直前の会話にすでにある場合は、読み取り直さずに再利用してよい。ただし、書き込みには、直前の応答の`readToken`を使用する
+2. ユーザーの指示を、ブロックの`text`・`headings`・`itemNames`と照合し、対象のブロックを1つに特定する。**特定できないときは、推測せずにユーザーに質問する**
+3. `block_*`・`item_update`・`page_update`などで書き込む。書き込む前の承認は不要である。`documentRoot`はgitで管理されている前提なので、取り消しはユーザーのgit操作に任せる。`git checkout`などの破壊的操作は行わない
+4. 書き込んだ後に、もう一度`page_blocks`か`page_get`で読み取り、意図どおりに変更されたことを確認してから、ユーザーに結果を報告する
 
-1. **`page_blocks`は必ず 2 回呼ぶ。** 1 回目は`readToken`と`blockCount`だけを返し、ブロック本体は絶対に返らない（ブロックが 1 個でも 2 個でも同じ）。2 回目に 1 回目の`readToken`を渡して初めて`blocks[]`（`text`は可視テキスト先頭 200 文字、`headings`、`itemNames`等の要約）が返る。詳細な`data`/`html`が要るときだけ`block_get`を追加で呼ぶ。
-2. **`block_get`は読み取り専用ツールだが`readToken`が必須。** 「読むだけだからトークン不要」という直感は外れる。
-3. **`readToken`は直前のレスポンスのものを使い、使い回さない。** `read-required`や`stale`で失敗しても、そのエラー応答自体に新しい`readToken`と`currentBlocks`（先頭ブロックの index/id/text）が同梱されているので、`page_blocks`を再実行せずそのまま再試行できる。
-4. **item の data キーは推測しない。** `catalog_get({ name })`の戻り値の`template`は、そのカタログブロックの全アイテムの全データキーが空文字で埋まった雛形で、**そのまま`block_insert` / `block_replace`の`spec`に渡せる**。値だけ差し替えれば済む。個別アイテムのキーが知りたいときは`item_schema({ name })`の`dataKeys`（camelCase 確定済み）を見る。テンプレート HTML の`data-bge="xxx-yyy"`を自分でパースして`xxxYyy`に変換する必要はない。
-5. **`block_move`の`to`は「移動後の最終配列における index」**（`Array.prototype.splice`と同じ慣用）。`[A,B,C,D]`で`move({index:0}, 2)`は`[B,C,A,D]`になる。「現在 index 2 の要素の手前に置く」ではない。
-6. **`page_update`の`ops`は`spec`ではなく、レンダリング済みの`blockHtml`文字列を要求する。** `block_get`の戻り値や`dryRun`の`diff.after`のように、すでに HTML を持っている場合以外は、`block_insert`/`block_replace`を個別に順番に呼ぶ方が単純。`page_update`は **all-or-nothing**（1 つでも op が失敗すると何も保存されない）。
-7. **`item_update`の`itemIndex`は DOM 順の通し番号。** `[data-bge-item]`を数えるが、`[data-bgi]`ラッパーの無いアイテムも 1 つとして数える。`page_blocks`の`itemNames`と対応する。
-8. **`style_options_list`に出てこない軸は、エディタでも選べない。** 戻り値はエディタのブロックオプションダイアログと同じ規則で検出した選択肢で、組み込みの軸は常に含まれる。プロジェクト独自の軸が見当たらないときは、その CSS が`config.stylesheets`に入っていないか、読めなかった可能性がある。実在する軸・変種名は必ず`style_options_list`を読んで確認し、推測で`--bge-options-<軸>--<変種>`を書かない。
-9. **`page_create` / `page_rename` / `page_copy`は絶対に上書きしない。** 宛先が既に存在すると`exists`エラーになる。上書きしたいなら先に`page_delete`する。
-10. **`.html`ファイルを`Edit` / `Write`で直接書き換えない。** 必ず CLI/MCP のツールを経由する。
-11. **`dryRun: true`はページが実在する場合のみ使える。** 存在しないパスに対して dry-run すると`Cannot dry-run mutation on a non-existent page`のようなエラーになる。まだ無いページの内容をプレビューしたいときは dry-run できない。
+## 間違えやすい仕様
 
-## エラー → 次の一手
+次の仕様は、推測で判断しない。
 
-| エラーコード                           | 意味                                                                                       | 次にすること                                                                                                                                                                     |
-| -------------------------------------- | ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `read-required`                        | 変更系ツールに`readToken`を渡していない                                                    | 応答に同梱される`readToken`を使って即再試行                                                                                                                                      |
-| `stale`                                | `readToken`がページの現在の内容と食い違う（別プロセス／人間の IDE 編集で外部変更された等） | 応答の`readToken`と`currentBlocks`で再試行。index がずれた疑いがあれば`target.id`に切り替える                                                                                    |
-| `exists`                               | `page_create` / `page_rename` / `page_copy`の宛先が既に存在する                            | 上書きしたいなら先に`page_delete`。設計上 clobber しない                                                                                                                         |
-| `user-editing`                         | ブラウザで開いているタブを人間が操作中（ダイアログを開いている／ソースモード中）           | `references/live-editing.md`を読み、`editor_wait_for_event({ types: ['ui-idle'] })`で待ってから再試行する                                                                        |
-| `range`                                | index が範囲外・非整数、または`target.id`が見つからない                                    | `page_blocks`を読み直して正しい`index`/`id`を確認する                                                                                                                            |
-| `not-found`                            | ページが存在しない、または未知のツール名                                                   | `page_list`でパスの綴りを確認する                                                                                                                                                |
-| `invalid`                              | 入力スキーマ違反、正規表現エラー、`documentRoot`外パス、名前の無いリンク画像・スライド等   | エラーメッセージが具体的な原因を述べているので、それに従って入力を直す                                                                                                           |
-| `no-such-area`                         | 設定の`editableArea`セレクタがページ内でヒットしない                                       | エラーメッセージ末尾の候補セレクタと`config_resolve`の結果を突き合わせる。config 自体の修正はこのスキルの範囲外（`building-burger-editor-projects`スキル）なのでユーザーに伝える |
-| `local-unreachable` / `local-required` | ローカル開発サーバー（`bge`）に届かない、または disk モードで local 専用ツールを呼んだ     | ユーザーに状況を伝えるだけでよい。**自分で`bge`を起動しようとしない**                                                                                                            |
+1. `page_blocks`は、必ず2回に分けて呼び出す
+   - 1回目は、ブロックの数（`blockCount`）や`readToken`などを返し、ブロックの一覧は返さない。ブロックが1個か2個のページでも同じである
+   - 1回目の`readToken`を渡して2回目を呼び出すと、`blocks[]`が返る。`blocks[]`は各ブロックの要約で、ブロック内のテキストの先頭200文字（`text`）と、`headings`・`itemNames`などを含む
+   - `data`か`html`が必要なときだけ、`block_get`を追加で呼び出す
+2. `block_get`は読み取り専用のツールだが、`readToken`が必須である
+3. `readToken`は、直前の応答のものを使用する。それより前の応答のものは再利用しない。`read-required`や`stale`で失敗したときは、エラーの応答に新しい`readToken`が含まれているかを確認する
+   - 含まれていれば、`page_blocks`を呼び出さずに、その`readToken`で再実行できる。`currentBlocks`（先頭から最大20ブロックの`index`・`id`・`text`）も含まれる
+   - 含まれていなければ、`page_blocks`で読み取り直す。ローカル開発サーバーに転送された呼び出しのエラーには、`error`と`message`だけが含まれる
+4. アイテムのデータのキーは推測しない
+   - `catalog_get({ name })`が返す`template`には、そのブロックのすべてのアイテムのデータのキーが含まれている。カタログの定義の`data`にあるキーにはその値が、ほかのキーには空文字列が設定されている。`template`は`block_insert`と`block_replace`の`spec`にそのまま渡せるので、値だけを書き換える
+   - 個別のアイテムのキーは、`item_schema({ name })`の`dataKeys`で確認する。`dataKeys`はキャメルケースに変換済みなので、テンプレートのHTMLの`data-bge="xxx-yyy"`を`xxxYyy`に変換する必要はない
+5. `block_move`の`to`は、移動した後の並びでの`index`である（`Array.prototype.splice`と同じ）。`[A,B,C,D]`で`move({index:0}, 2)`を実行すると、`[B,C,A,D]`になる。現在の`index`が2の要素の手前に移動するわけではない
+6. `page_update`の`ops`には、`spec`ではなく、レンダリング済みのHTMLの文字列（`blockHtml`）を渡す
+   - `block_get`の応答や`dryRun`の`diff.after`などでHTMLを取得済みの場合を除き、`block_insert`や`block_replace`を順番に呼び出すほうが簡単である
+   - `page_update`は、操作が1つでも失敗すると、何も保存しない
+7. `item_update`の`itemIndex`は、`[data-bge-item]`のDOM順の番号である。`[data-bgi]`のラッパーがないアイテムも1つとして数える。`page_blocks`の`itemNames`の並びと対応する
+8. `style_options_list`に含まれないスタイルオプションのカテゴリは、エディタでも選択できない
+   - `style_options_list`は、エディタのブロックオプションダイアログと同じ規則で検出した選択肢を返す。組み込みのカテゴリは常に含まれる
+   - プロジェクト独自のカテゴリが含まれないときは、そのCSSが設定の`stylesheets`に指定されていないか、読み込めなかった可能性がある
+   - カテゴリ名と値名は、必ず`style_options_list`で確認する。推測で`--bge-options-<カテゴリ>--<値名>`を書かない
+9. `page_create`・`page_rename`・`page_copy`は、どの場合も既存のページを上書きしない。作成先・変更先・複製先にすでにページがあると、`exists`エラーになる。上書きするときは、先に`page_delete`で削除する
+10. `.html`ファイルを`Edit`や`Write`で直接書き換えない。必ずCLIかMCPのツールを使用する
+11. `dryRun: true`は、ページが実在する場合だけ使用できる。存在しないパスを指定すると`not-found`エラーになるので、まだ存在しないページの内容はプレビューできない
 
-## references の読込条件
+## エラーと対処
 
-- ブラウザで開いているページをその場で編集する、または上表の`user-editing`/`local-*`に当たったとき → `references/live-editing.md`
-- ブロックを新規に組み立てる、`spec`の形やアイテムのデータ構造で迷ったとき → `references/blocks-and-items.md`
-- 余白・背景色・幅・カラム数などの見た目を触るとき → `references/styling.md`
-- ページの作成・改名・複製・結合・削除、または`virtualTree`プロジェクトを扱うとき → `references/page-operations.md`
-- 既存の非ブロック生 HTML をブロック構造に変換するとき → `references/convert-raw-html.md`
-- MCP サーバーが使えない環境（CI やシェルスクリプトなど）から操作するとき → `references/cli-fallback.md`
+| エラーコード                          | 意味                                                                                                       | 対処                                                                                                                                                                                        |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `read-required`                       | `readToken`が必要なツールに、`readToken`を渡していない                                                     | 応答に`readToken`が含まれていれば、それを使って再実行する。含まれていなければ、`page_blocks`で読み取り直してから再実行する                                                                  |
+| `stale`                               | `readToken`が、ページの現在の内容と一致しない（別のプロセスや、人間によるIDEでの編集で変更された場合など） | `read-required`と同じ方法で再実行する。`index`がずれた可能性があれば、`target.id`で指定する                                                                                                 |
+| `exists`                              | `page_create`・`page_rename`・`page_copy`の作成先・変更先・複製先に、すでにページがある                    | 上書きするときは、先に`page_delete`で削除する。これらのツールは、設計上、上書きしない                                                                                                       |
+| `user-editing`                        | ブラウザで開いているタブを、人間が操作している（ダイアログを開いているか、HTMLソースを編集している）       | `references/live-editing.md`を参照し、`editor_wait_for_event({ types: ['ui-idle'] })`で待ってから再実行する                                                                                 |
+| `range`                               | `index`が範囲外か整数以外である、または`target.id`のブロックが見つからない                                 | `page_blocks`で読み取り直し、正しい`index`か`id`を確認する                                                                                                                                  |
+| `not-found`                           | ページが存在しない、または存在しないツール名を指定した                                                     | `page_list`でパスの表記を確認する                                                                                                                                                           |
+| `invalid`                             | 入力スキーマの違反、正規表現のエラー、`documentRoot`の外のパス、名前のないリンク画像・スライドなど         | エラーメッセージに具体的な原因が書かれているので、それに従って入力を修正する                                                                                                                |
+| `no-such-area`                        | 設定の`editableArea`のセレクタに一致する要素がページにない                                                 | エラーメッセージの末尾にある候補のセレクタと、`config_resolve`の結果を照合する。設定の修正は、このスキルの範囲外である（`building-burger-editor-projects`スキルで扱う）。ユーザーに報告する |
+| `local-unreachable`・`local-required` | ローカル開発サーバー（`bge`）に接続できない、またはdiskモードで、localモード専用のツールを呼び出した       | ユーザーに状況を報告するだけでよい。**自分で`bge`を起動しない**                                                                                                                             |
+
+## `references/`を参照する条件
+
+| 作業                                                                                        | 参照するファイル                 |
+| ------------------------------------------------------------------------------------------- | -------------------------------- |
+| ブラウザで開いているページを、その場で編集する。`user-editing`・`local-*`のエラーに対処する | `references/live-editing.md`     |
+| 新しいブロックを作成する。`spec`の形式や、アイテムのデータ構造を確認する                    | `references/blocks-and-items.md` |
+| 余白・背景色・幅・カラム数などの見た目を変更する                                            | `references/styling.md`          |
+| ページを作成・複製・連結・削除するか、名前を変更する。`virtualTree`を使うプロジェクトを扱う | `references/page-operations.md`  |
+| ブロックになっていない既存のHTMLを、ブロック構造に変換する                                  | `references/convert-raw-html.md` |
+| MCPサーバーを使用できない環境（CIやシェルスクリプトなど）から操作する                       | `references/cli-fallback.md`     |

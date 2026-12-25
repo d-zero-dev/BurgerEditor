@@ -17,6 +17,10 @@
 //      設定ファイルを読んで exit 0 で完了する
 //   2. @burger-editor/local (`bge`): 起動バナーを出す
 //   3. @burger-editor/mcp-server (`bge-mcp-server`): stdio で ready になる
+//   4. インストールされた各 @burger-editor/* の `exports` が指すファイルが
+//      tarball に含まれている（bin を持たない @burger-editor/runtime も導入する）
+//   5. @burger-editor/build: vite も esbuild も入れずに読み込め、設定から
+//      runtime の初期化コードを生成する
 //
 // 内部パッケージ（@burger-editor/*）は resolutions で pack した tarball に
 // 固定する。レジストリ上の旧版が混ざると、検証対象が今の変更ではなくなる
@@ -30,6 +34,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { stripVTControlCharacters } from 'node:util';
 
+import { packedInstallYarnrc } from './packed-install-yarnrc.mjs';
+
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const scope = path.join(root, 'packages/@burger-editor');
 
@@ -37,10 +43,27 @@ const rootPackageJson = JSON.parse(readFileSync(path.join(root, 'package.json'),
 
 /** 利用者が直接インストールするパッケージ（残りは推移的に引かれる） */
 const ENTRY_PACKAGES = [
+	'@burger-editor/build',
 	'@burger-editor/cli',
 	'@burger-editor/local',
 	'@burger-editor/mcp-server',
+	'@burger-editor/runtime',
 ];
+
+/**
+ * The file paths an `exports` field points at, conditions and subpaths included
+ * @param {unknown} exports - the `exports` of a package.json
+ * @returns {string[]} the relative paths
+ */
+function exportTargets(exports) {
+	if (typeof exports === 'string') {
+		return [exports];
+	}
+	if (typeof exports !== 'object' || exports === null) {
+		return [];
+	}
+	return Object.values(exports).flatMap((value) => exportTargets(value));
+}
 
 /**
  * 子プロセスを実行して終了を待つ。
@@ -191,14 +214,9 @@ try {
 			'\t',
 		),
 	);
-	// lockfile を作る初回 install を CI の immutable 既定で拒否させない。
-	// peer を自動導入しない node-modules を明示する（モノレポと同じ設定）。
-	// 公開パッケージの外部依存は `^` の範囲なので、lockfile のないこの環境では
-	// 範囲内の最新版に解決される。モノレポと同じ公開からの待ち時間
-	// （npmMinimalAgeGate）を設定して、公開直後の版が検証に混ざらないようにする
 	await writeFile(
 		path.join(project, '.yarnrc.yml'),
-		'nodeLinker: node-modules\nenableImmutableInstalls: false\nenableScripts: false\nnpmMinimalAgeGate: 7d\n',
+		packedInstallYarnrc(readFileSync(path.join(root, '.yarnrc.yml'), 'utf8')),
 	);
 	await writeFile(path.join(project, 'yarn.lock'), '');
 
@@ -285,6 +303,47 @@ export default {
 		mcp.matched,
 		`exit=${mcp.code} timedOut=${mcp.timedOut}\n${mcp.stdout}${mcp.stderr}`,
 	);
+
+	// 4. exports
+	const scope = path.join(modules, '@burger-editor');
+	for (const directory of readdirSync(scope)) {
+		const packageDirectory = path.join(scope, directory);
+		const manifest = JSON.parse(
+			readFileSync(path.join(packageDirectory, 'package.json'), 'utf8'),
+		);
+		const missing = exportTargets(manifest.exports).filter(
+			(target) =>
+				!target.includes('*') && !existsSync(path.join(packageDirectory, target)),
+		);
+		check(
+			`${manifest.name}: exports が指すファイルが tarball に含まれている`,
+			missing.length === 0,
+			missing.join('\n'),
+		);
+	}
+
+	// 5. build（プラグインのビルドツールは任意の peer なので、どちらも入れずに読み込む）
+	check(
+		'検証環境に vite / esbuild がインストールされていない',
+		!existsSync(path.join(modules, 'vite')) && !existsSync(path.join(modules, 'esbuild')),
+		'任意の peer 依存が入ると、ビルドツールの無い環境の検証になりません',
+	);
+	const build = await exec(
+		process.execPath,
+		[
+			'--input-type=module',
+			'--eval',
+			"const { generateRuntimeEntry, resolveBuildImport } = await import('@burger-editor/build'); await import('@burger-editor/build/vite'); await import('@burger-editor/build/esbuild'); const { code, imports } = generateRuntimeEntry(undefined, process.cwd()); for (const { specifier, from } of imports) { if (from === 'build') console.log('resolved: ' + resolveBuildImport(specifier)); } console.log(code);",
+		],
+		{ cwd: project, timeoutMs: 30_000 },
+	);
+	check(
+		'@burger-editor/build: vite・esbuild なしで読み込め、初期化コードを生成し、その runtime を build から解決できる',
+		build.code === 0 &&
+			build.stdout.includes('@burger-editor/runtime/carousel/native') &&
+			/resolved: file:.*@burger-editor\/runtime\/dist\//.test(build.stdout),
+		`exit=${build.code}\n${build.stdout}${build.stderr}`,
+	);
 } catch (error) {
 	failures.push('setup');
 	console.error(error instanceof Error ? error.message : String(error));
@@ -296,4 +355,6 @@ if (failures.length > 0) {
 	console.error(`\n${failures.length} 件の検査に失敗しました`);
 	process.exit(1);
 }
-console.log('\nok: pack した tarball から React 未導入環境でも全 bin が起動します');
+console.log(
+	'\nok: pack した tarball から React 未導入環境でも全 bin が起動し、exports が解決できます',
+);

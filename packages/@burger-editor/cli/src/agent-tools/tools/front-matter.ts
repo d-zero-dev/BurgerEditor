@@ -1,8 +1,8 @@
-import { resolvePathInput } from '@burger-editor/file-io';
 import { z } from 'zod';
 
 import * as h from '../../handlers.js';
-import { issueReadToken, requireReadToken } from '../read-token.js';
+import { writtenContentOf } from '../../written-content.js';
+import { readTokenOfContent, requireReadToken } from '../read-token.js';
 import { pathArg, readTokenArg } from '../schemas.js';
 import { defineAgentTool } from '../types.js';
 
@@ -31,8 +31,7 @@ export const frontMatterSetTool = defineAgentTool({
 	async run(ctx, args) {
 		await requireReadToken(ctx, args.path, args.readToken);
 		const result = await h.frontMatterSet(ctx, args.path, args.patch, !args.replace);
-		const filePath = resolvePathInput(args.path, ctx.config, ctx.resolverState);
-		const readToken = await issueReadToken(args.path, filePath);
+		const readToken = readTokenOfContent(args.path, writtenContentOf(result));
 		return { ...result, readToken, appliedTo: 'disk' as const };
 	},
 });

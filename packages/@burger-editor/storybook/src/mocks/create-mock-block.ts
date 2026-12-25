@@ -25,7 +25,6 @@ export function createMockBlock(overrides: Record<string, unknown> = {}): Burger
 				float: null,
 				linkarea: false,
 				immutable: false,
-				repeatMinInlineSize: null,
 			},
 			classList: [],
 			id: null,

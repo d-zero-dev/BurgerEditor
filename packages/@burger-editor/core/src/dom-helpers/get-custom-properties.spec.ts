@@ -2,11 +2,7 @@ import { test, expect, describe, beforeEach } from 'vitest';
 
 import { EMPTY_CUSTOM_PROPERTY_VALUE } from '../const.js';
 
-import {
-	getCustomProperties,
-	getCustomProperty,
-	getRepeatMinInlineSizeVariants,
-} from './get-custom-properties.js';
+import { getCustomProperties, getCustomProperty } from './get-custom-properties.js';
 
 beforeEach(() => {
 	document.head.innerHTML = '';
@@ -2167,47 +2163,23 @@ describe('Nested selector default priority', () => {
 	});
 });
 
-describe('getRepeatMinInlineSizeVariants', () => {
-	test('basic variant detection', () => {
-		const style = document.createElement('style');
-		style.textContent = `
-			[data-bge-container] {
-				--bge-repeat-min-inline-size--small: 150px;
-				--bge-repeat-min-inline-size--medium: 300px;
-				--bge-repeat-min-inline-size--large: 500px;
-				--bge-repeat-min-inline-size: var(--bge-repeat-min-inline-size--medium);
-			}
-		`;
-		document.head.append(style);
-		const result = getRepeatMinInlineSizeVariants(document);
-		expect(result).not.toBeNull();
-		expect(result!.id).toBe('repeat-min-inline-size');
-		expect(result!.properties.size).toBe(3);
-		expect(result!.properties.get('medium')?.isDefault).toBe(true);
-		expect(result!.properties.get('small')?.isDefault).toBe(false);
-	});
+test('既定値の var() の内側に空白や改行があっても既定値にする', () => {
+	const style = document.createElement('style');
+	style.textContent = `
+		[data-bge-container] {
+			--bge-options-wrapped--a: 1px;
+			--bge-options-wrapped--b: 2px;
+			--bge-options-wrapped: var(
+				--bge-options-wrapped--b
+			);
+		}
+	`;
+	document.head.append(style);
 
-	test('returns null when no variants defined', () => {
-		const style = document.createElement('style');
-		style.textContent = `[data-bge-container] { --other-prop: 1; }`;
-		document.head.append(style);
-		expect(getRepeatMinInlineSizeVariants(document)).toBeNull();
-	});
+	const properties = getCustomProperties(document).get('wrapped')!.properties;
 
-	test('empty value is NOT filtered (by design)', () => {
-		const style = document.createElement('style');
-		style.textContent = `
-			[data-bge-container] {
-				--bge-repeat-min-inline-size--small: 150px;
-				--bge-repeat-min-inline-size--large: ;
-				--bge-repeat-min-inline-size: var(--bge-repeat-min-inline-size--small);
-			}
-		`;
-		document.head.append(style);
-		const result = getRepeatMinInlineSizeVariants(document);
-		expect(result).not.toBeNull();
-		// 空値フィルタリングは行わない（getCustomProperties のみの機能）
-		expect(result!.properties.has('large')).toBe(true);
-		expect(result!.properties.get('large')?.value.trim()).toBe('');
-	});
+	expect(properties.get('b')?.isDefault).toBe(true);
+	expect(properties.get('a')?.isDefault).toBe(false);
+
+	style.remove();
 });

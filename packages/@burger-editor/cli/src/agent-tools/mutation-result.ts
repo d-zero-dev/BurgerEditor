@@ -2,11 +2,11 @@ import type { CliContext } from '../context.js';
 import type { ListedBlock } from '@burger-editor/core';
 
 import { NoEditableAreaError, listBlocks } from '@burger-editor/core';
-import { resolvePathInput } from '@burger-editor/file-io';
 
 import { readBlocks } from '../handlers.js';
+import { writtenContentOf } from '../written-content.js';
 
-import { issueReadToken } from './read-token.js';
+import { readTokenOfContent } from './read-token.js';
 
 interface DryRunLike {
 	readonly dryRun: boolean;
@@ -35,8 +35,7 @@ export async function finalizeMutation<T extends DryRunLike>(
 	write: T,
 	afterIndex: number | null,
 ): Promise<T & { readToken: string; appliedTo: 'disk'; block?: ListedBlock }> {
-	const filePath = resolvePathInput(pathInput, ctx.config, ctx.resolverState);
-	const readToken = await issueReadToken(pathInput, filePath);
+	const readToken = readTokenOfContent(pathInput, writtenContentOf(write));
 	if (afterIndex === null) {
 		return { ...write, readToken, appliedTo: 'disk' };
 	}

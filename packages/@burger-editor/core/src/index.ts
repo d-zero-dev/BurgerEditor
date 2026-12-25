@@ -41,10 +41,7 @@ export type {
 export * from './const.js';
 export * from './utils/find-value-pattern-from-array.js';
 export { exportStyleOptions } from './block/export-style-options.js';
-export {
-	getCustomProperties,
-	getRepeatMinInlineSizeVariants,
-} from './dom-helpers/get-custom-properties.js';
+export { getCustomProperties } from './dom-helpers/get-custom-properties.js';
 export { editorStylesheetTexts } from './dom-helpers/editor-stylesheet-texts.js';
 export { getBlockAtPosition } from './get-block-at-position.js';
 export { parseHTMLToBlockData } from './block/parse-html-to-definition.js';
@@ -57,6 +54,7 @@ export {
 	parseFrontMatter,
 	stringifyWithFrontMatter,
 	isFrontMatterChanged,
+	JavaScriptFrontMatterError,
 } from './document/front-matter.js';
 export {
 	collectCandidateSelectors,

@@ -6,10 +6,14 @@ export default defineConfig({
 		target: 'esnext',
 		outDir: 'dist',
 		lib: {
-			entry: 'src/index.ts',
-			name: 'BurgerEditorRuntime',
+			// Each built-in carousel pattern is an entry of its own, so a page that
+			// imports one bundles only that one
+			entry: {
+				runtime: 'src/index.ts',
+				'carousel/native': 'src/carousel/native.ts',
+			},
 			formats: ['es'],
-			fileName: 'runtime',
+			fileName: (_format, name) => `${name}.js`,
 		},
 		sourcemap: true,
 		minify: 'esbuild',

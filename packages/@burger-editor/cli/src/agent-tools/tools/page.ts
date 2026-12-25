@@ -4,9 +4,22 @@ import { resolvePathInput } from '@burger-editor/file-io';
 import { z } from 'zod';
 
 import * as h from '../../handlers.js';
-import { issueReadToken, requireReadToken } from '../read-token.js';
+import { writtenContentOf } from '../../written-content.js';
+import {
+	decodeReadToken,
+	encodeReadToken,
+	readTokenOfContent,
+	requireReadToken,
+} from '../read-token.js';
 import { blockSpecSchema, pathArg, readTokenArg } from '../schemas.js';
 import { defineAgentTool } from '../types.js';
+
+/**
+ * @param token - One `requireReadToken` has accepted, so it is well-formed
+ */
+function verifiedToken(token: string | undefined) {
+	return decodeReadToken(token!)!;
+}
 
 export const pageListTool = defineAgentTool({
 	name: 'page_list',
@@ -47,7 +60,7 @@ export const pageCreateTool = defineAgentTool({
 			frontMatter: args.frontMatter,
 			blocks: args.blocks,
 		});
-		const readToken = await issueReadToken(args.path, result.realPath);
+		const readToken = readTokenOfContent(args.path, writtenContentOf(result));
 		return { ...result, readToken, appliedTo: 'disk' as const };
 	},
 });
@@ -76,8 +89,11 @@ export const pageRenameTool = defineAgentTool({
 	async run(ctx, args) {
 		await requireReadToken(ctx, args.from, args.readToken);
 		const result = await h.pageRename(ctx, args.from, args.to);
-		const toFilePath = resolvePathInput(args.to, ctx.config, ctx.resolverState);
-		const readToken = await issueReadToken(args.to, toFilePath);
+		// The content is the one the caller read, so no write of ours to hash
+		const readToken = encodeReadToken({
+			...verifiedToken(args.readToken),
+			path: args.to,
+		});
 		return { ...result, readToken, appliedTo: 'disk' as const };
 	},
 });
@@ -91,8 +107,11 @@ export const pageCopyTool = defineAgentTool({
 	async run(ctx, args) {
 		await requireReadToken(ctx, args.from, args.readToken);
 		const result = await h.pageCopy(ctx, args.from, args.to);
-		const toFilePath = resolvePathInput(args.to, ctx.config, ctx.resolverState);
-		const readToken = await issueReadToken(args.to, toFilePath);
+		// The content is the one the caller read, so no write of ours to hash
+		const readToken = encodeReadToken({
+			...verifiedToken(args.readToken),
+			path: args.to,
+		});
 		return { ...result, readToken, appliedTo: 'disk' as const };
 	},
 });
@@ -127,7 +146,7 @@ export const pageConcatTool = defineAgentTool({
 			args.to.path,
 			args.sources.map((s) => s.path),
 		);
-		const readToken = await issueReadToken(args.to.path, toFilePath);
+		const readToken = readTokenOfContent(args.to.path, writtenContentOf(result));
 		return { ...result, readToken, appliedTo: 'disk' as const };
 	},
 });

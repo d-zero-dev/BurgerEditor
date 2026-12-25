@@ -52,19 +52,13 @@ date: 2024-01-01
 
 			// Update content and save
 			const newContent = '<h1>Updated Content</h1><p>This is updated</p>';
-			await saveContent(
-				filePath,
-				newContent,
-				'.content',
-				loadResult.frontMatter,
-				loadResult.originalFrontMatter,
-			);
+			await saveContent(filePath, newContent, '.content', loadResult.frontMatter);
 
 			// Check saved content
 			const savedContent = await fs.readFile(filePath, 'utf8');
 
-			// Front Matter should be preserved (gray-matter's actual format)
-			expect(savedContent).toContain('title: Test Page');
+			// Front Matter should be preserved as written, quotes and dates included
+			expect(savedContent).toContain("title: 'Test Page'");
 			expect(savedContent).toContain('date: 2024-01-01');
 
 			// HTML fragment format should be preserved (no html/body tags added)
@@ -133,7 +127,6 @@ title: 'Full Document'
 				'<h1>Updated Document Content</h1>',
 				'.content',
 				loadResult.frontMatter,
-				loadResult.originalFrontMatter,
 			);
 
 			const savedContent = await fs.readFile(filePath, 'utf8');
@@ -145,7 +138,7 @@ title: 'Full Document'
 			expect(savedContent).toContain('<title>Test Page</title>');
 			expect(savedContent).toContain('<body>');
 			expect(savedContent).toContain('Updated Document Content');
-			expect(savedContent).toContain('title: Full Document');
+			expect(savedContent).toContain("title: 'Full Document'");
 		});
 	});
 
@@ -175,16 +168,78 @@ title: 'Null Area Test'
 
 			// Update and save entire content
 			const newFullContent = '<div>Updated full content</div>';
-			await saveContent(
-				filePath,
-				newFullContent,
-				null,
-				loadResult.frontMatter,
-				loadResult.originalFrontMatter,
-			);
+			await saveContent(filePath, newFullContent, null, loadResult.frontMatter);
 
 			const savedContent = await fs.readFile(filePath, 'utf8');
 			expect(savedContent).toContain('Updated full content');
+		});
+	});
+
+	describe('Front Matter as written in the file', () => {
+		const yaml =
+			"title: 'Test Page'\ndate: 2024-01-01\nupdated: 2024-01-02T03:04:05+09:00\n";
+		test('keeps quotes and dates when saving an editable area', async () => {
+			const filePath = path.join(TEST_DIR, 'as-written-area.html');
+			await fs.writeFile(
+				filePath,
+				`---\n${yaml}---\n<div class="content"><p>A</p></div>\n`,
+			);
+			const loaded = (await loadContent(filePath, '.content', '')) as LoadContentResult;
+
+			expect(loaded.frontMatter).toEqual({
+				title: 'Test Page',
+				date: '2024-01-01',
+				updated: '2024-01-02T03:04:05+09:00',
+			});
+
+			await saveContent(filePath, '<p>B</p>', '.content', loaded.frontMatter);
+
+			const saved = await fs.readFile(filePath, 'utf8');
+			expect(saved.slice(0, yaml.length + 8)).toBe(`---\n${yaml}---\n`);
+		});
+
+		test('keeps quotes and dates when saving the whole page', async () => {
+			const filePath = path.join(TEST_DIR, 'as-written-whole.html');
+			await fs.writeFile(filePath, `---\n${yaml}---\n<div>A</div>\n`);
+			const loaded = (await loadContent(filePath, null, '')) as LoadContentResult;
+
+			await saveContent(filePath, '<div>B</div>', null, loaded.frontMatter);
+
+			const saved = await fs.readFile(filePath, 'utf8');
+			expect(saved.slice(0, yaml.length + 8)).toBe(`---\n${yaml}---\n`);
+		});
+
+		test('writes the default style when the Front Matter on disk cannot be read', async () => {
+			const filePath = path.join(TEST_DIR, 'as-written-unreadable.html');
+			await fs.writeFile(filePath, "---\n- 'a'\n---\n<div>A</div>\n");
+
+			await saveContent(filePath, '<div>B</div>', null, { title: 'Test Page' });
+
+			expect(await fs.readFile(filePath, 'utf8')).toMatch(
+				/^---\ntitle: Test Page\n---\n/,
+			);
+		});
+
+		test('rethrows an error other than a missing file when reading the page on disk', async () => {
+			const dirPath = path.join(TEST_DIR, 'as-written-directory.html');
+			await fs.mkdir(dirPath);
+
+			await expect(
+				saveContent(dirPath, '<div>B</div>', null, { title: 'Test Page' }),
+			).rejects.toMatchObject({ code: 'EISDIR' });
+		});
+
+		test('writes the default style for a page that does not exist yet', async () => {
+			const filePath = path.join(TEST_DIR, 'as-written-new.html');
+
+			await saveContent(filePath, '<div>B</div>', null, {
+				title: 'Test Page',
+				date: '2024-01-01',
+			});
+
+			expect(await fs.readFile(filePath, 'utf8')).toMatch(
+				/^---\ntitle: Test Page\ndate: 2024-01-01\n---\n/,
+			);
 		});
 	});
 
@@ -238,7 +293,7 @@ title: 'Null Area Test'
 		test('saveContent creates a missing file from newFileContent', async () => {
 			const filePath = path.join(TEST_DIR, 'nested', 'created-on-save.html');
 
-			await saveContent(filePath, '<p>saved</p>', '.content', undefined, undefined, {
+			await saveContent(filePath, '<p>saved</p>', '.content', undefined, {
 				newFileContent: '<header>head</header><main class="content"></main>',
 			});
 
@@ -317,5 +372,22 @@ title: 'Null Area Test'
 			// per-spec join — public implies system follows in the same form).
 			expect(out).not.toMatch(/PUBLIC[^>]*SYSTEM/);
 		});
+	});
+});
+
+describe('saveContent returns what it wrote', () => {
+	test.each([
+		['an editable area', '.content', '<div class="content"><p>old</p></div>'],
+		['the whole page', null, '<p>old</p>'],
+	])('with %s', async (_name, editableArea, page) => {
+		await using tmp = await mkdtempDisposable('bge-save-return-');
+		const filePath = path.join(tmp.path, 'page.html');
+		await fs.writeFile(filePath, page, 'utf8');
+
+		const written = await saveContent(filePath, '<h1>new</h1>', editableArea, {
+			title: 'Page',
+		});
+
+		await expect(fs.readFile(filePath, 'utf8')).resolves.toBe(written);
 	});
 });

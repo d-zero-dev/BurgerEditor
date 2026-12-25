@@ -222,3 +222,39 @@ describe('html-file-scanner', () => {
 		});
 	});
 });
+
+describe('html-file-scanner（折り返し基準幅）', () => {
+	test('data-bge-container の語を持つ要素も、style で選んだ要素と同じ条件で見つかる', async () => {
+		const documentRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'bge-inspector-wrap-'));
+		try {
+			await fs.writeFile(
+				path.join(documentRoot, 'index.html'),
+				[
+					'<div data-bge-container="grid:auto-fit:--large"></div>',
+					'<div data-bge-container="grid:auto-fit" style="--bge-options-_grid_repeat-min-inline-size: var(--bge-options-_grid_repeat-min-inline-size--large);"></div>',
+					'<div data-bge-container="grid:auto-fit"></div>',
+					'<div data-bge-container="grid:auto-fit:--large" style="--bge-options-margin: var(--bge-options-margin--large);"></div>',
+				].join('\n'),
+			);
+
+			const matches = await scanHtmlFiles(
+				documentRoot,
+				query('_grid_repeat-min-inline-size', ['large']),
+			);
+
+			expect(matches.map((match) => [match.lineNumber, match.lineContent])).toEqual([
+				[1, 'grid:auto-fit:--large'],
+				[
+					2,
+					'--bge-options-_grid_repeat-min-inline-size: var(--bge-options-_grid_repeat-min-inline-size--large);',
+				],
+				[
+					4,
+					'grid:auto-fit:--large --bge-options-margin: var(--bge-options-margin--large);',
+				],
+			]);
+		} finally {
+			await fs.rm(documentRoot, { recursive: true, force: true });
+		}
+	});
+});

@@ -14,7 +14,17 @@ if [ -f /.dockerenv ] || [ -n "${CI:-}" ] || [ -n "${SKIP_DOCKER:-}" ]; then
 fi
 
 NODE_VERSION=$(node -p "require('./package.json').volta.node")
-IMAGE_TAG="bge-vr:node-${NODE_VERSION}"
+
+# The base image's Playwright version is part of the tag. The test runner looks
+# for the browser build that matches the installed `playwright` package, and
+# Renovate moves both together; a tag of the Node version alone keeps serving the
+# old image after an update, and every browser project then fails to launch.
+PLAYWRIGHT_VERSION=$(sed -n 's#^FROM mcr\.microsoft\.com/playwright:v\([0-9][0-9.]*\)-.*#\1#p' Dockerfile.vr)
+if [ -z "$PLAYWRIGHT_VERSION" ]; then
+	echo "Could not read the Playwright version from the FROM line of Dockerfile.vr" >&2
+	exit 1
+fi
+IMAGE_TAG="bge-vr:node-${NODE_VERSION}-playwright-${PLAYWRIGHT_VERSION}"
 
 if ! docker image inspect "$IMAGE_TAG" >/dev/null 2>&1; then
 	echo "Building $IMAGE_TAG (NODE_VERSION=${NODE_VERSION})..." >&2

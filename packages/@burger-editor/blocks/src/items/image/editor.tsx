@@ -83,10 +83,19 @@ export function ImageEditor({ state, setState, slideName }: ImageEditorProps) {
 	// 同一documentに複数のimageアイテムエディタが同時に開いてもhtmlFor/
 	// aria-*の参照先が混線しないよう、ハードコードIDではなくuseIdで一意化する
 	const uid = useId();
+	const createTabId = (index: number) => `${uid}-tab-${index}`;
 	const [currentIndex, setCurrentIndex] = useState(0);
 	const currentIndexRef = useRef(0);
 	const [fieldsetDisabled, setFieldsetDisabled] = useState(false);
 	const [loadError, setLoadError] = useState<string | null>(null);
+	// 読み込み中にタブを移った後に失敗して、まだ出していないエラー（タブの番号ごと）
+	const unseenErrorsRef = useRef(new Map<number, string>());
+	// 終わっていない読み込みのうち、最後に始めたもの（タブの番号ごと）。それより前の
+	// 読み込みの結果は捨てる。後から選んだ画像を、先に選んだ画像が上書きしないため
+	const requestsRef = useRef(new Map<number, { readonly path: string }>());
+	// タブに出す画像。一覧から選んで読み込み中の画像があれば、保存している画像より先
+	const pathOf = (index: number) =>
+		requestsRef.current.get(index)?.path ?? stateRef.current.path?.[index];
 
 	// 初期stateの値でシードした可変ストア（識別子はマウント間で安定）。
 	// cssWidth系の正規化はtoEditorState（純関数）側で済んでいる
@@ -142,10 +151,12 @@ export function ImageEditor({ state, setState, slideName }: ImageEditorProps) {
 			return { ...prev, path, width, height, media, mediaInput };
 		});
 
-		// Update max number
-		widthState.setMaxNumber($src.width);
-
-		updateCSSWidth();
+		// 幅の欄と保存する --css-width は、画像1の幅が基準（toEditorState と同じ）。
+		// 2枚目以降の画像を基準にすると、タブを開くだけで保存する幅が変わる
+		if (index === 0) {
+			widthState.setMaxNumber($src.width);
+			updateCSSWidth();
+		}
 	};
 
 	// このtry/catch/finally自体が、このファイルがReact Compilerの最適化
@@ -155,29 +166,49 @@ export function ImageEditor({ state, setState, slideName }: ImageEditorProps) {
 	// 正当な後始末処理のため削除しない — アップストリームでfinally対応が
 	// 入ったら自動的にコンパイル対象になる
 	const _updateImage = async (path: string) => {
+		// 画像の無いタブに移ったときも、前のタブのエラーを消す
+		setLoadError(null);
 		if (!path) {
 			return;
 		}
 
 		const index = currentIndexRef.current;
+		const request = { path };
+		requestsRef.current.set(index, request);
+		const isLatest = () => requestsRef.current.get(index) === request;
 		setFieldsetDisabled(true);
-		setLoadError(null);
 		try {
 			const $src = await loadImage(path);
-			updateImage($src, index);
+			if (isLatest()) {
+				updateImage($src, index);
+			}
 		} catch {
 			// 失敗（読み込みエラー・タイムアウト）はUIに表示し、
 			// サイズ入力欄は必ず復帰させる
-			setLoadError(`画像を読み込めませんでした: ${path}`);
+			// 読み込み中に別のタブへ移っていたら、いまは出さない。そのタブの画像の
+			// エラーに見えるため。保存している画像は戻れば読み直すが、ファイル一覧
+			// から選んだ画像は読み直さないので、戻ったときに出す
+			const message = `画像を読み込めませんでした: ${path}`;
+			if (!isLatest()) {
+				return;
+			}
+			if (index === currentIndexRef.current) {
+				setLoadError(message);
+			} else if (path !== stateRef.current.path?.[index]) {
+				unseenErrorsRef.current.set(index, message);
+			}
 		} finally {
-			setFieldsetDisabled(false);
+			// 後の読み込みがある間は、欄を無効のままにする
+			if (isLatest()) {
+				requestsRef.current.delete(index);
+				setFieldsetDisabled(false);
+			}
 		}
 	};
 
 	const fileSelect = (index: number) => {
 		const current = stateRef.current;
-		const $path = current.path ?? [];
-		const currentPath = $path[index] ?? $path[0];
+		const currentPath = pathOf(index) ?? current.path?.[0];
 
 		if (currentPath == null) {
 			throw new Error('currentPath is not found');
@@ -191,7 +222,13 @@ export function ImageEditor({ state, setState, slideName }: ImageEditorProps) {
 		setCurrentIndex(index);
 		setOtherChosen(false);
 		fileSelect(index);
-		void _updateImage(stateRef.current.path?.[index] ?? '');
+		void _updateImage(pathOf(index) ?? '');
+		// _updateImage がエラーを消した後に出す
+		const unseenError = unseenErrorsRef.current.get(index);
+		if (unseenError) {
+			unseenErrorsRef.current.delete(index);
+			setLoadError(unseenError);
+		}
 
 		// altEditableはここでは更新しない。altは<source>要素に持てず、
 		// HTMLへは常にaltEditable（画像1用の値）だけが反映されるため
@@ -214,7 +251,7 @@ export function ImageEditor({ state, setState, slideName }: ImageEditorProps) {
 	);
 	useExternalFileSelection(
 		selected,
-		() => stateRef.current.path?.[currentIndexRef.current] ?? '',
+		() => pathOf(currentIndexRef.current) ?? '',
 		(next) => {
 			void _updateImage(next.path);
 		},
@@ -272,13 +309,17 @@ export function ImageEditor({ state, setState, slideName }: ImageEditorProps) {
 						current={currentIndex}
 						onChange={selectTab}
 						contentId={`${uid}-tabs-content`}
+						label="画像の切り替え"
+						createTabId={createTabId}
 						createLabel={tabLabel}
 					/>
 
+					{/* パネルの先頭はフォーカスできないプレビューなので、パネル自体を Tab で止める */}
 					<div
 						id={`${uid}-tabs-content`}
 						role="tabpanel"
-						aria-label={tabLabel(currentIndex)}>
+						aria-labelledby={createTabId(currentIndex)}
+						tabIndex={0}>
 						<Preview path={currentPath} />
 						{loadError ? <p role="alert">{loadError}</p> : null}
 						<div>

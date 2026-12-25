@@ -32,3 +32,12 @@ export const Empty: Story = {
 		label: '本文',
 	},
 };
+
+export const NestedList: Story = {
+	args: {
+		itemName: 'wysiwyg',
+		value:
+			'<ul><li><p>一つ目</p><ul><li><p>二つ目</p></li></ul></li><li><p>三つ目</p></li></ul>',
+		label: '本文',
+	},
+};

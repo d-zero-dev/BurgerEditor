@@ -1,5 +1,5 @@
-import type { EditorAdapter, Transport } from './agent-link.js';
 import type { UIState } from '../protocol/ws-messages.js';
+import type { EditorAdapter, Transport } from './agent-link.js';
 
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
