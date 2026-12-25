@@ -1736,9 +1736,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@containerbase/base@npm:15.1.53":
-  version: 15.1.53
-  resolution: "@containerbase/base@npm:15.1.53"
+"@containerbase/base@npm:15.1.54":
+  version: 15.1.54
+  resolution: "@containerbase/base@npm:15.1.54"
   dependencies:
     semver: "npm:^7.8.5"
   peerDependencies:
@@ -1746,7 +1746,7 @@ __metadata:
   peerDependenciesMeta:
     zod:
       optional: true
-  checksum: 10c0/30eebdb6026ab442f5dae3d6aa169da408169efc967bd0f091a3b5514688ee2852f9bc98fc5e54f12c81fc10839ad5aaf740dc25a42b7100fae705814cc6c272
+  checksum: 10c0/26d8d363009c03cd9287eeb144ecd6b1de25bd1315ea2713f391062f2b5448473fdef60eb0777e6317ff0477a10e82bb410b193c701d841a55d6c5edc070d7ab
   languageName: node
   linkType: hard
 
@@ -5370,17 +5370,17 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@renovatebot/base-image@npm:14.18.3":
-  version: 14.18.3
-  resolution: "@renovatebot/base-image@npm:14.18.3"
+"@renovatebot/base-image@npm:14.18.6":
+  version: 14.18.6
+  resolution: "@renovatebot/base-image@npm:14.18.6"
   dependencies:
-    "@containerbase/base": "npm:15.1.53"
+    "@containerbase/base": "npm:15.1.54"
   peerDependencies:
     zod: ^4.0.0
   peerDependenciesMeta:
     zod:
       optional: true
-  checksum: 10c0/63fa5aed2a7f9bcf8a9e0c0b3aa671fa313f36ce1b20ba40fb726f2a6ff53687a044060bc42dd00034f9bb869a4147d651a1c95ccfbc4c3e1a1d6739106955c5
+  checksum: 10c0/d1cb486bbab73689ddbe6a9da37da5d4d7e3d038649078cc8252ca8cac88474291e8f09ea0e01802198867b860badcaeb02ad9e98a970859d0e9dc03b758920c
   languageName: node
   linkType: hard
 
@@ -16823,9 +16823,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"renovate@npm:45.48.4":
-  version: 45.48.4
-  resolution: "renovate@npm:45.48.4"
+"renovate@npm:45.49.3":
+  version: 45.49.3
+  resolution: "renovate@npm:45.49.3"
   dependencies:
     "@aws-sdk/client-codecommit": "npm:3.1176.0"
     "@aws-sdk/client-ec2": "npm:3.1176.0"
@@ -16858,7 +16858,7 @@ __metadata:
     "@pnpm/parse-overrides": "npm:1001.0.4"
     "@qnighy/marshal": "npm:0.1.3"
     "@redis/client": "npm:6.4.0"
-    "@renovatebot/base-image": "npm:14.18.3"
+    "@renovatebot/base-image": "npm:14.18.6"
     "@renovatebot/detect-tools": "npm:5.0.0"
     "@renovatebot/good-enough-parser": "npm:4.0.3"
     "@renovatebot/osv-offline": "npm:4.5.13"
@@ -16942,10 +16942,10 @@ __metadata:
     slugify: "npm:1.6.9"
     source-map-support: "npm:0.5.21"
     strip-json-comments: "npm:5.1.0"
-    tar: "npm:8.1.8"
+    tar: "npm:8.1.9"
     toml-eslint-parser: "npm:1.0.3"
     upath: "npm:3.0.8"
-    url-join: "npm:6.0.0"
+    url-join: "npm:6.0.1"
     validate-npm-package-name: "npm:7.0.2"
     xmldoc: "npm:3.0.0"
     yaml: "npm:2.9.1"
@@ -16959,7 +16959,7 @@ __metadata:
   bin:
     renovate: dist/renovate.js
     renovate-config-validator: dist/config-validator.js
-  checksum: 10c0/a2e3046e4301e615a622be1fb71d1815446da945da0fdcb92c40874005901074f4d49e545002a2e212d952f1359904b167ef275936e71fa4223b8b99db15c42a
+  checksum: 10c0/cb33d5b20f4f71a292b02f3ab825bd9b3c8791a214b6b079db1edf989a0429c7bdeae5934f62a16dacfaf86cc8884cb50dd7f6ae44d94379ca225c73950839f6
   languageName: node
   linkType: hard
 
@@ -17373,7 +17373,7 @@ __metadata:
     pixelmatch: "npm:8.0.0"
     playwright: "npm:1.66.1"
     pngjs: "npm:7.0.0"
-    renovate: "npm:45.48.4"
+    renovate: "npm:45.49.3"
     typescript: "npm:5.9.3"
     vitest: "npm:5.1.2"
   languageName: unknown
@@ -18433,10 +18433,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"tar@npm:8.1.8":
-  version: 8.1.8
-  resolution: "tar@npm:8.1.8"
-  checksum: 10c0/e32426b6256d49d1247b6c0c9b641252d475281a4cbde9e9addba5049c18336747b7bbf2a30a17672f7247557584f8ba2599b14463aa9eaaab402930a1a038d5
+"tar@npm:8.1.9":
+  version: 8.1.9
+  resolution: "tar@npm:8.1.9"
+  checksum: 10c0/93e9b51c1bf6ad6ab62b230a5684b173b018f5f89f17d2bc9859871145b0e1e2bc41a326be3e71777e91de490fe95507e70876cd18bfa983e622852312e193f3
   languageName: node
   linkType: hard
 
@@ -19603,10 +19603,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"url-join@npm:6.0.0":
-  version: 6.0.0
-  resolution: "url-join@npm:6.0.0"
-  checksum: 10c0/671c8501119b632e3ed3e84afe7fa2e21f558069ad287261a20be5d42add9387dfa1960e9e841e123ed6887e0774b8f1508c94643815670c4e05c5d0d9eeea17
+"url-join@npm:6.0.1":
+  version: 6.0.1
+  resolution: "url-join@npm:6.0.1"
+  checksum: 10c0/1ee747e8d147842a865c0d80b659a43f8d42bf45aa9d5cc3cda1d7d78a65e07aa04c02121cd664bed0c1d365e506e544c7f585d764eb5d17c3129895376946b3
   languageName: node
   linkType: hard
 
