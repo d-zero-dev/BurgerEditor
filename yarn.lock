@@ -16374,12 +16374,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"prosemirror-transform@npm:1.13.0":
-  version: 1.13.0
-  resolution: "prosemirror-transform@npm:1.13.0"
+"prosemirror-transform@npm:1.13.1":
+  version: 1.13.1
+  resolution: "prosemirror-transform@npm:1.13.1"
   dependencies:
-    prosemirror-model: "npm:^1.21.0"
-  checksum: 10c0/cd03385e6c1e54d0d79b27db8abd6c351a182ab0ebed50fb11268fd1e2e9d105c71130505a9660462ee5d76a21f3d2f742dd1e8671bfec0bc60a9801e538cee9
+    prosemirror-model: "npm:^1.26.0"
+  checksum: 10c0/ad13041b13cc8505a1d45f59c5de9a32af7810846a2413846d6795f51e4102cbfbfc58be9d58eee0b46d90fade2e5abe42506aa88f7f6ffe7f690299e0901c85
   languageName: node
   linkType: hard
 
