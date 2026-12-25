@@ -48,7 +48,7 @@
 		"css-tree": "3.2.1",
 		"prosemirror-model": "1.25.13",
 		"prosemirror-transform": "1.13.0",
-		"prosemirror-view": "1.44.4"
+		"prosemirror-view": "1.45.0"
 	},
 	"config": {
 		"commitizen": {
