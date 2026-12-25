@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [4.0.0-alpha.82](https://github.com/d-zero-dev/BurgerEditor/compare/v4.0.0-alpha.81...v4.0.0-alpha.82) (2026-12-25)
+
+### Features
+
+* **frozen-patty:** read a field as written with the string type ([db7bb2b](https://github.com/d-zero-dev/BurgerEditor/commit/db7bb2b067b1d4a41d2de74a5281e880d958f072))
+
+
 # [4.0.0-alpha.81](https://github.com/d-zero-dev/BurgerEditor/compare/v4.0.0-alpha.80...v4.0.0-alpha.81) (2026-12-08)
 
 **Note:** Version bump only for package @burger-editor/frozen-patty
