@@ -1263,7 +1263,7 @@ __metadata:
   resolution: "@burger-editor/css@workspace:packages/@burger-editor/css"
   dependencies:
     "@burger-editor/blocks": "npm:4.0.0-alpha.82"
-    glob: "npm:15.0.10"
+    glob: "npm:15.0.12"
     postcss: "npm:8.5.35"
     vitest: "npm:5.1.2"
   languageName: unknown
@@ -3503,7 +3503,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@isaacs/nonrecursive-glob-match@npm:^1.1.10, @isaacs/nonrecursive-glob-match@npm:^1.1.4":
+"@isaacs/nonrecursive-glob-match@npm:^1.1.11":
+  version: 1.1.11
+  resolution: "@isaacs/nonrecursive-glob-match@npm:1.1.11"
+  checksum: 10c0/8cd13bb1dc8c2e63bc17fa04e61b35ebe87730ebf33242e92db7967df9b5b569d5256c176045da6f89bd368fa6b65af07d3b81bf1907f23ca250280037504277
+  languageName: node
+  linkType: hard
+
+"@isaacs/nonrecursive-glob-match@npm:^1.1.4":
   version: 1.1.10
   resolution: "@isaacs/nonrecursive-glob-match@npm:1.1.10"
   checksum: 10c0/99b36dc89f185d15202306f5372a5f9246e2df494d6ad5b9226e966579dbc34f028169b9abc6ebdc031583f6099efca88ecb1266d0e74d2ae11eb05100dbbf45
@@ -11515,13 +11522,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"glob@npm:15.0.10":
-  version: 15.0.10
-  resolution: "glob@npm:15.0.10"
+"glob@npm:15.0.12":
+  version: 15.0.12
+  resolution: "glob@npm:15.0.12"
   dependencies:
-    minimatch: "npm:^11.0.22"
+    minimatch: "npm:^11.0.23"
     path-scurry: "npm:^4.1.5"
-  checksum: 10c0/d5f985acf23a3fa2f321fb1511454322fb11d9ff5b3a8b8db3fc48dfbdc3ec66683613b69dd37fc807b2fca0e9619cf40166e856cb3d1facde76758372a0f2ea
+  checksum: 10c0/9c837bd2b45f14b112db6a88d110e86d57411b11e9b3138545b78e4bdfb2022aa54039ad1a1883628aec501a3652a334aa3c5728ed15832bd44ad36902329877
   languageName: node
   linkType: hard
 
@@ -14420,13 +14427,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"minimatch@npm:^11.0.22":
-  version: 11.0.22
-  resolution: "minimatch@npm:11.0.22"
+"minimatch@npm:^11.0.23":
+  version: 11.0.23
+  resolution: "minimatch@npm:11.0.23"
   dependencies:
-    "@isaacs/nonrecursive-glob-match": "npm:^1.1.10"
+    "@isaacs/nonrecursive-glob-match": "npm:^1.1.11"
     brace-expansion: "npm:^5.1.6"
-  checksum: 10c0/e65d3680c1f32a573e72171d57558f6a0e89f0921202a2302bebfd2929d401fd59615f8f6cfba8256e8655c5ef61df1ef1768cb420b333a8b3d20a88cb52ab6e
+  checksum: 10c0/7d30253e642ee2fd197a00bdb2c426ef3bca427173ce2165ff52087d00937b9734db9b62491bcd058c2257c82cb7bc93dd808d3331fb528c077b6da2bb8d05fa
   languageName: node
   linkType: hard
 
