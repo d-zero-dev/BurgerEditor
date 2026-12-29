@@ -37,11 +37,11 @@
 		"@burger-editor/core": "4.0.0-alpha.82",
 		"@burger-editor/file-io": "4.0.0-alpha.82",
 		"@burger-editor/frozen-patty": "4.0.0-alpha.82",
-		"@d-zero/roar": "^2.3.1",
+		"@d-zero/roar": "^2.3.2",
 		"zod": "^4.6.7"
 	},
 	"devDependencies": {
-		"@d-zero/shared": "0.23.2",
+		"@d-zero/shared": "0.23.3",
 		"@types/node": "26.6.12"
 	}
 }
