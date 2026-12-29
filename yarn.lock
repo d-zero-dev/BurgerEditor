@@ -1736,9 +1736,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@containerbase/base@npm:15.1.59":
-  version: 15.1.59
-  resolution: "@containerbase/base@npm:15.1.59"
+"@containerbase/base@npm:15.1.60":
+  version: 15.1.60
+  resolution: "@containerbase/base@npm:15.1.60"
   dependencies:
     semver: "npm:^7.8.5"
   peerDependencies:
@@ -1746,7 +1746,7 @@ __metadata:
   peerDependenciesMeta:
     zod:
       optional: true
-  checksum: 10c0/51c2a69cb01a7926bb2f36fdcc6d4250e09455fc30ea44f9ce840fa3add396b24b2d1ff20a92fa3a53b41113b5f72163ba0319e07616bf9d36060bde7bac2c58
+  checksum: 10c0/8d7b11f333997735c76855235054c35fa4d86f5ea947b7bbde379236364b22ed37b8496554963ebde68768163db48ff7d53463f033c41a2f412c99862c801604
   languageName: node
   linkType: hard
 
@@ -5356,17 +5356,17 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@renovatebot/base-image@npm:14.23.0":
-  version: 14.23.0
-  resolution: "@renovatebot/base-image@npm:14.23.0"
+"@renovatebot/base-image@npm:14.23.1":
+  version: 14.23.1
+  resolution: "@renovatebot/base-image@npm:14.23.1"
   dependencies:
-    "@containerbase/base": "npm:15.1.59"
+    "@containerbase/base": "npm:15.1.60"
   peerDependencies:
     zod: ^4.0.0
   peerDependenciesMeta:
     zod:
       optional: true
-  checksum: 10c0/2a805ce0ac664287a21cc52f943eae75f5298502428f1476f5b61ccc88aae33d86186b7ec978f247f7c5c7d32a94a47f4162c2c67f17a778c58fe29dcf7a334f
+  checksum: 10c0/c37985a8e8e06225526bfd1268b48c6e285713d57291199403ab4f83d1cc8711b120c725cc1f2654e6a5cf0c5a2dd711060dd46b0d1cb991b7cbfe39ac234ad1
   languageName: node
   linkType: hard
 
@@ -13657,9 +13657,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"markdown-it@npm:15.1.0":
-  version: 15.1.0
-  resolution: "markdown-it@npm:15.1.0"
+"markdown-it@npm:15.1.1":
+  version: 15.1.1
+  resolution: "markdown-it@npm:15.1.1"
   dependencies:
     argparse: "npm:^3.0.4"
     entities: "npm:^8.1.0"
@@ -13669,7 +13669,7 @@ __metadata:
     uc.micro: "npm:^3.0.0"
   bin:
     markdown-it: bin/markdown-it.mjs
-  checksum: 10c0/20a0fdb8e24bdafa29ee40a5a3388d3267273b4c99fcb496c9d27baaa27d7bf6d1d16487fb8fffe18e102d39fe5a5889579d8931a9a6383fbe41e1e0ce833eda
+  checksum: 10c0/6abfd7ebec6a09b2ee5bc8596d9de27c8824fb7e97b610fdfd69e7f6de294b167538b3a4a826b503785da222fb19b4d477c1d058a49bca49020b024ddd427f88
   languageName: node
   linkType: hard
 
@@ -16707,9 +16707,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"renovate@npm:45.54.0":
-  version: 45.54.0
-  resolution: "renovate@npm:45.54.0"
+"renovate@npm:45.54.2":
+  version: 45.54.2
+  resolution: "renovate@npm:45.54.2"
   dependencies:
     "@aws-sdk/client-codecommit": "npm:3.1176.0"
     "@aws-sdk/client-ec2": "npm:3.1176.0"
@@ -16742,7 +16742,7 @@ __metadata:
     "@pnpm/parse-overrides": "npm:1001.0.4"
     "@qnighy/marshal": "npm:0.1.3"
     "@redis/client": "npm:6.4.0"
-    "@renovatebot/base-image": "npm:14.23.0"
+    "@renovatebot/base-image": "npm:14.23.1"
     "@renovatebot/detect-tools": "npm:5.0.0"
     "@renovatebot/good-enough-parser": "npm:4.0.4"
     "@renovatebot/osv-offline": "npm:4.5.13"
@@ -16796,7 +16796,7 @@ __metadata:
     jsonc-weaver: "npm:0.3.1"
     klona: "npm:2.0.6"
     luxon: "npm:3.7.2"
-    markdown-it: "npm:15.1.0"
+    markdown-it: "npm:15.1.1"
     markdown-table: "npm:3.1.0"
     minimatch: "npm:11.0.18"
     moo: "npm:0.5.3"
@@ -16843,7 +16843,7 @@ __metadata:
   bin:
     renovate: dist/renovate.js
     renovate-config-validator: dist/config-validator.js
-  checksum: 10c0/67f5a0eef1566196fb2a183b9268b626681ca91e6754ef22100bd1a6abf9d3b4fc14d157a972ff1e52625110a3198a7055a3366357eef2d5a5a14e346ecc67b4
+  checksum: 10c0/93ad83f686b243d0e02429e5cd3fb441ae8e4438bcf8ae9424ad96f4f7576339ca27b0b9991f9524c6134924fc8687273d6993d93c302138030e12c92235dd18
   languageName: node
   linkType: hard
 
@@ -17246,7 +17246,7 @@ __metadata:
     pixelmatch: "npm:8.0.0"
     playwright: "npm:1.66.1"
     pngjs: "npm:7.0.0"
-    renovate: "npm:45.54.0"
+    renovate: "npm:45.54.2"
     typescript: "npm:5.9.3"
     vitest: "npm:5.1.2"
   languageName: unknown
