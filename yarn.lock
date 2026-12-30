@@ -1346,7 +1346,7 @@ __metadata:
     "@burger-editor/inspector": "npm:4.0.0-alpha.82"
     "@d-zero/shared": "npm:0.23.3"
     "@hono/node-server": "npm:^2.2.0"
-    "@hono/zod-validator": "npm:^0.9.2"
+    "@hono/zod-validator": "npm:^0.9.3"
     "@types/debug": "npm:4.1.13"
     "@types/node": "npm:26.6.12"
     "@types/react": "npm:19.3.4"
@@ -3168,13 +3168,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@hono/zod-validator@npm:^0.9.2":
-  version: 0.9.2
-  resolution: "@hono/zod-validator@npm:0.9.2"
+"@hono/zod-validator@npm:^0.9.3":
+  version: 0.9.3
+  resolution: "@hono/zod-validator@npm:0.9.3"
   peerDependencies:
     hono: ">=4.11.2"
     zod: ^3.25.0 || ^4.0.0
-  checksum: 10c0/9536287dc657b170ca46c93a8b257cbf2fc6a2eecd4388ba9a335437c9b9a5e36d8add8dbd42ff7f7dfbc320960a29a55334b3b2d338d3c72d7128329bb2688b
+  checksum: 10c0/4384a668424bdee19c9702894323a1277fe32aa5d6fdaa06bbc2ab05b769529492de9b14d0c15786ba1aaee26b8d2ebc5a5989a8e0439f9a58a4272d19056aa3
   languageName: node
   linkType: hard
 
