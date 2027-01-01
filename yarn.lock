@@ -1736,9 +1736,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@containerbase/base@npm:15.1.63":
-  version: 15.1.63
-  resolution: "@containerbase/base@npm:15.1.63"
+"@containerbase/base@npm:15.1.68":
+  version: 15.1.68
+  resolution: "@containerbase/base@npm:15.1.68"
   dependencies:
     semver: "npm:^7.8.5"
   peerDependencies:
@@ -1746,7 +1746,7 @@ __metadata:
   peerDependenciesMeta:
     zod:
       optional: true
-  checksum: 10c0/19f58c5473ae6dbca767abf75b979ed4e98572145f17dbc85d4b25dcdfa389580f6c876cde82cd89d0c313d49d8bf6da825b93ef869924f046b9f6bdf0b7bd0e
+  checksum: 10c0/963805e7609b56bb97c1591c262aebd2de8acb2022b5372d6f54f7b4fd798b48ea840bc82e7d6a135f072fc3a03fcf02271cb7568aed45b4ae983f20b8fe8a1e
   languageName: node
   linkType: hard
 
@@ -3503,17 +3503,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@isaacs/nonrecursive-glob-match@npm:^1.1.14":
+"@isaacs/nonrecursive-glob-match@npm:^1.1.10, @isaacs/nonrecursive-glob-match@npm:^1.1.14":
   version: 1.1.14
   resolution: "@isaacs/nonrecursive-glob-match@npm:1.1.14"
   checksum: 10c0/34808cc6563d1768c67ee57347c6dc49cbc62c27d7e436282c33b825ea25e13cccf31eb40b655cae99ed821da43d3d9d05bbb4b247ddeae4ecfb10df73d33aa9
-  languageName: node
-  linkType: hard
-
-"@isaacs/nonrecursive-glob-match@npm:^1.1.8":
-  version: 1.1.11
-  resolution: "@isaacs/nonrecursive-glob-match@npm:1.1.11"
-  checksum: 10c0/8cd13bb1dc8c2e63bc17fa04e61b35ebe87730ebf33242e92db7967df9b5b569d5256c176045da6f89bd368fa6b65af07d3b81bf1907f23ca250280037504277
   languageName: node
   linkType: hard
 
@@ -5356,17 +5349,17 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@renovatebot/base-image@npm:14.24.3":
-  version: 14.24.3
-  resolution: "@renovatebot/base-image@npm:14.24.3"
+"@renovatebot/base-image@npm:14.26.4":
+  version: 14.26.4
+  resolution: "@renovatebot/base-image@npm:14.26.4"
   dependencies:
-    "@containerbase/base": "npm:15.1.63"
+    "@containerbase/base": "npm:15.1.68"
   peerDependencies:
     zod: ^4.0.0
   peerDependenciesMeta:
     zod:
       optional: true
-  checksum: 10c0/05a6ec6862290f4ac46472d1368a3795ee2a759a381aadd52fa97656525d6796a2386cd3f301a281dea42e6b4f840418e73877378ab4880b77543d5ff29ede9c
+  checksum: 10c0/0d4a3fe06cd89a8712e795f385a594019b781cbc00dba0fcfbdffdad6dd43f1e90101f50a94f3aeeb36e3b3ef9cf7b1c20df72245f56b3a3debd603273a271ff
   languageName: node
   linkType: hard
 
@@ -14381,13 +14374,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"minimatch@npm:11.0.21":
-  version: 11.0.21
-  resolution: "minimatch@npm:11.0.21"
+"minimatch@npm:11.0.22":
+  version: 11.0.22
+  resolution: "minimatch@npm:11.0.22"
   dependencies:
-    "@isaacs/nonrecursive-glob-match": "npm:^1.1.8"
-    brace-expansion: "npm:^5.0.12"
-  checksum: 10c0/c4a486fc942231a6d7e5de37449db38bcbe850a4a9479ac73485095a303163b0f59494f008e17e8b46bfaa823279add13a430f0f8ad6492def3f8e7e4a48126e
+    "@isaacs/nonrecursive-glob-match": "npm:^1.1.10"
+    brace-expansion: "npm:^5.1.6"
+  checksum: 10c0/e65d3680c1f32a573e72171d57558f6a0e89f0921202a2302bebfd2929d401fd59615f8f6cfba8256e8655c5ef61df1ef1768cb420b333a8b3d20a88cb52ab6e
   languageName: node
   linkType: hard
 
@@ -14756,7 +14749,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"node-gyp@npm:^13.0.0, node-gyp@npm:^13.1.0, node-gyp@npm:latest":
+"node-gyp@npm:^13.0.0, node-gyp@npm:latest":
   version: 13.1.0
   resolution: "node-gyp@npm:13.1.0"
   dependencies:
@@ -14773,6 +14766,26 @@ __metadata:
   bin:
     node-gyp: bin/node-gyp.js
   checksum: 10c0/c6693e52e0e111b21f5cd8ff303b41b51f40338adcc79ac5c6a02399eba7039d50dc816dcafcc485870291a641f7cb75db8887a9bdd0de537fe635a3a81cba5b
+  languageName: node
+  linkType: hard
+
+"node-gyp@npm:^13.2.0":
+  version: 13.2.0
+  resolution: "node-gyp@npm:13.2.0"
+  dependencies:
+    env-paths: "npm:^2.2.0"
+    exponential-backoff: "npm:^3.1.1"
+    graceful-fs: "npm:^4.2.6"
+    nopt: "npm:^10.0.0"
+    proc-log: "npm:^7.0.0"
+    semver: "npm:^7.3.5"
+    tar: "npm:^8.0.2"
+    tinyglobby: "npm:^0.2.12"
+    undici: "npm:^8.4.1"
+    which: "npm:^7.0.0"
+  bin:
+    node-gyp: bin/node-gyp.js
+  checksum: 10c0/b5fdf5faab02d40a058ebbcf42e50bb11f51a82353ac23d13c4ad80d188f003988d05887816043c2b1d269d67ab78c2ce772cd716a20bf64eebc04e9bb51176d
   languageName: node
   linkType: hard
 
@@ -16458,14 +16471,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"re2@npm:1.27.2":
-  version: 1.27.2
-  resolution: "re2@npm:1.27.2"
+"re2@npm:1.27.3":
+  version: 1.27.3
+  resolution: "re2@npm:1.27.3"
   dependencies:
     install-artifact-from-github: "npm:^1.8.1"
     nan: "npm:^2.30.0"
-    node-gyp: "npm:^13.1.0"
-  checksum: 10c0/3ef6dc6a2b84e63470d8e880303cfaa38880e38bfe399004ea50e4a39d6c313997ab15f48293f9a6927ab04238a827bda1fe946091a265cd0dbe92bfb3d3d2f1
+    node-gyp: "npm:^13.2.0"
+  checksum: 10c0/16d6365d6eae02668622f96afe1b7f588e3783a6a54ea403c90905225ab5b5784ceb26944ba04c58128eea16a2f28afd3c70b06c2f9059547a24092d745f7eef
   languageName: node
   linkType: hard
 
@@ -16707,9 +16720,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"renovate@npm:45.57.3":
-  version: 45.57.3
-  resolution: "renovate@npm:45.57.3"
+"renovate@npm:45.59.1":
+  version: 45.59.1
+  resolution: "renovate@npm:45.59.1"
   dependencies:
     "@aws-sdk/client-codecommit": "npm:3.1176.0"
     "@aws-sdk/client-ec2": "npm:3.1176.0"
@@ -16742,7 +16755,7 @@ __metadata:
     "@pnpm/parse-overrides": "npm:1001.0.4"
     "@qnighy/marshal": "npm:0.1.3"
     "@redis/client": "npm:6.4.0"
-    "@renovatebot/base-image": "npm:14.24.3"
+    "@renovatebot/base-image": "npm:14.26.4"
     "@renovatebot/detect-tools": "npm:5.0.0"
     "@renovatebot/good-enough-parser": "npm:4.0.4"
     "@renovatebot/osv-offline": "npm:4.5.13"
@@ -16798,7 +16811,7 @@ __metadata:
     luxon: "npm:3.7.2"
     markdown-it: "npm:15.2.0"
     markdown-table: "npm:3.1.0"
-    minimatch: "npm:11.0.21"
+    minimatch: "npm:11.0.22"
     moo: "npm:0.5.3"
     ms: "npm:2.1.3"
     neotraverse: "npm:1.0.2"
@@ -16812,7 +16825,7 @@ __metadata:
     prettier: "npm:3.10.3"
     protobufjs: "npm:8.8.1"
     punycode: "npm:2.3.1"
-    re2: "npm:1.27.2"
+    re2: "npm:1.27.3"
     remark: "npm:15.0.1"
     remark-gfm: "npm:4.0.1"
     remark-github: "npm:12.0.0"
@@ -16843,7 +16856,7 @@ __metadata:
   bin:
     renovate: dist/renovate.js
     renovate-config-validator: dist/config-validator.js
-  checksum: 10c0/17cbd7d8e0f1dd3b07e22d17a19b3e499dc9b4ede4d777e8d3260ba48b4a1638d206e1fa0b7e1f40f3d72e9a5a865cf2644dd6442892474e917e0df13f67ceba
+  checksum: 10c0/fd72bee45a40ff6407da473285867e6362e1861358b15b204f94293cc84601cfc411cefb88a0727a874debfaf41c745735e290946d1d3b4c6da1636b8afd9384
   languageName: node
   linkType: hard
 
@@ -17246,7 +17259,7 @@ __metadata:
     pixelmatch: "npm:8.0.0"
     playwright: "npm:1.66.1"
     pngjs: "npm:7.0.0"
-    renovate: "npm:45.57.3"
+    renovate: "npm:45.59.1"
     typescript: "npm:5.9.3"
     vitest: "npm:5.1.2"
   languageName: unknown
@@ -18306,6 +18319,13 @@ __metadata:
   version: 8.1.12
   resolution: "tar@npm:8.1.12"
   checksum: 10c0/1468caaa2414da3e98290f83872dc4c45823a0c930a8509938ef5a836e43f2f267488ad319f5dc641615c555b93970fc77ad6dd23710d92238e1df0bf011febf
+  languageName: node
+  linkType: hard
+
+"tar@npm:^8.0.2":
+  version: 8.2.3
+  resolution: "tar@npm:8.2.3"
+  checksum: 10c0/a77d440c82e2bca987b5213d13d93cf631f8b907fc96acdc304d8ff0edb195ab37f042c891bd45f7fe9ce82c692c8ee04f2c7bdb9f370d47e70fbe827a3cc2aa
   languageName: node
   linkType: hard
 
