@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [3.6.1](https://github.com/d-zero-dev/BurgerEditor/compare/v3.6.0...v3.6.1) (2026-12-29)
+
+### Bug Fixes
+
+* **github:** fail ci-ok unless every job it needs succeeded ([616dc7a](https://github.com/d-zero-dev/BurgerEditor/commit/616dc7a40f4ac665724a3128fb575e02d6d5ff5e)), closes [d-zero-dev/kamado#633](https://github.com/d-zero-dev/kamado/issues/633)
+
+
 # [3.6.0](https://github.com/d-zero-dev/BurgerEditor/compare/v3.5.1...v3.6.0) (2026-12-18)
 
 ### Bug Fixes
