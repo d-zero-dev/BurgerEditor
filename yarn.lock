@@ -1274,7 +1274,7 @@ __metadata:
   resolution: "@burger-editor/custom-element@workspace:packages/@burger-editor/custom-element"
   dependencies:
     "@burger-editor/utils": "npm:4.0.0-alpha.82"
-    "@tabler/icons": "npm:^3.63.0"
+    "@tabler/icons": "npm:^3.64.0"
     "@tiptap/core": "npm:^3.35.3"
     "@tiptap/extension-image": "npm:^3.35.3"
     "@tiptap/extension-paragraph": "npm:^3.35.3"
@@ -6150,17 +6150,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@tabler/icons@npm:3.64.0":
+"@tabler/icons@npm:3.64.0, @tabler/icons@npm:^3.64.0":
   version: 3.64.0
   resolution: "@tabler/icons@npm:3.64.0"
   checksum: 10c0/af84145cafc77a42e0f62d1717ac5df9010aa95d7da217642463e83c2bc22fef1c5ffd11445c771cbc3384698be9b4dd7ceccd762e3fdcaac3091d366381f56c
-  languageName: node
-  linkType: hard
-
-"@tabler/icons@npm:^3.63.0":
-  version: 3.63.0
-  resolution: "@tabler/icons@npm:3.63.0"
-  checksum: 10c0/5a96749fed9fa65d22fc5867787380b8e6619bceaf151aefe543500f06d8e9d0d2e9b30a95cf3b88c55ca4e3fdb2ef6a0fa3775a7b9ae151c32d760b9e0b9a43
   languageName: node
   linkType: hard
 
