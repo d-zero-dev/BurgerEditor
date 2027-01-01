@@ -1263,7 +1263,7 @@ __metadata:
   resolution: "@burger-editor/css@workspace:packages/@burger-editor/css"
   dependencies:
     "@burger-editor/blocks": "npm:4.0.0-alpha.82"
-    glob: "npm:15.0.18"
+    glob: "npm:15.0.19"
     postcss: "npm:8.5.35"
     vitest: "npm:5.1.2"
   languageName: unknown
@@ -11515,13 +11515,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"glob@npm:15.0.18":
-  version: 15.0.18
-  resolution: "glob@npm:15.0.18"
+"glob@npm:15.0.19":
+  version: 15.0.19
+  resolution: "glob@npm:15.0.19"
   dependencies:
-    minimatch: "npm:^11.0.29"
+    minimatch: "npm:^11.0.30"
     path-scurry: "npm:^4.1.8"
-  checksum: 10c0/6ccc7d77a46393ede4c60a6e110c59e8a9ccef2a820bc9848b5f63ebf4e5dba729a425b45e620cf283e48ddb433e89d8a21b5826fea52648c05c411637273661
+  checksum: 10c0/fdca9adab6dc6ad0403b0a70e04970ddae9099e36ae8a2d0254a3924895617358f065eb22ae46543eaaed5a7cb2e7c5e5ec368d4199e473c34bcbfbbddd44056
   languageName: node
   linkType: hard
 
@@ -14420,7 +14420,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"minimatch@npm:^11.0.29":
+"minimatch@npm:^11.0.30":
   version: 11.0.30
   resolution: "minimatch@npm:11.0.30"
   dependencies:
