@@ -3481,9 +3481,9 @@ __metadata:
   linkType: hard
 
 "@textlint/ast-node-types@npm:^16.1.2":
-  version: 16.2.4
-  resolution: "@textlint/ast-node-types@npm:16.2.4"
-  checksum: 10c0/c0b174f4a89063b0110ab23c973f065243eaa3863b5d4166f18c7e25b5f9fc4b1c584df562272ccb756bd47a42e01f0131225e6a8e8127c9a8d1af54ccd652fe
+  version: 16.2.6
+  resolution: "@textlint/ast-node-types@npm:16.2.6"
+  checksum: 10c0/0d853bddc771fcd0e30b82de49e52bc02a4dc2bdb4ab40a98a5bedfe23c6b7328e2f775439f7aeb340619828bb21b712d983fe784cdbd302006141dd6e5c6e10
   languageName: node
   linkType: hard
 
@@ -5973,9 +5973,9 @@ __metadata:
   linkType: hard
 
 "electron-to-chromium@npm:^1.5.513":
-  version: 1.5.515
-  resolution: "electron-to-chromium@npm:1.5.515"
-  checksum: 10c0/545ffb14cb1e6f2f4f595ca0f8d949a12f18b71a74d68e2650636a7ccca0f8ff0648c63305cebbd541a07a4c302679b026f5b67effc28e9916e3064a0f65f45f
+  version: 1.5.516
+  resolution: "electron-to-chromium@npm:1.5.516"
+  checksum: 10c0/69c74b0d892655dfdcaffe7ff8832a4144792039e9625307bc2253fce2def78d77b1ebadf646ad34d76d49ee3c1576d09337924e34a678ba5960a93ba000a42a
   languageName: node
   linkType: hard
 
