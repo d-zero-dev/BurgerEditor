@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [4.0.0-alpha.83](https://github.com/d-zero-dev/BurgerEditor/compare/v4.0.0-alpha.82...v4.0.0-alpha.83) (2027-01-02)
+
+### Bug Fixes
+
+* **deps:** update dependency js-yaml to ^5.6.2 ([8215fba](https://github.com/d-zero-dev/BurgerEditor/commit/8215fba1bdb69baf65f860916286fe02f8ba18d1))
+
+
 # [4.0.0-alpha.82](https://github.com/d-zero-dev/BurgerEditor/compare/v4.0.0-alpha.81...v4.0.0-alpha.82) (2026-12-25)
 
 ### Bug Fixes

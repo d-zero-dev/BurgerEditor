@@ -1,6 +1,6 @@
 {
 	"name": "@burger-editor/blocks",
-	"version": "4.0.0-alpha.82",
+	"version": "4.0.0-alpha.83",
 	"description": "BurgerEditor Blocks",
 	"author": "D-ZERO",
 	"license": "(MIT OR Apache-2.0)",
@@ -35,10 +35,10 @@
 		"dev": "rollup -c -w"
 	},
 	"dependencies": {
-		"@burger-editor/client": "4.0.0-alpha.82",
-		"@burger-editor/core": "4.0.0-alpha.82",
-		"@burger-editor/utils": "4.0.0-alpha.82",
-		"@d-zero/shared": "^0.23.2"
+		"@burger-editor/client": "4.0.0-alpha.83",
+		"@burger-editor/core": "4.0.0-alpha.83",
+		"@burger-editor/utils": "4.0.0-alpha.83",
+		"@d-zero/shared": "^0.23.3"
 	},
 	"peerDependencies": {
 		"react": "^19.3.1",
@@ -55,7 +55,7 @@
 	"devDependencies": {
 		"@babel/core": "7.29.21",
 		"@babel/preset-typescript": "7.29.17",
-		"@burger-editor/custom-element": "4.0.0-alpha.82",
+		"@burger-editor/custom-element": "4.0.0-alpha.83",
 		"@rollup/plugin-babel": "7.2.1",
 		"@testing-library/dom": "10.4.2",
 		"@testing-library/react": "16.3.3",
@@ -65,7 +65,7 @@
 		"babel-plugin-react-compiler": "1.0.0",
 		"react": "19.3.1",
 		"react-dom": "19.3.1",
-		"rollup": "5.2.0",
+		"rollup": "5.2.1",
 		"rollup-plugin-esbuild": "6.2.1",
 		"rollup-plugin-string": "3.0.0"
 	}

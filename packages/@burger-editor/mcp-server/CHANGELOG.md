@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [4.0.0-alpha.83](https://github.com/d-zero-dev/BurgerEditor/compare/v4.0.0-alpha.82...v4.0.0-alpha.83) (2027-01-02)
+
+### Bug Fixes
+
+* **deps:** update [@d-zero](https://github.com/d-zero) runtime ([86d4f9e](https://github.com/d-zero-dev/BurgerEditor/commit/86d4f9ee086154cc705af320fd94898b48764dcc))
+
+
 # [4.0.0-alpha.82](https://github.com/d-zero-dev/BurgerEditor/compare/v4.0.0-alpha.81...v4.0.0-alpha.82) (2026-12-25)
 
 ### Bug Fixes

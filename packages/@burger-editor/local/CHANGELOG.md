@@ -3,6 +3,16 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [4.0.0-alpha.83](https://github.com/d-zero-dev/BurgerEditor/compare/v4.0.0-alpha.82...v4.0.0-alpha.83) (2027-01-02)
+
+### Bug Fixes
+
+* **deps:** update [@d-zero](https://github.com/d-zero) runtime ([86d4f9e](https://github.com/d-zero-dev/BurgerEditor/commit/86d4f9ee086154cc705af320fd94898b48764dcc))
+* **deps:** update dependency @hono/node-server to ^2.2.0 ([901e28e](https://github.com/d-zero-dev/BurgerEditor/commit/901e28efb1406cc252d46846cdac7cb690b188d3))
+* **deps:** update dependency @hono/zod-validator to ^0.9.3 ([d86ee35](https://github.com/d-zero-dev/BurgerEditor/commit/d86ee3591de6698a93966fa745caecd74dc6f547))
+* **deps:** update dependency hono to ^5.0.6 ([1ba934e](https://github.com/d-zero-dev/BurgerEditor/commit/1ba934e1a609d6706fd1c152e5c41602f40affbb))
+
+
 # [4.0.0-alpha.82](https://github.com/d-zero-dev/BurgerEditor/compare/v4.0.0-alpha.81...v4.0.0-alpha.82) (2026-12-25)
 
 ### Bug Fixes

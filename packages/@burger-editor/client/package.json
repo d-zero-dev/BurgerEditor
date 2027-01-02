@@ -1,6 +1,6 @@
 {
 	"name": "@burger-editor/client",
-	"version": "4.0.0-alpha.82",
+	"version": "4.0.0-alpha.83",
 	"description": "BurgerEditor client package",
 	"author": "D-ZERO",
 	"license": "(MIT OR Apache-2.0)",
@@ -44,11 +44,11 @@
 		"dev": "vite build --watch"
 	},
 	"dependencies": {
-		"@burger-editor/core": "4.0.0-alpha.82",
-		"@burger-editor/custom-element": "4.0.0-alpha.82",
-		"@burger-editor/migrator": "4.0.0-alpha.82",
-		"@burger-editor/utils": "4.0.0-alpha.82",
-		"@tabler/icons-react": "^3.61.0",
+		"@burger-editor/core": "4.0.0-alpha.83",
+		"@burger-editor/custom-element": "4.0.0-alpha.83",
+		"@burger-editor/migrator": "4.0.0-alpha.83",
+		"@burger-editor/utils": "4.0.0-alpha.83",
+		"@tabler/icons-react": "^3.64.0",
 		"react-error-boundary": "^6.1.7",
 		"use-sync-external-store": "^1.7.0"
 	},
@@ -66,7 +66,7 @@
 		"babel-plugin-react-compiler": "1.0.0",
 		"react": "19.3.1",
 		"react-dom": "19.3.1",
-		"vite": "8.4.5",
+		"vite": "8.4.6",
 		"vite-plugin-dts": "5.1.2",
 		"vitest": "5.1.2"
 	},
